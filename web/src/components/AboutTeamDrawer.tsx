@@ -200,22 +200,19 @@ export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose, sfxMuted = fal
                           >
                             PROJECTS
                           </div>
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.3rem' }}>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.35rem' }}>
                             {member.projects.map((proj) => (
-                              <span
-                                key={proj}
-                                className="font-mono"
-                                style={{
-                                  fontSize: '0.75rem',
-                                  padding: '0.15rem 0.5rem',
-                                  background: '#2b1e15',
-                                  color: '#f5ead2',
-                                  borderRadius: '3px',
-                                  border: '1px solid #a87e34',
-                                }}
+                              <a
+                                key={proj.name}
+                                href={proj.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="project-link-pill font-mono"
                               >
-                                {proj}
-                              </span>
+                                {proj.name}
+                                <ExternalLink size={11} />
+                              </a>
                             ))}
                           </div>
                         </div>

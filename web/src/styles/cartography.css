@@ -797,6 +797,33 @@ body {
   overflow: hidden;
 }
 
+.project-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.22rem 0.58rem;
+  background: #2b1e15;
+  color: #f5ead2;
+  border-radius: 4px;
+  border: 1px solid #a87e34;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.project-link-pill:hover {
+  background: #2d5c58;
+  color: #faf0da;
+  border-color: #c69b48;
+  transform: translateY(-1px);
+}
+
+.project-link-pill:focus-visible {
+  outline: 2px solid #7f2920;
+  outline-offset: 2px;
+}
+
 /* Modal / Aged Paper Sheet */
 .reader-backdrop {
   position: fixed;

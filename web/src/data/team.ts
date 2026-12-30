@@ -8,7 +8,12 @@ export const TEAM_MEMBERS: TeamMember[] = [
     githubUrl: 'https://github.com/ammarcraft',
     degree: 'B.Tech Information Technology (Minor in Cybersecurity), 3rd Year',
     institution: 'G.H. Raisoni College of Engineering and Management (GHRCEM), Pune',
-    projects: ['S.A.D', 'BurnAudit', 'NightDaemon', 'SeaQ'],
+    projects: [
+      { name: 'S.A.D', url: 'https://github.com/ammarcraft/S.A.D.' },
+      { name: 'BurnAudit', url: 'https://github.com/ammarcraft/burnaudit' },
+      { name: 'NightDaemon', url: 'https://github.com/ammarcraft/night-daemon' },
+      { name: 'SeaQ', url: 'https://github.com/ammarcraft/SEAQ' },
+    ],
     hobbies: [
       'Traveling (solo & group trips)',
       'Coding',
@@ -25,7 +30,11 @@ export const TEAM_MEMBERS: TeamMember[] = [
     githubUrl: 'https://github.com/gulshankyy2007',
     degree: 'B.Tech Information Technology (Minor in Cybersecurity), 3rd Year',
     institution: 'G.H. Raisoni College of Engineering and Management (GHRCEM), Pune',
-    projects: ['AFM#2', 'AfterClick', 'TalentIQ'],
+    projects: [
+      { name: 'AFM#2', url: 'https://afm2.infinityfreeapp.com/?i=1' },
+      { name: 'AfterClick', url: 'https://share.google/OFtpr7OUM6J39XU2U' },
+      { name: 'TalentIQ', url: 'https://talentiq-api-ljen.onrender.com/' },
+    ],
     hobbies: ['Music', 'Reading', 'Traveling', 'Coding'],
     motto: 'Every cipher leaves a seam if you trace the compass long enough.',
   },

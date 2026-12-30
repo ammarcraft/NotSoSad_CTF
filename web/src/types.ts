@@ -45,6 +45,11 @@ export interface ChallengeWriteup {
   markdown: string;
 }
 
+export interface ProjectLink {
+  name: string;
+  url: string;
+}
+
 export interface TeamMember {
   name: string;
   handle: string;
@@ -52,7 +57,7 @@ export interface TeamMember {
   githubUrl: string;
   degree: string;
   institution: string;
-  projects: string[];
+  projects: ProjectLink[];
   hobbies: string[];
   motto: string;
 }
