@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Subtle aged parchment medallion backing for legibility in both light and dark tabs -->
+  <circle cx="64" cy="64" r="61" fill="#e8d2a6" stroke="#a87e34" stroke-width="4" />
+  <circle cx="64" cy="64" r="53" fill="none" stroke="#8a6526" stroke-width="1.8" />
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#a87e34" stroke-width="1.5" />
+
+  <!-- Subtle degree ticks -->
+  <g stroke="#74531b" stroke-width="1.6" stroke-linecap="round">
+    <line x1="64" y1="6" x2="64" y2="12" />
+    <line x1="64" y1="116" x2="64" y2="122" />
+    <line x1="6" y1="64" x2="12" y2="64" />
+    <line x1="116" y1="64" x2="122" y2="64" />
+    <line x1="23" y1="23" x2="27" y2="27" />
+    <line x1="101" y1="101" x2="105" y2="105" />
+    <line x1="105" y1="23" x2="101" y2="27" />
+    <line x1="27" y1="101" x2="23" y2="105" />
+  </g>
+
+  <!-- Secondary intercardinal 4-point star (NE, SE, SW, NW) -->
+  <polygon points="64,64 94,34 69,59" fill="#a87e34" />
+  <polygon points="64,64 94,34 59,69" fill="none" stroke="#6b281c" stroke-width="1.4" />
+  <polygon points="64,64 94,94 69,69" fill="#a87e34" />
+  <polygon points="64,64 94,94 59,59" fill="none" stroke="#6b281c" stroke-width="1.4" />
+  <polygon points="64,64 34,94 59,69" fill="#a87e34" />
+  <polygon points="64,64 34,94 69,59" fill="none" stroke="#6b281c" stroke-width="1.4" />
+  <polygon points="64,64 34,34 59,59" fill="#a87e34" />
+  <polygon points="64,64 34,34 69,69" fill="none" stroke="#6b281c" stroke-width="1.4" />
+
+  <!-- Primary cardinal 4-point split star (mahogany #6b281c & antique gold #a87e34) -->
+  <!-- North -->
+  <polygon points="64,12 64,64 53,53" fill="#a87e34" />
+  <polygon points="64,12 75,53 64,64" fill="#6b281c" />
+  <!-- East -->
+  <polygon points="116,64 64,64 75,53" fill="#a87e34" />
+  <polygon points="116,64 75,75 64,64" fill="#6b281c" />
+  <!-- South -->
+  <polygon points="64,116 64,64 75,75" fill="#a87e34" />
+  <polygon points="64,116 53,75 64,64" fill="#6b281c" />
+  <!-- West -->
+  <polygon points="12,64 64,64 53,75" fill="#a87e34" />
+  <polygon points="12,64 53,53 64,64" fill="#6b281c" />
+
+  <!-- Center pivot ring -->
+  <circle cx="64" cy="64" r="9" fill="#6b281c" />
+  <circle cx="64" cy="64" r="4" fill="#e8d2a6" />
+</svg>
