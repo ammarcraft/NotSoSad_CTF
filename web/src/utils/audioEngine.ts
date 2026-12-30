@@ -1,4 +1,4 @@
-// Lightweight Web Audio API engine for parchment scroll SFX + maritime ambient loop.
+// Lightweight Web Audio API + local MP3 ambient engine with smooth fade-in/out.
 // Safely wrapped in try/catch so restricted browser environments never break UI.
 
 let sharedCtx: AudioContext | null = null;
@@ -6,7 +6,15 @@ let ambientMasterGain: GainNode | null = null;
 let ambientTimer: number | null = null;
 let oceanSource: AudioBufferSourceNode | null = null;
 let htmlAudioEl: HTMLAudioElement | null = null;
+let fadeTimer: number | null = null;
 let isPlaying = false;
+
+function clearFadeTimer(): void {
+  if (fadeTimer !== null) {
+    window.clearInterval(fadeTimer);
+    fadeTimer = null;
+  }
+}
 
 function getCtx(): AudioContext | null {
   try {
@@ -100,7 +108,7 @@ function startSynthFallback(): boolean {
     master.connect(ctx.destination);
     ambientMasterGain = master;
 
-    // Gentle ocean surf bed (lowpass-filtered looping noise)
+    // Gentle ocean surf bed
     const len = ctx.sampleRate * 4;
     const surfBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const ch = surfBuf.getChannelData(0);
@@ -164,7 +172,6 @@ function startSynthFallback(): boolean {
       osc.start(now);
       osc.stop(now + 1.4);
 
-      // Soft fifth drone on bar downbeats
       if ((step - 1) % 4 === 0) {
         const bass = sharedCtx.createOscillator();
         bass.type = 'sine';
@@ -191,15 +198,31 @@ function startSynthFallback(): boolean {
 
 export async function startAmbientMusic(): Promise<boolean> {
   if (isPlaying) return true;
+  clearFadeTimer();
   try {
     const audio = new Audio('./audio/pirates-theme.mp3');
     audio.loop = true;
-    audio.volume = 0.15;
+    audio.volume = 0.01;
     await audio.play();
     htmlAudioEl = audio;
     isPlaying = true;
+    // Smooth fade-in to gentle ambient volume (0.16)
+    const targetVol = 0.16;
+    fadeTimer = window.setInterval(() => {
+      if (!htmlAudioEl || htmlAudioEl !== audio || !isPlaying) {
+        clearFadeTimer();
+        return;
+      }
+      const next = Math.min(targetVol, audio.volume + 0.015);
+      audio.volume = next;
+      if (next >= targetVol) {
+        clearFadeTimer();
+      }
+    }, 60);
+
     audio.addEventListener('error', () => {
       if (htmlAudioEl === audio) {
+        clearFadeTimer();
         htmlAudioEl = null;
         isPlaying = false;
         startSynthFallback();
@@ -207,6 +230,7 @@ export async function startAmbientMusic(): Promise<boolean> {
     });
     return true;
   } catch {
+    clearFadeTimer();
     htmlAudioEl = null;
     return startSynthFallback();
   }
@@ -215,10 +239,19 @@ export async function startAmbientMusic(): Promise<boolean> {
 export function stopAmbientMusic(): void {
   try {
     isPlaying = false;
+    clearFadeTimer();
     if (htmlAudioEl) {
-      htmlAudioEl.pause();
-      htmlAudioEl.currentTime = 0;
+      const audio = htmlAudioEl;
       htmlAudioEl = null;
+      // Smooth fade-out before pausing
+      fadeTimer = window.setInterval(() => {
+        const next = Math.max(0, audio.volume - 0.025);
+        audio.volume = next;
+        if (next <= 0.001) {
+          clearFadeTimer();
+          audio.pause();
+        }
+      }, 35);
     }
     if (ambientTimer !== null) {
       window.clearInterval(ambientTimer);
