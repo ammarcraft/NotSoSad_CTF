@@ -38,6 +38,45 @@
   box-sizing: border-box;
 }
 
+/* Global & Scoped Ancient Cartography Scrollbars (Firefox + Chromium/WebKit) */
+html,
+body,
+.reader-sheet,
+.scroll-parchment,
+.code-scroll,
+.filter-pills,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #6e4f32 #e6d3ad;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: linear-gradient(180deg, #e6d3ad 0%, #d9c39a 100%);
+  border: 1px solid rgba(138, 103, 48, 0.4);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #7d5b3a 0%, #6e4f32 100%);
+  border: 2px solid #e6d3ad;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:active {
+  background: #3b2416;
+  border-color: #d9c39a;
+}
+
+*::-webkit-scrollbar-corner {
+  background: #e6d3ad;
+}
+
 html,
 body {
   margin: 0;
