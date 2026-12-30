@@ -7,7 +7,7 @@
 - **Techniques:** Web
 
 ## Challenge Description
-> 
+> A small internal tool some ops teams use to trigger automated jobs from a web form, instead of SSHing in by hand. Find out what it trusts that it really shouldn't. (Instance URL: http://52.64.166.37:20177/)
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Web/InternalOps/InternalOps%20PS.webp)
 

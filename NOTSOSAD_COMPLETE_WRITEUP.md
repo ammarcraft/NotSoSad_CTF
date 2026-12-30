@@ -3188,16 +3188,16 @@ Trailer-First Triage: Always check post-header/post-EOI trailers (SNTRAIL1, BMF3
 - **Techniques:** RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC, DSP / Audio
 
 ## Challenge Description
-> Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly...
+> Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly...
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/firefly-radio-silence)
 
 ## Triage & Core Vulnerability Summary
-Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B). Additionally, D:\CTF\BypassCTF\silence_of_fireflies\ contains The_Silence_of_Fireflies.zip with Transmission_01.wav, Transmission_02.wav, and Transmission_03.wav (467,084 B each) and rendered spectrogram PNGs.
+Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B). Additionally, contains The_Silence_of_Fireflies.zip with Transmission_01.wav, Transmission_02.wav, and Transmission_03.wav (467,084 B each) and rendered spectrogram PNGs.
 
-Evidence Retention Note: The raw outer WAV capture (bCFG/bDAT) was not retained on disk after the event, so live spectrogram/terminal screenshots are intentionally omit
+Evidence Retention Note: The raw outer WAV capture (bCFG/bDAT) was not retained on disk after the event, so live spectrogram/terminal screenshots are intentionally omitted rather than fabricated. Local spectrogram PNGs in (e
 
-**Core Mechanism:** Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B).
+**Core Mechanism:** Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B).
 
 ## Chronological Investigation & Execution
 ### Step 1: Firefly Radio Silence
@@ -3235,7 +3235,7 @@ File: Artifact required
 ## Triage & Core Vulnerability Summary
 GreyHaven: The Last Evacuation Approach-First Multi-Source Digital Forensics: SHA-256 Manifest Triage, Cross-Log Correlation, FAT12 & PCAP Extraction, and 13-Stage Chain-of-Custody Verification
 
-Extracting Greyhaven_The_Last_Evacuation.zip into D:\CTF\greyhaven_evidence\ produces 13 numbered evidence directories (Evidence_01_Incident_and_Dispatch through Evidence_13_Closure_Attestations), README.md, and SHA256SUMS.txt. Checking all 558 files against SHA256SUMS.txt confirms 557 exact matches; only README.md mismatches (expected documentation/manifest update), establishing that all forensic evidence files are intact.
+Extracting Greyhaven_The_Last_Evacuation.zip into produces 13 numbered evidence directories (Evidence_01_Incident_and_Dispatch through Evidence_13_Closure_Attestations), README.md, and SHA256SUMS.txt. Checking all 558 files against SHA256SUMS.txt confirms 557 exact matches; only README.md mismatches (expected documentation/manifest update), establishing that all forensic evidence files are intact.
 
 **Core Mechanism:** GreyHaven: The Last Evacuation simulates an emergency evacuation audit spread across 13 heterogeneous forensic collections (CSVs, JSONL logs, RFC-822 emails, SQLite databases, PNG tEXt metadata, a UDP PCAP, a raw FAT12 disk image, binary recovery fragments, and a sealed ZIP register).
 
@@ -6651,7 +6651,7 @@ Approach-First Cartographic & Cryptographic Forensics: Modular Affine Panel Cali
 import struct, json, hashlib, zlib
 from PIL import Image
 
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
+p = r"inner.png"
 data = open(p, "rb").read()
 pos = 8
 field_rec = None
@@ -6767,7 +6767,7 @@ print(f"Plate A non-bg x count in row 0: {len(nonbg_x)}, max={max(nonbg_x)}")
 ```python
 import struct, hashlib, zlib, base64
 
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
+p = r"inner.png"
 data = open(p, "rb").read()
 pos = 8
 astrs = {}
@@ -6795,7 +6795,7 @@ for code in range(32, 127):
             try:
                 dec = zlib.decompress(raw)
                 print(f"EXACT HIT!! ch={chr(code)!r} init={c!r} len={len(dec)}")
-                open(r"D:\CTF\BypassCTF\jacksons_lost_patrol\chunk_01.html", "wb").write(dec)
+                open(r"chunk_01.html", "wb").write(dec)
                 print(dec.decode("utf-8")[:500])
                 raise SystemExit(0)
             except zlib.error:
@@ -8546,7 +8546,7 @@ from collections import Counter
 from PIL import Image
 import numpy as np
 
-p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
+p = r"The_Brick_Tax (1).png"
 data = open(p, "rb").read()
 print("File size:", len(data))
 print("SHA256:", hashlib.sha256(data).hexdigest())
@@ -8605,14 +8605,14 @@ if arr.shape[2] >= 3:
 ```
 
 ### Step 2: Step-by-Step Technical Walkthrough
-3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In D:\CTF\BypassCTF\brick_tax\, SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3), while top_text.png (upscaled 6× nearest-neighbor) preserves...
+3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In , SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3), while top_text.png (upscaled 6× nearest-neighbor) preserves the specification header.
 
 *Script (`inspect2.py`):*
 ```python
 import numpy as np
 from PIL import Image
 
-p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
+p = r"The_Brick_Tax (1).png"
 arr = np.array(Image.open(p), dtype=np.int16)
 H, W, _ = arr.shape
 N = H // 6
@@ -8718,14 +8718,14 @@ Systematic Steganography analysis and verification resolved The Colours We Lost.
 - **Techniques:** Reed-Solomon / ECC, LSB / Stego, SAT / Z3 Solver
 
 ## Challenge Description
-> Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
+> Direct inspection of The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Steganography/the-drawer-ledger/The_Drawer_Ledger%20%281%29.png)
 
 ## Triage & Core Vulnerability Summary
-Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
+Direct inspection of The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
-**Core Mechanism:** Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
+**Core Mechanism:** Direct inspection of The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
 ## Chronological Investigation & Execution
 ### Step 1: The Drawer Ledger
@@ -8868,14 +8868,14 @@ Deterministic verification across all Steganography stages recovered The Ladder 
 - **Techniques:** RSA, LSB / Stego, Heap / ROP Pwn
 
 ## Challenge Description
-> Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes).
+> Inspecting The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes).
 
 File: Artifact required
 
 ## Triage & Core Vulnerability Summary
-Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
+Inspecting The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
 
-**Core Mechanism:** Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
+**Core Mechanism:** Inspecting The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
 
 ## Chronological Investigation & Execution
 ### Step 1: The Last Exposure
@@ -8908,45 +8908,18 @@ Lossless Frame Sanitization: Re-encode raw/uncompressed surveillance exports wit
 - **Techniques:** RSA, SQLi / Web
 
 ## Challenge Description
-> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123
+> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123 (Instance URL: http://20.207.193.56:8081)
 
 File: Artifact required
 
 ## Triage & Core Vulnerability Summary
 Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
 
-The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`. The responses were consistent with an Express-style application, although the server framework and source code were not independently verified. After authentication, the dashboard showed user `priya` and exposed a link to `/player/8`.
-
 **Core Mechanism:** The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
 
 ## Chronological Investigation & Execution
-### Step 1: 1. Build Games
-**Points:** 100 **Author:** devjr
-
-- Screenshot: Evidence Inventory (`./evidence/build-games/01-evidence-inventory.png`)
-
-### Step 2: Challenge Overview
-Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account.
-
-- Screenshot: Initial Recon Login Form (`./evidence/build-games/02-initial-recon-login-form.png`)
-
-### Step 3: Initial Observations
-The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`.
-
-- Screenshot: Demo Login Redirect (`./evidence/build-games/03-demo-login-redirect.png`)
-
-### Step 4: Technical Analysis
-The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly.
-
-- Screenshot: Leaderboard Staff Clue (`./evidence/build-games/04-leaderboard-staff-clue.png`)
-
-### Step 5: Solution Walkthrough
-**1. Inspect the public application** The following initial requests were actually recorded: ~~~bash BASE="http://20.207.193.56:8081" curl -i "BASE/" curl -i "BASE/robots.txt" ~~~ Relevant response excerpts (omitting styling and unrelated markup): ~~~http...
-
-- Screenshot: Idor Player1 Final Flag (`./evidence/build-games/05-idor-player1-final-flag.png`)
-
-### Step 6: Solution Script / Proof of Concept
-The actual login and direct-profile `curl` commands are included in Steps 2 and 4. No standalone script was used; a separate replacement exploit is unnecessary.
+### Step 1: Execution
+Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
 
 ## Verified Flag
 ```text
@@ -8967,7 +8940,7 @@ Deterministic verification across all Web stages recovered Build Games.
 - **Techniques:** Web
 
 ## Challenge Description
-> 
+> A small internal tool some ops teams use to trigger automated jobs from a web form, instead of SSHing in by hand. Find out what it trusts that it really shouldn't. (Instance URL: http://52.64.166.37:20177/)
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Web/InternalOps/InternalOps%20PS.webp)
 
@@ -9060,7 +9033,7 @@ Enforce Server-Side AuthZ: Every Next.js Server Action is a public HTTP POST end
 - **Techniques:** SQLi / Web
 
 ## Challenge Description
-> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag. (Instance URL: https://16.178.198.97:8446/)
 
 File: Artifact required
 

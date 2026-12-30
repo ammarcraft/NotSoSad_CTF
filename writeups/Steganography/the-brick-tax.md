@@ -27,7 +27,7 @@ from collections import Counter
 from PIL import Image
 import numpy as np
 
-p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
+p = r"The_Brick_Tax (1).png"
 data = open(p, "rb").read()
 print("File size:", len(data))
 print("SHA256:", hashlib.sha256(data).hexdigest())
@@ -86,14 +86,14 @@ if arr.shape[2] >= 3:
 ```
 
 ### Step 2: Step-by-Step Technical Walkthrough
-3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In D:\CTF\BypassCTF\brick_tax\, SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3), while top_text.png (upscaled 6× nearest-neighbor) preserves...
+3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In , SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3), while top_text.png (upscaled 6× nearest-neighbor) preserves the specification header.
 
 *Script (`inspect2.py`):*
 ```python
 import numpy as np
 from PIL import Image
 
-p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
+p = r"The_Brick_Tax (1).png"
 arr = np.array(Image.open(p), dtype=np.int16)
 H, W, _ = arr.shape
 N = H // 6

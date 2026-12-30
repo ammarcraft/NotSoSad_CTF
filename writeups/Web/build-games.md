@@ -7,45 +7,18 @@
 - **Techniques:** RSA, SQLi / Web
 
 ## Challenge Description
-> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123
+> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123 (Instance URL: http://20.207.193.56:8081)
 
 File: Artifact required
 
 ## Triage & Core Vulnerability Summary
 Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
 
-The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`. The responses were consistent with an Express-style application, although the server framework and source code were not independently verified. After authentication, the dashboard showed user `priya` and exposed a link to `/player/8`.
-
 **Core Mechanism:** The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
 
 ## Chronological Investigation & Execution
-### Step 1: 1. Build Games
-**Points:** 100 **Author:** devjr
-
-- Screenshot: Evidence Inventory (`./evidence/build-games/01-evidence-inventory.png`)
-
-### Step 2: Challenge Overview
-Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account.
-
-- Screenshot: Initial Recon Login Form (`./evidence/build-games/02-initial-recon-login-form.png`)
-
-### Step 3: Initial Observations
-The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`.
-
-- Screenshot: Demo Login Redirect (`./evidence/build-games/03-demo-login-redirect.png`)
-
-### Step 4: Technical Analysis
-The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly.
-
-- Screenshot: Leaderboard Staff Clue (`./evidence/build-games/04-leaderboard-staff-clue.png`)
-
-### Step 5: Solution Walkthrough
-**1. Inspect the public application** The following initial requests were actually recorded: ~~~bash BASE="http://20.207.193.56:8081" curl -i "BASE/" curl -i "BASE/robots.txt" ~~~ Relevant response excerpts (omitting styling and unrelated markup): ~~~http...
-
-- Screenshot: Idor Player1 Final Flag (`./evidence/build-games/05-idor-player1-final-flag.png`)
-
-### Step 6: Solution Script / Proof of Concept
-The actual login and direct-profile `curl` commands are included in Steps 2 and 4. No standalone script was used; a separate replacement exploit is unnecessary.
+### Step 1: Execution
+Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
 
 ## Verified Flag
 ```text

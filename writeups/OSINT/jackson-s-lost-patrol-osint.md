@@ -25,7 +25,7 @@ Approach-First Cartographic & Cryptographic Forensics: Modular Affine Panel Cali
 import struct, json, hashlib, zlib
 from PIL import Image
 
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
+p = r"inner.png"
 data = open(p, "rb").read()
 pos = 8
 field_rec = None
@@ -141,7 +141,7 @@ print(f"Plate A non-bg x count in row 0: {len(nonbg_x)}, max={max(nonbg_x)}")
 ```python
 import struct, hashlib, zlib, base64
 
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
+p = r"inner.png"
 data = open(p, "rb").read()
 pos = 8
 astrs = {}
@@ -169,7 +169,7 @@ for code in range(32, 127):
             try:
                 dec = zlib.decompress(raw)
                 print(f"EXACT HIT!! ch={chr(code)!r} init={c!r} len={len(dec)}")
-                open(r"D:\CTF\BypassCTF\jacksons_lost_patrol\chunk_01.html", "wb").write(dec)
+                open(r"chunk_01.html", "wb").write(dec)
                 print(dec.decode("utf-8")[:500])
                 raise SystemExit(0)
             except zlib.error:
