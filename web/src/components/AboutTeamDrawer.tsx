@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, ExternalLink, Github, X } from 'lucide-react';
 import { TEAM_MEMBERS } from '../data/team';
 
@@ -7,26 +7,59 @@ interface Props {
   onClose: () => void;
 }
 
+const CLOSE_DURATION_MS = 380;
+
 export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose }) => {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
 
-  if (!open) return null;
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      return;
+    }
+    if (mounted) {
+      setClosing(true);
+      const timer = window.setTimeout(() => {
+        setMounted(false);
+        setClosing(false);
+      }, CLOSE_DURATION_MS);
+      return () => window.clearTimeout(timer);
+    }
+  }, [open, mounted]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
 
   const toggleMember = (username: string) => {
     setExpandedMap((prev) => ({ ...prev, [username]: !prev[username] }));
   };
 
+  const stateClass = closing ? 'is-closing' : 'is-opening';
+
   return (
-    <div className="reader-backdrop" onClick={onClose}>
+    <div className={`reader-backdrop scroll-backdrop ${stateClass}`} onClick={onClose}>
       <div
-        className="scroll-modal-wrap"
+        className={`scroll-modal-wrap ${stateClass}`}
         role="dialog"
         aria-modal="true"
         aria-label="About Team NotSoSad"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Scroll Rod */}
-        <div className="scroll-rod" aria-hidden="true" />
+        <div className="scroll-rod scroll-rod--top" aria-hidden="true" />
 
         {/* Unrolled Ancient Parchment Scroll */}
         <div className="scroll-parchment">
@@ -204,7 +237,7 @@ export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose }) => {
         </div>
 
         {/* Bottom Scroll Rod */}
-        <div className="scroll-rod" aria-hidden="true" />
+        <div className="scroll-rod scroll-rod--bottom" aria-hidden="true" />
       </div>
     </div>
   );
