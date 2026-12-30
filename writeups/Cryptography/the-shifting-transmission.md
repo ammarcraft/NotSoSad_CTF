@@ -78,6 +78,51 @@ seg 00: f001-f042 ( 42 frames,  3.50s) mean= 28.5
 ### Step 3: Inspected representative frames and transcribed all 10 exposures.
 Representative frames read during the session: - `frame_0001.png` — Title card (`GREYHAVEN / RELAY ARCHIVE`, `THE SHIFTING TRANSMISSION`, `17 SEPT 2034`, `CASE GH-17`) - `frame_0050.png` — `RECOVERY PROTOCOL` - `frame_0140.png` — `OPERATOR LOG / ROW SEQUENCE` - `frame_0410.png` — `OPERATOR LOG / TRANSMISSION` - `frame_0700.png` — `FINAL...
 
+*Output (solver-output.txt):*
+```text
+Column-compatible configurations: 1
+Genuine plates and rotations: [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
+Corrupted plates: ['B7', 'Q3']
+State order: ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
+  N Y C I F
+  K V X M W
+  L A G H Z
+  B D Q E U
+  S R P T O
+Raw plaintext: ASHESREMEMBEREVERYFOOTSTEPTHROUGHTHESNOW
+Words: ashes remember every footstep through the snow
+FLAG: BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}
+```
+
+### Step 4: Found the unique column-compatible 8-plate subset and orientations.
+Backtracking across all subsets of 8 out of 10 plates (fixing notched plates and testing all 4 rotations for unmarked plates) yielded **exactly one** valid configuration: Corrupted plates discarded: **`Q3`** and **`B7`**.
+
+*Output (Step Output):*
+```text
+Found 1 column-compatible 8-plate sets with rotations
+   [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
+```
+
+### Step 5: Reconstructed the 8-state row-walk order and full 5×5 master grid.
+Checking all `8! = 40,320` bijections from the 8 oriented plates to states `S0..S7` yielded **exactly one** consistent assignment, filling all 25 cells with zero missing letters:
+
+*Output (Step Output):*
+```text
+Found 1 valid state assignments!
+   State order (S0..S7): ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
+   Master grid:
+      N Y C I F
+      K V X M W
+      L A G H Z
+      B D Q E U
+      S R P T O
+   Known letters: 25/25
+   Missing letters: []
+```
+
+### Step 6: Decrypted the 40-symbol ciphertext and verified by re-encryption.
+For each character at index `idx`, we used state `t = (idx // 5) % 8` and replaced the symbol at `(r, c)` with the symbol at `((r - 1) % 5, (c - 1) % 5)`. Output: Forward re-encryption round-trip check (`(r + 1) % 5, (c + 1) % 5`):
+
 *Script (`solve.py`):*
 ```python
 import itertools
@@ -205,51 +250,6 @@ print('Raw plaintext:', plain)
 print('Words:', ' '.join(words))
 print('FLAG:', 'BYPASS_CTF{' + '_'.join(words) + '}')
 ```
-
-*Output (solver-output.txt):*
-```text
-Column-compatible configurations: 1
-Genuine plates and rotations: [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
-Corrupted plates: ['B7', 'Q3']
-State order: ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
-  N Y C I F
-  K V X M W
-  L A G H Z
-  B D Q E U
-  S R P T O
-Raw plaintext: ASHESREMEMBEREVERYFOOTSTEPTHROUGHTHESNOW
-Words: ashes remember every footstep through the snow
-FLAG: BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}
-```
-
-### Step 4: Found the unique column-compatible 8-plate subset and orientations.
-Backtracking across all subsets of 8 out of 10 plates (fixing notched plates and testing all 4 rotations for unmarked plates) yielded **exactly one** valid configuration: Corrupted plates discarded: **`Q3`** and **`B7`**.
-
-*Output (Step Output):*
-```text
-Found 1 column-compatible 8-plate sets with rotations
-   [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
-```
-
-### Step 5: Reconstructed the 8-state row-walk order and full 5×5 master grid.
-Checking all `8! = 40,320` bijections from the 8 oriented plates to states `S0..S7` yielded **exactly one** consistent assignment, filling all 25 cells with zero missing letters:
-
-*Output (Step Output):*
-```text
-Found 1 valid state assignments!
-   State order (S0..S7): ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
-   Master grid:
-      N Y C I F
-      K V X M W
-      L A G H Z
-      B D Q E U
-      S R P T O
-   Known letters: 25/25
-   Missing letters: []
-```
-
-### Step 6: Decrypted the 40-symbol ciphertext and verified by re-encryption.
-For each character at index `idx`, we used state `t = (idx // 5) % 8` and replaced the symbol at `(r, c)` with the symbol at `((r - 1) % 5, (c - 1) % 5)`. Output: Forward re-encryption round-trip check (`(r + 1) % 5, (c + 1) % 5`):
 
 *Output (Step Output):*
 ```text

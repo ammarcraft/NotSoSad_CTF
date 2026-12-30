@@ -20,6 +20,49 @@ PALIMPSEST is a stateful wheel-cipher reconstruction challenge. The machine's pu
 
 ## Chronological Investigation & Execution
 ### Step 1: Initialize all wheel directions to `+1`.
+- Screenshot: Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
+
+### Step 2: Initialize the selector to wheel `7`.
+*Output (solver-output.txt):*
+```text
+R1 ciphertext and per-press windows OK
+R2 ciphertext and per-press windows OK
+R3 ciphertext and per-press windows OK
+R4 ciphertext and per-press windows OK
+R5 ciphertext and per-press windows OK
+R6 ciphertext and per-press windows OK
+R7 ciphertext and per-press windows OK
+R8 ciphertext and per-press windows OK
+R9 ciphertext and per-press windows OK
+R10 ciphertext and per-press windows OK
+R11 ciphertext and per-press windows OK
+R12 ciphertext and per-press windows OK
+R13 ciphertext and per-press windows OK
+R14 ciphertext and per-press windows OK
+S1 ciphertext and word-end windows OK
+S2 ciphertext and word-end windows OK
+S3 ciphertext and word-end windows OK
+S4 ciphertext and word-end windows OK
+S5 ciphertext and word-end windows OK
+S6 ciphertext and word-end windows OK
+S7 ciphertext and word-end windows OK
+All 14 calibration records and 7 samples verified
+Target plaintext: WBRBCZARZGIIEJVULRSXDDFPSNKEJYGXLKRGODGNBVJFIZPH
+Final windows: 10,14,17,14,6,25,9,15,4,17
+AES key: cf5a01829d3798f5aa400ffe779433dd11a128ddff99298025cd948fa9ddac7d
+GCM authentication: verified
+BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
+```
+
+- Screenshot: Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
+
+### Step 3: Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
+- Screenshot: Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
+
+### Step 4: Advance each visited wheel in its stored direction.
+### Step 5: Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
+### Step 6: If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
+### Step 7: Stop on an already visited wheel or when no next wheel exists.
 *Script (`palimpsest_replay.py`):*
 ```python
 import json,itertools
@@ -68,49 +111,6 @@ print('GCM authentication: verified')
 print(flag.decode())
 ```
 
-- Screenshot: Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
-
-### Step 2: Initialize the selector to wheel `7`.
-*Output (solver-output.txt):*
-```text
-R1 ciphertext and per-press windows OK
-R2 ciphertext and per-press windows OK
-R3 ciphertext and per-press windows OK
-R4 ciphertext and per-press windows OK
-R5 ciphertext and per-press windows OK
-R6 ciphertext and per-press windows OK
-R7 ciphertext and per-press windows OK
-R8 ciphertext and per-press windows OK
-R9 ciphertext and per-press windows OK
-R10 ciphertext and per-press windows OK
-R11 ciphertext and per-press windows OK
-R12 ciphertext and per-press windows OK
-R13 ciphertext and per-press windows OK
-R14 ciphertext and per-press windows OK
-S1 ciphertext and word-end windows OK
-S2 ciphertext and word-end windows OK
-S3 ciphertext and word-end windows OK
-S4 ciphertext and word-end windows OK
-S5 ciphertext and word-end windows OK
-S6 ciphertext and word-end windows OK
-S7 ciphertext and word-end windows OK
-All 14 calibration records and 7 samples verified
-Target plaintext: WBRBCZARZGIIEJVULRSXDDFPSNKEJYGXLKRGODGNBVJFIZPH
-Final windows: 10,14,17,14,6,25,9,15,4,17
-AES key: cf5a01829d3798f5aa400ffe779433dd11a128ddff99298025cd948fa9ddac7d
-GCM authentication: verified
-BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
-```
-
-- Screenshot: Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
-
-### Step 3: Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
-- Screenshot: Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
-
-### Step 4: Advance each visited wheel in its stored direction.
-### Step 5: Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
-### Step 6: If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
-### Step 7: Stop on an already visited wheel or when no next wheel exists.
 ## Verified Flag
 ```text
 BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}

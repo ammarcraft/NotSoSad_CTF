@@ -22,6 +22,50 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 ### Step 1: 1. firefly pager
 **Points:** 150 **Author:** Jack Sparrow
 
+- Screenshot: Firmware Vector Table (`./evidence/firefly-pager/01-firmware-vector-table.png`)
+
+### Step 2: Challenge Overview
+`firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side.
+
+*Output (solver-output.txt):*
+```text
+=== SEED RECONSTRUCTION ===
+Seed bytes: de c0 ad 42
+Seed: 0xdec0ad42
+
+=== DECOY ROUTINE: 0x0078 ===
+XOR key: 0x18
+Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
+Destination: unused stack buffer
+
+=== REAL ARX ROUTINE: 0x0098 ===
+Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
+Rotation constants: 16, 12, 8, 7
+Initial quarter-rounds: 4
+Keystream bytes: 33
+Decrypted bytes: 33
+Firmware MMIO destination: 0x40000000
+
+=== FINAL FLAG ===
+BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
+```
+
+- Screenshot: Thumb Callgraph Mmio (`./evidence/firefly-pager/02-thumb-callgraph-mmio.png`)
+
+### Step 3: Initial Observations
+1. Listing the archive confirmed a single firmware file of 417 bytes: - `handout/firefly_pager.bin` (417 bytes, `0x1a1`) 2. Parsing the first two little-endian 32-bit words of the ARM Cortex-M0 vector table gave: - Initial Stack Pointer (`SP`): `0x20004000` -...
+
+- Screenshot: Arx Decryption Final Flag (`./evidence/firefly-pager/03-arx-decryption-final-flag.png`)
+
+### Step 4: Technical Analysis
+Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - **Entry (`0x0008`):** Executes `bl 0x00f8` (`main`), then loops forever on `b 0x000c`.
+
+### Step 5: Solution Walkthrough
+Step 1: Inspect the archive and raw binary Extracted `handout/firefly_pager.bin` from `handout.zip`, checked available reversing tools, and dumped the binary with `xxd`.
+
+### Step 6: Result
+Running the emulation script produced: The decoy output (`BYPASS_CTF{WR0NG_D3C0Y_PATH}`) is discarded in stack buffer `sp+0x4`, whereas the real ARX routine decrypts the 33-byte buffer transmitted to `0x40000000`. **Flag:** `BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}`
+
 *Script (`inspect_firmware.py`):*
 ```python
 import struct
@@ -52,158 +96,6 @@ print("Real blob:  0x0180 - 0x01a0")
 print("Decoy bytes:", data[0x164:0x180].hex())
 print("Real bytes: ", data[0x180:].hex())
 ```
-
-- Screenshot: Firmware Vector Table (`./evidence/firefly-pager/01-firmware-vector-table.png`)
-
-### Step 2: Challenge Overview
-`firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side.
-
-*Script (`solve.py`):*
-```python
-from pathlib import Path
-
-data = Path("replay/handout/firefly_pager.bin").read_bytes()
-
-M = 0xffffffff
-
-def rotl(x, n):
-    x &= M
-    return ((x << n) | (x >> (32-n))) & M
-
-def quarter_round(s):
-    s[0] = (s[0] + s[1]) & M
-    s[3] = rotl(s[0] ^ s[3], 16)
-    s[2] = (s[2] + s[3]) & M
-    s[1] = rotl(s[2] ^ s[1], 12)
-    s[0] = (s[0] + s[1]) & M
-    s[3] = rotl(s[0] ^ s[3], 8)
-    s[2] = (s[2] + s[1] * 0 + s[3]) & M
-    s[1] = rotl(s[2] ^ s[1], 7)
-
-b0 = 0xde
-b1 = (b0 - 0x1e) & 255
-b2 = (b1 - 0x13) & 255
-b3 = (b2 - 0x6b) & 255
-
-seed = int.from_bytes(bytes([b0,b1,b2,b3]), "big")
-
-print("=== SEED RECONSTRUCTION ===")
-print("Seed bytes:", bytes([b0,b1,b2,b3]).hex(" "))
-print(f"Seed: 0x{seed:08x}")
-
-decoy_key = (seed ^ 0x5a5a5a5a) & 255
-decoy = bytes(b ^ decoy_key for b in data[0x164:0x180])
-
-print("\n=== DECOY ROUTINE: 0x0078 ===")
-print(f"XOR key: 0x{decoy_key:02x}")
-print("Decoded:", decoy.decode())
-print("Destination: unused stack buffer")
-
-s = [seed, 0x6f707265, 0x9e3779b9 ^ seed, 0x61746f72]
-
-print("\n=== REAL ARX ROUTINE: 0x0098 ===")
-print("Initial state:", " ".join(f"{x:08x}" for x in s))
-print("Rotation constants: 16, 12, 8, 7")
-print("Initial quarter-rounds: 4")
-
-for _ in range(4):
-    quarter_round(s)
-
-ks = bytearray()
-
-for i in range(0x21):
-    idx = i & 3
-    shift = ((i >> 2) & 3) * 8
-    ks.append((s[idx] >> shift) & 255)
-
-    if idx == 3:
-        quarter_round(s)
-
-ct = data[0x180:0x1a1]
-pt = bytes(c ^ k for c,k in zip(ct,ks))
-
-assert pt.startswith(b"BYPASS_CTF{")
-assert pt.endswith(b"}")
-
-print("Keystream bytes:", len(ks))
-print("Decrypted bytes:", len(pt))
-print("Firmware MMIO destination: 0x40000000")
-
-print("\n=== FINAL FLAG ===")
-print(pt.decode())
-```
-
-*Output (solver-output.txt):*
-```text
-=== SEED RECONSTRUCTION ===
-Seed bytes: de c0 ad 42
-Seed: 0xdec0ad42
-
-=== DECOY ROUTINE: 0x0078 ===
-XOR key: 0x18
-Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
-Destination: unused stack buffer
-
-=== REAL ARX ROUTINE: 0x0098 ===
-Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
-Rotation constants: 16, 12, 8, 7
-Initial quarter-rounds: 4
-Keystream bytes: 33
-Decrypted bytes: 33
-Firmware MMIO destination: 0x40000000
-
-=== FINAL FLAG ===
-BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
-```
-
-- Screenshot: Thumb Callgraph Mmio (`./evidence/firefly-pager/02-thumb-callgraph-mmio.png`)
-
-### Step 3: Initial Observations
-1. Listing the archive confirmed a single firmware file of 417 bytes: - `handout/firefly_pager.bin` (417 bytes, `0x1a1`) 2. Parsing the first two little-endian 32-bit words of the ARM Cortex-M0 vector table gave: - Initial Stack Pointer (`SP`): `0x20004000` -...
-
-*Script (`show_callgraph.py`):*
-```python
-import re
-from pathlib import Path
-
-lines = {}
-
-for line in Path("replay/disassembly.txt").read_text().splitlines():
-    m = re.match(r"\s*([0-9a-f]+):", line)
-    if m:
-        lines[int(m.group(1), 16)] = line.strip()
-
-def show(addresses):
-    for a in addresses:
-        print(lines[a])
-
-print("=== RESET ENTRY ===")
-show([0x8, 0xc])
-
-print("\n=== DECOY AND REAL ROUTINE CALLS ===")
-show([0x128, 0x12a, 0x12c, 0x130, 0x132, 0x134])
-
-print("\n=== REAL PAYLOAD DECRYPTION ===")
-show([0x13a, 0x13c, 0x13e, 0x140, 0x142, 0x144])
-
-print("\n=== MMIO TRANSMISSION ===")
-show([0x14c, 0x150, 0x152, 0x156, 0x158, 0x15a])
-
-print("\nDecoy buffer: SP+0x04 (discarded)")
-print("Real buffer:  SP+0x44 (transmitted)")
-print("MMIO destination: 0x40000000")
-```
-
-- Screenshot: Arx Decryption Final Flag (`./evidence/firefly-pager/03-arx-decryption-final-flag.png`)
-
-### Step 4: Technical Analysis
-Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - **Entry (`0x0008`):** Executes `bl 0x00f8` (`main`), then loops forever on `b 0x000c`.
-
-### Step 5: Solution Walkthrough
-Step 1: Inspect the archive and raw binary Extracted `handout/firefly_pager.bin` from `handout.zip`, checked available reversing tools, and dumped the binary with `xxd`.
-
-### Step 6: Result
-Running the emulation script produced: The decoy output (`BYPASS_CTF{WR0NG_D3C0Y_PATH}`) is discarded in stack buffer `sp+0x4`, whereas the real ARX routine decrypts the 33-byte buffer transmitted to `0x40000000`. **Flag:** `BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}`
 
 ## Verified Flag
 ```text

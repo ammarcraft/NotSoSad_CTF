@@ -22,241 +22,10 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 ### Step 1: 1. Overlook Milepost
 **Points:** 100 **Author:** `jasuskixd`
 
-*Script (`inspect_artifact.py`):*
-```python
-import struct
-import json
-import hashlib
-import zlib
-from pathlib import Path
-from PIL import Image
-
-p = Path("Overlook_Milepost.png")
-raw = p.read_bytes()
-
-assert raw[:8] == b"\x89PNG\r\n\x1a\n"
-
-im = Image.open(p)
-
-print("=== OVERLOOK MILEPOST ===")
-print("File:",p.name)
-print("Size:",len(raw),"bytes")
-print("SHA256:",hashlib.sha256(raw).hexdigest())
-print("Dimensions:",im.width,"x",im.height)
-print("Color mode:",im.mode)
-
-i = 8
-survey = None
-count = 0
-
-print("\n=== PNG CHUNK ANALYSIS ===")
-
-while i < len(raw):
-    n = struct.unpack(">I",raw[i:i+4])[0]
-    kind = raw[i+4:i+8]
-    data = raw[i+8:i+8+n]
-    crc = struct.unpack(">I",raw[i+8+n:i+12+n])[0]
-
-    assert zlib.crc32(kind+data)&0xffffffff == crc
-
-    print(f"{kind.decode():5s}: {n:6d} bytes | CRC32 OK")
-    count += 1
-
-    if kind == b"tEXt":
-        key,value = data.split(b"\x00",1)
-
-        if key == b"Survey":
-            survey = json.loads(value)
-
-    i += n+12
-
-    if kind == b"IEND":
-        break
-
-assert survey is not None
-
-print("Total chunks:",count)
-print("Trailing bytes:",len(raw)-i)
-
-print("\n=== HIDDEN SURVEY METADATA ===")
-print("Metadata key: Survey")
-print("Charts:",len(survey["charts"]))
-print("Chart width:",survey["chart_width"])
-print("Terrain colors:",len(survey["legend"]))
-print("Landmark colors:",len(survey["landmark_palette"]))
-
-nb = survey["notebook"]
-
-print("\n=== ENCRYPTED NOTEBOOK ===")
-print("Pages:",len(nb["pages"]))
-print("Salt:",nb["salt"])
-print("Keystream: HMAC-SHA256")
-print("Compression: zlib")
-print("Integrity: SHA256")
-
-out = Path("replay")
-out.mkdir(exist_ok=True)
-
-(out/"survey.json").write_text(
-    json.dumps(survey,indent=2)
-)
-
-print("Survey extraction: SUCCESS")
-```
-
 - Screenshot: Png Survey Metadata (`./evidence/overlook-milepost/01-png-survey-metadata.png`)
 
 ### Step 2: Challenge Overview
 `Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`.
-
-*Script (`solve_map.py`):*
-```python
-import json
-import hashlib
-import itertools
-from pathlib import Path
-from PIL import Image
-
-out = Path("replay")
-s = json.loads((out/"survey.json").read_text())
-im = Image.open("Overlook_Milepost.png").convert("RGB")
-
-N = s["chart_width"]
-palette = list(map(tuple,s["landmark_palette"]))
-legend = list(map(tuple,s["legend"]))
-
-def recover_affine(logical,physical):
-    for ids in itertools.combinations(range(6),3):
-        i,j,k = ids
-
-        x0,y0 = logical[i]
-        x1,y1 = logical[j]
-        x2,y2 = logical[k]
-
-        dx1,dy1 = x1-x0,y1-y0
-        dx2,dy2 = x2-x0,y2-y0
-
-        det = (dx1*dy2-dx2*dy1)%N
-
-        if det == 0:
-            continue
-
-        inv = pow(det,-1,N)
-        coefficients = []
-
-        for axis in range(2):
-            z0 = physical[i][axis]
-            dz1 = physical[j][axis]-z0
-            dz2 = physical[k][axis]-z0
-
-            a = ((dz1*dy2-dz2*dy1)*inv)%N
-            b = ((dx1*dz2-dx2*dz1)*inv)%N
-            c = (z0-a*x0-b*y0)%N
-
-            coefficients.append((a,b,c))
-
-        def transform(x,y):
-            return tuple(
-                (a*x+b*y+c)%N
-                for a,b,c in coefficients
-            )
-
-        if all(
-            transform(*p)==q
-            for p,q in zip(logical,physical)
-        ):
-            return coefficients,transform
-
-    raise ValueError("Affine calibration failed")
-
-rows = []
-landmarks_verified = 0
-
-print("=== MODULAR AFFINE CALIBRATION ===")
-print("Field: F37")
-print("Charts:",len(s["charts"]))
-
-for chart in sorted(s["charts"],key=lambda c:c["chart"]):
-    idx = chart["chart"]
-    logical = list(map(tuple,chart["landmark_coordinates"]))
-    physical = []
-
-    for color in palette:
-        matches = [
-            (X,Y)
-            for Y in range(N)
-            for X in range(N)
-            if im.getpixel((idx*N+X,Y))==color
-        ]
-
-        assert len(matches)==1
-        physical.append(matches[0])
-
-    coeff,transform = recover_affine(logical,physical)
-
-    (a,b,c),(d,e,f) = coeff
-    assert (a*e-b*d)%N != 0
-
-    landmarks_verified += len(logical)
-
-    print(f"\nChart {idx}:")
-    print(f" X = {a}x + {b}y + {c} (mod 37)")
-    print(f" Y = {d}x + {e}y + {f} (mod 37)")
-    print(" Landmarks verified: 6/6")
-
-    recovered = 0
-
-    for obs in chart["range_observations"]:
-        candidates = []
-
-        for y in range(N):
-            for x in range(N):
-                if (x,y) in logical:
-                    continue
-
-                score = sum(
-                    (x-lx)**2+(y-ly)**2==distance
-                    for (lx,ly),distance in zip(logical,obs)
-                )
-
-                if score==5:
-                    candidates.append((x,y))
-
-        assert len(candidates)==1
-
-        x,y = candidates[0]
-        X,Y = transform(x,y)
-
-        rgb = im.getpixel((idx*N+X,Y))
-        terrain = legend.index(rgb)
-
-        rows.append([idx,x,y,terrain])
-        recovered += 1
-
-    print(f" Targets recovered: {recovered}/7")
-
-assert len(rows)==28
-assert landmarks_verified==24
-
-canonical = json.dumps(
-    rows,separators=(",",":"),ensure_ascii=True
-)
-
-token = hashlib.sha256(canonical.encode("ascii")).hexdigest()
-
-print("\n=== TRILATERATION SUMMARY ===")
-print("Landmarks verified:",landmarks_verified)
-print("Targets recovered:",len(rows))
-print("Distance consensus: 5/6 per target")
-print("Terrain lookup: SUCCESS")
-print("Canonical rows:",len(rows))
-
-print("\n=== NATIVE TOKEN ===")
-print(token)
-
-(out/"canonical_rows.json").write_text(canonical)
-(out/"native_token.txt").write_text(token)
-```
 
 *Output (inspection-output.txt):*
 ```text
@@ -295,34 +64,6 @@ Survey extraction: SUCCESS
 
 ### Step 3: Initial Observations
 1. Initial chat uploads were 4,958-byte baseline JPEGs (148×37, 4:2:0 subsampling, `EOI` at byte 4956, zero trailing bytes, no EXIF/APP/COM segments).
-
-*Script (`nb.py`):*
-```python
-import json, hashlib, hmac, struct, base64, zlib
-from pathlib import Path
-
-SCRATCH = Path(__file__).resolve().parent
-SURVEY = json.load(open(SCRATCH / 'survey.json'))
-SALT = bytes.fromhex(SURVEY['notebook']['salt'])
-PAGES = SURVEY['notebook']['pages']
-
-def decrypt_page(n, prev_answer):
-    page = PAGES[n-1]
-    assert page['number'] == n
-    key = hashlib.sha256(prev_answer.encode('utf-8') + SALT).digest()
-    body = base64.b64decode(page['body'])
-    stream = bytearray()
-    counter = 0
-    while len(stream) < len(body):
-        stream.extend(hmac.new(key, struct.pack('>HI', n, counter), hashlib.sha256).digest())
-        counter += 1
-    raw = bytes(b ^ s for b, s in zip(body, stream))
-    plain = zlib.decompress(raw)
-    assert hashlib.sha256(plain).hexdigest() == page['sha256'], f"sha256 mismatch on page {n}"
-    txt = plain.decode('utf-8')
-    (SCRATCH / f'page{n}.txt').write_text(txt)
-    return txt
-```
 
 *Output (map-output.txt):*
 ```text
@@ -414,6 +155,34 @@ Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout a
 
 ### Step 6: Solution Script / Proof of Concept
 Reusable notebook decryption helper (`scratch/nb.py`): Complete canonical answer chain recovered in this session: - **Token:** `011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850` - **Answer 1:**...
+
+*Script (`nb.py`):*
+```python
+import json, hashlib, hmac, struct, base64, zlib
+from pathlib import Path
+
+SCRATCH = Path(__file__).resolve().parent
+SURVEY = json.load(open(SCRATCH / 'survey.json'))
+SALT = bytes.fromhex(SURVEY['notebook']['salt'])
+PAGES = SURVEY['notebook']['pages']
+
+def decrypt_page(n, prev_answer):
+    page = PAGES[n-1]
+    assert page['number'] == n
+    key = hashlib.sha256(prev_answer.encode('utf-8') + SALT).digest()
+    body = base64.b64decode(page['body'])
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(body):
+        stream.extend(hmac.new(key, struct.pack('>HI', n, counter), hashlib.sha256).digest())
+        counter += 1
+    raw = bytes(b ^ s for b, s in zip(body, stream))
+    plain = zlib.decompress(raw)
+    assert hashlib.sha256(plain).hexdigest() == page['sha256'], f"sha256 mismatch on page {n}"
+    txt = plain.decode('utf-8')
+    (SCRATCH / f'page{n}.txt').write_text(txt)
+    return txt
+```
 
 ## Verified Flag
 ```text

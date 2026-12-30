@@ -22,30 +22,6 @@ Inspecting the uploaded file revealed a 522,128-byte binary starting with the ma
 ### Step 1: B. Category-wise Technical Writeups
 Reverse Engineering (Category Label Unavailable in Prompt)
 
-*Script (`inspect_cvm.py`):*
-```python
-import hashlib
-import struct
-import json
-from pathlib import Path
-
-b = Path("Pittsburgh_Checkpoint.cvm").read_bytes()
-assert b[:4] == b"CVM9"
-
-n = struct.unpack_from("<I", b, 4)[0]
-doc = json.loads(b[8:8+n])
-
-print("=== PITTSBURGH CHECKPOINT ===")
-print("Magic:", b[:4])
-print("File size:", len(b), "bytes")
-print("SHA256:", hashlib.sha256(b).hexdigest())
-print("JSON header:", n, "bytes")
-print("VM modules:", len(doc["modules"]))
-print("Programs:", sum(len(m["programs"]) for m in doc["modules"]))
-print("Bytecode:", doc["bytecode_length"], "bytes")
-print("Container parsed successfully.")
-```
-
 - Screenshot: Cvm9 Container Inspection (`./evidence/pittsburgh-checkpoint/01-cvm9-container-inspection.png`)
 
 ### Step 2: 1. Pittsburgh Checkpoint
@@ -97,6 +73,30 @@ Total pairs: 48
 
 ### Step 6: Solution Walkthrough
 Step 1 — Initial file inspection and header parsing Inspected file metadata and parsed the little-endian JSON header length (`205630` bytes) to map out the `CVM9` structure: Parsing the header confirmed `Magic: b'CVM9>#\x03\x00'`, `hdr_len_le: 205630`,...
+
+*Script (`inspect_cvm.py`):*
+```python
+import hashlib
+import struct
+import json
+from pathlib import Path
+
+b = Path("Pittsburgh_Checkpoint.cvm").read_bytes()
+assert b[:4] == b"CVM9"
+
+n = struct.unpack_from("<I", b, 4)[0]
+doc = json.loads(b[8:8+n])
+
+print("=== PITTSBURGH CHECKPOINT ===")
+print("Magic:", b[:4])
+print("File size:", len(b), "bytes")
+print("SHA256:", hashlib.sha256(b).hexdigest())
+print("JSON header:", n, "bytes")
+print("VM modules:", len(doc["modules"]))
+print("Programs:", sum(len(m["programs"]) for m in doc["modules"]))
+print("Bytecode:", doc["bytecode_length"], "bytes")
+print("Container parsed successfully.")
+```
 
 ## Verified Flag
 ```text

@@ -22,41 +22,6 @@ The challenge is a sequential chain of 1 calibration stage plus 23 mathematical/
 ### Step 1: Serialized the compact ASCII JSON array and computed its SHA-256 digest
 Step 2: Recover and Verify Page 1 Base64 Framing
 
-*Script (`repair_ledger.py`):*
-```python
-import json
-import base64
-from pathlib import Path
-
-path = Path("original_solver/ledger.json")
-data = json.loads(path.read_text())
-page = data["notebook"]["pages"][0]
-body = page["body"]
-
-print("[+] Original Base64 length:", len(body))
-print("[+] Original length modulo 4:", len(body) % 4)
-
-if len(body) == 2335:
-    body = body[:461] + "0" + body[461:]
-    print("[+] Restored missing character: 0")
-    print("[+] Character position: 461")
-elif len(body) == 2336:
-    print("[+] Body already repaired")
-else:
-    raise SystemExit("Unexpected body length")
-
-decoded = base64.b64decode(body, validate=True)
-
-page["body"] = body
-path.write_text(json.dumps(data, indent=2))
-
-print("[+] Corrected Base64 length:", len(body))
-print("[+] Corrected length modulo 4:", len(body) % 4)
-print("[+] Decoded ciphertext bytes:", len(decoded))
-print("[+] Base64 decoding: PASS")
-print("[+] Repaired ledger.json saved")
-```
-
 *Output (Step Output):*
 ```text
 Compact: [[[97,131,32,256,22,196],[122,197,201,254,231,184],[20,11,114,253,60,250],[134,251,138,8,246,208]],[[56577,2498,16265,103,62389,62203,61280],[4,6,8,12,13]],12888184656,[0,1,2,3,10,11]]
@@ -95,6 +60,41 @@ Compact: [[[97,131,32,256,22,196],[122,197,201,254,231,184],[20,11,114,253,60,25
 ### Step 5: Brute-forcing single base64 character insertion across indices `340..469` found an exact SHA-256 match at `k=461, ch=0`.
 ### Step 6: This patch was integrated into `ledger_util.py`, enabling seamless sequential decryption of Notes 1–24.
 Step 3: Solve Notes 1 through 23 Sequentially Each note below was decrypted using the preceding answer, solved with a dedicated script (`solve_n1.py`–`solve_n23.py`), verified against its internal checksum/SHA-256 (when provided), and confirmed by successfully decrypting and SHA-256-verifying the subsequent page.
+
+*Script (`repair_ledger.py`):*
+```python
+import json
+import base64
+from pathlib import Path
+
+path = Path("original_solver/ledger.json")
+data = json.loads(path.read_text())
+page = data["notebook"]["pages"][0]
+body = page["body"]
+
+print("[+] Original Base64 length:", len(body))
+print("[+] Original length modulo 4:", len(body) % 4)
+
+if len(body) == 2335:
+    body = body[:461] + "0" + body[461:]
+    print("[+] Restored missing character: 0")
+    print("[+] Character position: 461")
+elif len(body) == 2336:
+    print("[+] Body already repaired")
+else:
+    raise SystemExit("Unexpected body length")
+
+decoded = base64.b64decode(body, validate=True)
+
+page["body"] = body
+path.write_text(json.dumps(data, indent=2))
+
+print("[+] Corrected Base64 length:", len(body))
+print("[+] Corrected length modulo 4:", len(body) % 4)
+print("[+] Decoded ciphertext bytes:", len(decoded))
+print("[+] Base64 decoding: PASS")
+print("[+] Repaired ledger.json saved")
+```
 
 *Output (Step Output):*
 ```text

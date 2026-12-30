@@ -20,6 +20,51 @@ Inspecting `media_1798292281281_f29710e7.json` revealed: - Top-level keys: `['ti
 
 ## Chronological Investigation & Execution
 ### Step 1: Solve `A01` and decrypt Page 2
+*Output (Step Output):*
+```text
+A01 result: [1, 241, 173, 170, 190, 15, 158, 128, 150]
+```
+
+- Screenshot: Challenge Inspection (`./evidence/salt-lake-cipher/01-challenge-inspection.png`)
+
+### Step 2: Recover Page 45 token and restore `Salt Lake Cipher.json`
+Both byte length (`106681`) and SHA-256 (`2c8cbca4cab5f540c05d92cd1369e8055dec0e80f2334189f180895989cfa0db`) matched `sealed_archive.descriptor`. Stage 2 — FC9 Instrument Dispatch Recovery
+
+*Output (Step Output):*
+```text
+[+] Solved 44 A44 (Rank-one residual fingerprint)
+
+   [!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
+   [!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
+```
+
+- Screenshot: Outer Archive Restoration (`./evidence/salt-lake-cipher/02-outer-archive-restoration.png`)
+
+### Step 3: Calibrate `export(y)` and `tag(x)` for both streams via RANSAC mod `65539`
+- Stream 0: `export = 37961*y + 6369` (12/13 inliers), `tag = 45001*x + 41849` (11/13 inliers) - Stream 1: `export = 21037*y + 41746` (11/13 inliers), `tag = 44587*x + 60727` (12/13 inliers)
+
+*Output (inner-solver-output.txt):*
+```text
+[!!!] FOLIO 19 (TERMINAL FLAG):
+BYPASS_CTF{7h3_7ru7h_5urv1v35_7h3_f1r3}
+```
+
+- Screenshot: Fc9 Dispatch Verification (`./evidence/salt-lake-cipher/03-fc9-dispatch-verification.png`)
+
+### Step 4: Recover S(x) and M(x) via Berlekamp–Welch (`e=7` errors each)
+- Stream 0: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors) - Stream 1: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors)
+
+*Output (outer-solver-output.txt):*
+```text
+[!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
+[!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
+```
+
+- Screenshot: Flag Recovery (`./evidence/salt-lake-cipher/04-flag-recovery.png`)
+
+### Step 5: Unpack concatenated `s0Q + s0P + s1P + s1Q` and verify CRC32
+Stage 3 — Inner Sealed Archive (Folios 1–19) Implemented `solve_ac.py` using `SHAKE256(b'AC' + struct.pack('>I', seq) + prev_str.encode('utf-8'))` XOR + `zlib.decompress`, caching each folio's answers in `ac_solved.json`.
+
 *Script (`lib.py`):*
 ```python
 import base64
@@ -202,51 +247,6 @@ def solve_A01(obs):
                     return v
     raise ValueError("A01 not solved")
 ```
-
-*Output (Step Output):*
-```text
-A01 result: [1, 241, 173, 170, 190, 15, 158, 128, 150]
-```
-
-- Screenshot: Challenge Inspection (`./evidence/salt-lake-cipher/01-challenge-inspection.png`)
-
-### Step 2: Recover Page 45 token and restore `Salt Lake Cipher.json`
-Both byte length (`106681`) and SHA-256 (`2c8cbca4cab5f540c05d92cd1369e8055dec0e80f2334189f180895989cfa0db`) matched `sealed_archive.descriptor`. Stage 2 — FC9 Instrument Dispatch Recovery
-
-*Output (Step Output):*
-```text
-[+] Solved 44 A44 (Rank-one residual fingerprint)
-
-   [!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
-   [!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
-```
-
-- Screenshot: Outer Archive Restoration (`./evidence/salt-lake-cipher/02-outer-archive-restoration.png`)
-
-### Step 3: Calibrate `export(y)` and `tag(x)` for both streams via RANSAC mod `65539`
-- Stream 0: `export = 37961*y + 6369` (12/13 inliers), `tag = 45001*x + 41849` (11/13 inliers) - Stream 1: `export = 21037*y + 41746` (11/13 inliers), `tag = 44587*x + 60727` (12/13 inliers)
-
-*Output (inner-solver-output.txt):*
-```text
-[!!!] FOLIO 19 (TERMINAL FLAG):
-BYPASS_CTF{7h3_7ru7h_5urv1v35_7h3_f1r3}
-```
-
-- Screenshot: Fc9 Dispatch Verification (`./evidence/salt-lake-cipher/03-fc9-dispatch-verification.png`)
-
-### Step 4: Recover S(x) and M(x) via Berlekamp–Welch (`e=7` errors each)
-- Stream 0: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors) - Stream 1: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors)
-
-*Output (outer-solver-output.txt):*
-```text
-[!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
-[!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
-```
-
-- Screenshot: Flag Recovery (`./evidence/salt-lake-cipher/04-flag-recovery.png`)
-
-### Step 5: Unpack concatenated `s0Q + s0P + s1P + s1Q` and verify CRC32
-Stage 3 — Inner Sealed Archive (Folios 1–19) Implemented `solve_ac.py` using `SHAKE256(b'AC' + struct.pack('>I', seq) + prev_str.encode('utf-8'))` XOR + `zlib.decompress`, caching each folio's answers in `ac_solved.json`.
 
 *Output (Step Output):*
 ```text

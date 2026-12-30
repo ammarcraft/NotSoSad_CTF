@@ -22,31 +22,6 @@ Inspecting the header revealed: - Magic bytes `4a 47 41 54 45 34 00` (`JGATE4\x0
 ### Step 1: Challenge Overview
 `Jackson_Gatekeeper.bin` is a `JGATE4` container combining: 1. A 16-bit stack-and-register VM bytecode stream (`7,200` bytes) split across 5 modules / 20 programs, where each module has its own unknown permutation of 16 opcodes (`PUSH`, `LOAD`, `SAVE`, `ADD`,...
 
-*Script (`inspect_jg.py`):*
-```python
-import hashlib
-import struct
-import json
-from pathlib import Path
-
-b = Path("Jackson_Gatekeeper.bin").read_bytes()
-assert b[:7] == b"JGATE4\x00"
-
-n = struct.unpack_from("<I", b, 7)[0]
-doc = json.loads(b[11:11+n])
-code = b[11+n:]
-
-print("=== JACKSON GATEKEEPER ===")
-print("Magic:", b[:7])
-print("File size:", len(b), "bytes")
-print("SHA256:", hashlib.sha256(b).hexdigest())
-print("Manifest:", n, "bytes")
-print("Bytecode:", len(code), "bytes")
-print("VM modules:", len(doc["modules"]))
-print("Notebook pages:", len(doc["notebook"]["pages"]))
-print("Container parsed successfully.")
-```
-
 - Screenshot: Jgate4 Container Inspection (`./evidence/jackson-gatekeeper/01-jgate4-container-inspection.png`)
 
 ### Step 2: Initial Observations
@@ -72,6 +47,31 @@ Core harness preserved at `jg/chain.py`: Execution:
 
 ### Step 6: Result
 After solving page 20 (`32c34bab76f620f51ce1a8ba7446ba80`), page 21 decrypted cleanly with matching SHA-256: **Flag:** `BYPASS_CTF{7h3_l47ch_k3p7_175_pr0m153}`
+
+*Script (`inspect_jg.py`):*
+```python
+import hashlib
+import struct
+import json
+from pathlib import Path
+
+b = Path("Jackson_Gatekeeper.bin").read_bytes()
+assert b[:7] == b"JGATE4\x00"
+
+n = struct.unpack_from("<I", b, 7)[0]
+doc = json.loads(b[11:11+n])
+code = b[11+n:]
+
+print("=== JACKSON GATEKEEPER ===")
+print("Magic:", b[:7])
+print("File size:", len(b), "bytes")
+print("SHA256:", hashlib.sha256(b).hexdigest())
+print("Manifest:", n, "bytes")
+print("Bytecode:", len(code), "bytes")
+print("VM modules:", len(doc["modules"]))
+print("Notebook pages:", len(doc["notebook"]["pages"]))
+print("Container parsed successfully.")
+```
 
 ## Verified Flag
 ```text

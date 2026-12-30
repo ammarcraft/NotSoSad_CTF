@@ -22,6 +22,80 @@ Inspecting the uploaded JSON file revealed five top-level keys: `title`, `regist
 ### Step 1: Build Stage 1 decryption helper (`crypto.py`).
 Implemented `key_from_result()` and `decrypt_docket()` strictly matching the `register` specification, including automatic SHA-256 verification against `entry["digest"]`.
 
+- Screenshot: Register Encryption Inspection (`./evidence/silver-lake-supply-run/01-register-encryption-inspection.png`)
+
+### Step 2: Solve Stage 1 dockets `W01` through `W43` sequentially.
+Each docket's solution was passed to `decrypt_docket()` to unlock and digest-verify the next docket. Dockets `W14`–`W43` were saved locally as `w14.json`–`w43.json`, and the final unlocked record was saved to `w44.txt`.
+
+*Output (archive-output.txt):*
+```text
+=== SEALED ARCHIVE RESTORATION ===
+Key: SHA256(archive token)
+Stream: HMAC-SHA256
+Ciphertext bytes: 100794
+Zlib inflation: SUCCESS
+Recovered bytes: 129686
+SHA256: 5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56
+Archive integrity: VERIFIED
+
+=== SECOND STAGE ===
+Archive lines: 20
+Dispatch header: present
+Encrypted batches: 19
+SHAKE256 domain: WS
+Saved: replay/Silver Lake Supply Run.txt
+```
+
+- Screenshot: Dynamic Programming Docket Recovery (`./evidence/silver-lake-supply-run/02-dynamic-programming-docket-recovery.png`)
+
+### Step 3: Restore the sealed Stage 2 archive (`restore.py`).
+Because passing the 134 KB base64 payload inline on the command line exceeded shell argument limits (`argument list too long`), the script read the payload directly from disk. Decryption produced `Silver Lake Supply Run.txt` with exact SHA-256 verification:
+
+*Output (Step Output):*
+```text
+5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56  /mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/Round 1/ctf/silver_lake/Silver Lake Supply Run.txt
+```
+
+- Screenshot: Sealed Archive Restoration (`./evidence/silver-lake-supply-run/03-sealed-archive-restoration.png`)
+
+### Step 4: Solve Stage 2 dispatch header and build `ws.py`.
+Solving the 57-layer dispatch DP in `Silver Lake Supply Run.txt` yielded optimal reward `9804` and dispatch string: This unlocked batch 1 (`s01.json`) via `dec_ws()` in `ws.py`.
+
+*Output (Step Output):*
+```text
+DISPATCH-49B3DB2155283054E44965D0376B2853CB38D65D00662998
+```
+
+- Screenshot: Shake256 Final Flag (`./evidence/silver-lake-supply-run/04-shake256-final-flag.png`)
+
+### Step 5: Solve Stage 2 batches `s01.json` through `s18.json` sequentially.
+Each batch contained two records whose answers were joined by `\n` to derive the `SHAKE256` stream for the next batch:
+
+*Output (outer-output.txt):*
+```text
+=== W01: TWO COURIERS ===
+Algorithm: synchronized two-path DP
+Maximum reward: 537
+Optimal ordered path pairs: 4
+
+=== BLAKE2s DOCKET REPLAY ===
+W01: independently solved
+W02-W12 answers: recorded
+W02: SHA256 VERIFIED
+W05: SHA256 VERIFIED
+W10: SHA256 VERIFIED
+W13: SHA256 VERIFIED
+Consecutive encrypted dockets verified: 12
+
+=== W44 ARCHIVE TOKEN ===
+Key source: recorded W43 answer
+W44 SHA256: VERIFIED
+b89fee0bfd51fe1eb0df73eb2ec37871a3fdee450f746a3f677619a3ba21885a
+```
+
+### Step 6: Decrypt line 19 (`s19.txt`) and recover the flag.
+Passing the `s18` answers into `save_next(19, answers)` decrypted the final 37-byte plaintext file `s19.txt`.
+
 *Script (`solve.py`):*
 ```python
 import sys
@@ -287,80 +361,6 @@ elif mode == "final":
 else:
     raise ValueError("Unknown mode")
 ```
-
-- Screenshot: Register Encryption Inspection (`./evidence/silver-lake-supply-run/01-register-encryption-inspection.png`)
-
-### Step 2: Solve Stage 1 dockets `W01` through `W43` sequentially.
-Each docket's solution was passed to `decrypt_docket()` to unlock and digest-verify the next docket. Dockets `W14`–`W43` were saved locally as `w14.json`–`w43.json`, and the final unlocked record was saved to `w44.txt`.
-
-*Output (archive-output.txt):*
-```text
-=== SEALED ARCHIVE RESTORATION ===
-Key: SHA256(archive token)
-Stream: HMAC-SHA256
-Ciphertext bytes: 100794
-Zlib inflation: SUCCESS
-Recovered bytes: 129686
-SHA256: 5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56
-Archive integrity: VERIFIED
-
-=== SECOND STAGE ===
-Archive lines: 20
-Dispatch header: present
-Encrypted batches: 19
-SHAKE256 domain: WS
-Saved: replay/Silver Lake Supply Run.txt
-```
-
-- Screenshot: Dynamic Programming Docket Recovery (`./evidence/silver-lake-supply-run/02-dynamic-programming-docket-recovery.png`)
-
-### Step 3: Restore the sealed Stage 2 archive (`restore.py`).
-Because passing the 134 KB base64 payload inline on the command line exceeded shell argument limits (`argument list too long`), the script read the payload directly from disk. Decryption produced `Silver Lake Supply Run.txt` with exact SHA-256 verification:
-
-*Output (Step Output):*
-```text
-5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56  /mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/Round 1/ctf/silver_lake/Silver Lake Supply Run.txt
-```
-
-- Screenshot: Sealed Archive Restoration (`./evidence/silver-lake-supply-run/03-sealed-archive-restoration.png`)
-
-### Step 4: Solve Stage 2 dispatch header and build `ws.py`.
-Solving the 57-layer dispatch DP in `Silver Lake Supply Run.txt` yielded optimal reward `9804` and dispatch string: This unlocked batch 1 (`s01.json`) via `dec_ws()` in `ws.py`.
-
-*Output (Step Output):*
-```text
-DISPATCH-49B3DB2155283054E44965D0376B2853CB38D65D00662998
-```
-
-- Screenshot: Shake256 Final Flag (`./evidence/silver-lake-supply-run/04-shake256-final-flag.png`)
-
-### Step 5: Solve Stage 2 batches `s01.json` through `s18.json` sequentially.
-Each batch contained two records whose answers were joined by `\n` to derive the `SHAKE256` stream for the next batch:
-
-*Output (outer-output.txt):*
-```text
-=== W01: TWO COURIERS ===
-Algorithm: synchronized two-path DP
-Maximum reward: 537
-Optimal ordered path pairs: 4
-
-=== BLAKE2s DOCKET REPLAY ===
-W01: independently solved
-W02-W12 answers: recorded
-W02: SHA256 VERIFIED
-W05: SHA256 VERIFIED
-W10: SHA256 VERIFIED
-W13: SHA256 VERIFIED
-Consecutive encrypted dockets verified: 12
-
-=== W44 ARCHIVE TOKEN ===
-Key source: recorded W43 answer
-W44 SHA256: VERIFIED
-b89fee0bfd51fe1eb0df73eb2ec37871a3fdee450f746a3f677619a3ba21885a
-```
-
-### Step 6: Decrypt line 19 (`s19.txt`) and recover the flag.
-Passing the `s18` answers into `save_next(19, answers)` decrypted the final 37-byte plaintext file `s19.txt`.
 
 *Output (solver-output.txt):*
 ```text

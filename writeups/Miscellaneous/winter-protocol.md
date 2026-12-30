@@ -20,6 +20,78 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 
 ## Chronological Investigation & Execution
 ### Step 1: Load cached answers and `previous` strings from `state.json`.
+- Screenshot: Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
+
+### Step 2: Decrypt the next batch `seq`.
+*Output (dispatch-output.txt):*
+```text
+=== DISPATCH RECOVERY ===
+Algorithm: layered dynamic programming
+Layers traversed: 57
+Maximum reward: 9611
+Total cost: 228 / 228
+Tie-break: lexicographically smallest path
+Node sequence: 022012230203012212233012123030132321023113031033110130232
+
+Recovered dispatch:
+DISPATCH-F9079D285EC075D731C6DBD159CC7C484DFD95E70E09F47C
+
+=== FIRST BATCH DECRYPTION ===
+SHAKE256 XOR: SUCCESS
+Zlib inflation: SUCCESS
+Recovered bytes: 118464
+Case 1: Carry Cipher
+Case 2: Mosaic of Salt: Damaged Tesserae
+```
+
+- Screenshot: Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
+
+### Step 3: If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
+*Output (solver-output.txt):*
+```text
+=== WINTER PROTOCOL ARCHIVE REPLAY ===
+Mode: recorded-answer cryptographic replay
+Original solver types: 94
+Cached answer batches: 54
+Dispatch verification: PASSED
+Keystream: SHAKE256 / WP
+Compression: zlib
+
+Batch 01/55: VERIFIED | 2 cases
+Batch 02/55: VERIFIED | 2 cases
+Batch 03/55: VERIFIED | 2 cases
+Batch 04/55: VERIFIED | 2 cases
+Batch 05/55: VERIFIED | 2 cases
+Batch 06/55: VERIFIED | 2 cases
+Batch 07/55: VERIFIED | 2 cases
+Batch 08/55: VERIFIED | 2 cases
+Batch 09/55: VERIFIED | 2 cases
+Batch 10/55: VERIFIED | 2 cases
+Batch 11/55: VERIFIED | 2 cases
+Batch 12/55: VERIFIED | 2 cases
+Batch 13/55: VERIFIED | 2 cases
+Batch 14/55: VERIFIED | 2 cases
+Batch 15/55: VERIFIED | 2 cases
+Batch 16/55: VERIFIED | 2 cases
+Batch 17/55: VERIFIED | 2 cases
+Batch 18/55: VERIFIED | 2 cases
+Batch 19/55: VERIFIED | 2 cases
+Batch 20/55: VERIFIED | 2 cases
+Batch 21/55: VERIFIED | 2 cases
+Batch 22/55: VERIFIED | 2 cases
+Batch 23/55: VERIFIED | 2 cases
+Batch 24/55: VERIFIED | 2 cases
+Batch 25/55: VERIFIED | 2 cases
+Batch 26/55: VERIFIED | 2 cases
+Batch 27/55: VERIFIED | 2 cases
+... (output truncated; see full log in repo)
+```
+
+- Screenshot: Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
+
+### Step 4: Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.
+In total, **94 unique record types** were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
+
 *Script (`solve_dispatch.py`):*
 ```python
 import sys
@@ -135,151 +207,6 @@ elif mode == "solve":
 else:
     raise ValueError("Unknown mode")
 ```
-
-- Screenshot: Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
-
-### Step 2: Decrypt the next batch `seq`.
-*Script (`replay_all.py`):*
-```python
-import json
-import hashlib
-from pathlib import Path
-from runner import load_lines, decrypt_record, SOLVERS
-
-base = Path(__file__).resolve().parent
-state = json.loads((base/"state.json").read_text())
-
-prevs = state["prev"]
-answers = state["answers"]
-dispatch = (base/"dispatch.txt").read_text().strip()
-
-assert dispatch == prevs["0"]
-assert all(str(i) in answers for i in range(1,55))
-
-records = load_lines()
-assert sorted(records) == list(range(1,56))
-
-print("=== WINTER PROTOCOL ARCHIVE REPLAY ===")
-print("Mode: recorded-answer cryptographic replay")
-print("Original solver types:",len(SOLVERS))
-print("Cached answer batches:",len(answers))
-print("Dispatch verification: PASSED")
-print("Keystream: SHAKE256 / WP")
-print("Compression: zlib\n")
-
-prev = dispatch
-types = set()
-count = 0
-
-for seq in range(1,55):
-    raw = decrypt_record(seq,records[seq],prev)
-    batch = json.loads(raw)
-    cases = batch["cases"]
-
-    assert len(cases) == 2
-
-    names = [c["record"] for c in cases]
-    assert all(name in SOLVERS for name in names)
-
-    types.update(names)
-    count += len(cases)
-
-    cached = answers[str(seq)]
-    assert len(cached) == 2
-
-    prev = "\n".join(cached)
-    assert prev == prevs[str(seq)]
-
-    print(f"Batch {seq:02d}/55: VERIFIED | 2 cases")
-
-flag = decrypt_record(55,records[55],prev)
-
-assert flag.startswith("BYPASS_CTF{")
-assert flag.endswith("}")
-assert count == 108
-assert len(types) == 94
-
-(base/"final_flag.txt").write_text(flag)
-
-print("\n=== VERIFICATION SUMMARY ===")
-print("Puzzle batches decrypted: 54/54")
-print("Computational cases:",count)
-print("Unique record types:",len(types))
-print("Terminal record: VERIFIED")
-print("Total records decrypted: 55/55")
-
-print("\n=== FINAL FLAG ===")
-print(flag)
-```
-
-*Output (dispatch-output.txt):*
-```text
-=== DISPATCH RECOVERY ===
-Algorithm: layered dynamic programming
-Layers traversed: 57
-Maximum reward: 9611
-Total cost: 228 / 228
-Tie-break: lexicographically smallest path
-Node sequence: 022012230203012212233012123030132321023113031033110130232
-
-Recovered dispatch:
-DISPATCH-F9079D285EC075D731C6DBD159CC7C484DFD95E70E09F47C
-
-=== FIRST BATCH DECRYPTION ===
-SHAKE256 XOR: SUCCESS
-Zlib inflation: SUCCESS
-Recovered bytes: 118464
-Case 1: Carry Cipher
-Case 2: Mosaic of Salt: Damaged Tesserae
-```
-
-- Screenshot: Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
-
-### Step 3: If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
-*Output (solver-output.txt):*
-```text
-=== WINTER PROTOCOL ARCHIVE REPLAY ===
-Mode: recorded-answer cryptographic replay
-Original solver types: 94
-Cached answer batches: 54
-Dispatch verification: PASSED
-Keystream: SHAKE256 / WP
-Compression: zlib
-
-Batch 01/55: VERIFIED | 2 cases
-Batch 02/55: VERIFIED | 2 cases
-Batch 03/55: VERIFIED | 2 cases
-Batch 04/55: VERIFIED | 2 cases
-Batch 05/55: VERIFIED | 2 cases
-Batch 06/55: VERIFIED | 2 cases
-Batch 07/55: VERIFIED | 2 cases
-Batch 08/55: VERIFIED | 2 cases
-Batch 09/55: VERIFIED | 2 cases
-Batch 10/55: VERIFIED | 2 cases
-Batch 11/55: VERIFIED | 2 cases
-Batch 12/55: VERIFIED | 2 cases
-Batch 13/55: VERIFIED | 2 cases
-Batch 14/55: VERIFIED | 2 cases
-Batch 15/55: VERIFIED | 2 cases
-Batch 16/55: VERIFIED | 2 cases
-Batch 17/55: VERIFIED | 2 cases
-Batch 18/55: VERIFIED | 2 cases
-Batch 19/55: VERIFIED | 2 cases
-Batch 20/55: VERIFIED | 2 cases
-Batch 21/55: VERIFIED | 2 cases
-Batch 22/55: VERIFIED | 2 cases
-Batch 23/55: VERIFIED | 2 cases
-Batch 24/55: VERIFIED | 2 cases
-Batch 25/55: VERIFIED | 2 cases
-Batch 26/55: VERIFIED | 2 cases
-Batch 27/55: VERIFIED | 2 cases
-... (output truncated; see full log in repo)
-```
-
-- Screenshot: Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
-
-### Step 4: Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.
-In total, **94 unique record types** were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
 
 ## Verified Flag
 ```text

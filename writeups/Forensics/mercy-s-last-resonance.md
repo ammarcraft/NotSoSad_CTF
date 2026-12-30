@@ -31,6 +31,56 @@ mkdir -p mercy && tar -tzvf media_1798298015932_a388ea42.gz && tar -xzvf media_1
 ### Step 2: Demodulate the 980 pages and decode the zlib-compressed archive metadata.
 Running `python3 mercy/decode_pages.py` correlated all 980 pages against the 257 chirp templates, repaired up to 4 errors per page via Berlekamp–Welch over F_257, and decompressed `mercy/decoded_payload.bin`:
 
+*Output (Step Output):*
+```text
+Decoded 980 pages! total_errs=2472, max_errs=4
+   Decompressed 39314 bytes!
+```
+
+- Screenshot: Chirp Reed Solomon Decoding (`./evidence/mercy-s-last-resonance/02-chirp-reed-solomon-decoding.png`)
+
+### Step 3: Synchronize, calibrate, and deconvolve all 240 MIMO passes.
+Running `python3 mercy/solve_mimo.py` recovered the wiring, lag, `(bank, receiver)` address, and 3-tap channel matrices for all 240 passes, then solved for the 8 integer-IQ source signals per bank (`mercy/sources.npy`):
+
+*Output (Step Output):*
+```text
+All 240 passes (24 banks x 10 receivers) synced and calibrated!
+     Bank 5 done, max_resid so far = 0.000000e+00
+     Bank 11 done, max_resid so far = 0.000000e+00
+     Bank 17 done, max_resid so far = 0.000000e+00
+     Bank 23 done, max_resid so far = 0.000000e+00
+   All 24 banks deconvolved! Overall max_resid = 0.000000e+00
+```
+
+- Screenshot: Mimo Signal Deconvolution (`./evidence/mercy-s-last-resonance/03-mimo-signal-deconvolution.png`)
+
+### Step 4: Recover polynomial numerators, verify intersection pairs, and decrypt `sealed_audit`.
+`python3 mercy/recover_polys.py` verified that every bank's lattice-quantized polynomials matched `max_dev <= 0.010` and produced exactly 4 valid intersection pairs. Running `python3 mercy/solve_route.py` found the unique route from `start = 2` to `finish = 1` and decrypted `sealed_audit` (`mercy/audit.json`):
+
+*Output (Step Output):*
+```text
+Found 1 valid route(s)!
+   Solution 0: sha256=f169778fc446cb6a0afe4dca416fe79f2cbda036ba044d6dc52847eaec2d8007 (match=True)
+```
+
+- Screenshot: Polynomial Route Phase Audit (`./evidence/mercy-s-last-resonance/04-polynomial-route-phase-audit.png`)
+
+### Step 5: Solve the cross-bank phase audit DP and decrypt `sealed_polarity_ledger`.
+Running `python3 mercy/solve_audit.py` found the optimal equation index per bank with weighted disagreement `48` and decrypted `sealed_polarity_ledger`:
+
+*Output (Step Output):*
+```text
+max bank span in audit rows: 2
+   Best weighted disagreement: 48 (expected 48)
+   Best sequence: (6, 7, 1, 5, 4, 5, 2, 4, 7, 6, 3, 6, 7, 0, 7, 3, 4, 0, 1, 0, 1, 1, 0, 7)
+   Ledger sha256=4991766f21839767dc3f7f592b8e8843f1768a59778440513f51e7fd5d0aee59 (match=True)
+```
+
+- Screenshot: Lll Flag Recovery (`./evidence/mercy-s-last-resonance/05-lll-flag-recovery.png`)
+
+### Step 6: Solve the 56-item subset-sum via LLL and decrypt `final_envelope`.
+After exporting the 56 edge records and weights to `mercy/subset.json`, running `python3 mercy/solve_final.py` (`mpmath` LLL with `delta=0.75, dps=70, N_scale=1024`) recovered the polarity bits and decrypted the flag:
+
 *Script (`inspect_audio.py`):*
 ```python
 import wave
@@ -83,56 +133,6 @@ for k in ("symbol_frames", "symbols_per_page",
 print("Capture offset:", cfg.get("capture_offset_frames"))
 print("Metadata extraction: PASSED")
 ```
-
-*Output (Step Output):*
-```text
-Decoded 980 pages! total_errs=2472, max_errs=4
-   Decompressed 39314 bytes!
-```
-
-- Screenshot: Chirp Reed Solomon Decoding (`./evidence/mercy-s-last-resonance/02-chirp-reed-solomon-decoding.png`)
-
-### Step 3: Synchronize, calibrate, and deconvolve all 240 MIMO passes.
-Running `python3 mercy/solve_mimo.py` recovered the wiring, lag, `(bank, receiver)` address, and 3-tap channel matrices for all 240 passes, then solved for the 8 integer-IQ source signals per bank (`mercy/sources.npy`):
-
-*Output (Step Output):*
-```text
-All 240 passes (24 banks x 10 receivers) synced and calibrated!
-     Bank 5 done, max_resid so far = 0.000000e+00
-     Bank 11 done, max_resid so far = 0.000000e+00
-     Bank 17 done, max_resid so far = 0.000000e+00
-     Bank 23 done, max_resid so far = 0.000000e+00
-   All 24 banks deconvolved! Overall max_resid = 0.000000e+00
-```
-
-- Screenshot: Mimo Signal Deconvolution (`./evidence/mercy-s-last-resonance/03-mimo-signal-deconvolution.png`)
-
-### Step 4: Recover polynomial numerators, verify intersection pairs, and decrypt `sealed_audit`.
-`python3 mercy/recover_polys.py` verified that every bank's lattice-quantized polynomials matched `max_dev <= 0.010` and produced exactly 4 valid intersection pairs. Running `python3 mercy/solve_route.py` found the unique route from `start = 2` to `finish = 1` and decrypted `sealed_audit` (`mercy/audit.json`):
-
-*Output (Step Output):*
-```text
-Found 1 valid route(s)!
-   Solution 0: sha256=f169778fc446cb6a0afe4dca416fe79f2cbda036ba044d6dc52847eaec2d8007 (match=True)
-```
-
-- Screenshot: Polynomial Route Phase Audit (`./evidence/mercy-s-last-resonance/04-polynomial-route-phase-audit.png`)
-
-### Step 5: Solve the cross-bank phase audit DP and decrypt `sealed_polarity_ledger`.
-Running `python3 mercy/solve_audit.py` found the optimal equation index per bank with weighted disagreement `48` and decrypted `sealed_polarity_ledger`:
-
-*Output (Step Output):*
-```text
-max bank span in audit rows: 2
-   Best weighted disagreement: 48 (expected 48)
-   Best sequence: (6, 7, 1, 5, 4, 5, 2, 4, 7, 6, 3, 6, 7, 0, 7, 3, 4, 0, 1, 0, 1, 1, 0, 7)
-   Ledger sha256=4991766f21839767dc3f7f592b8e8843f1768a59778440513f51e7fd5d0aee59 (match=True)
-```
-
-- Screenshot: Lll Flag Recovery (`./evidence/mercy-s-last-resonance/05-lll-flag-recovery.png`)
-
-### Step 6: Solve the 56-item subset-sum via LLL and decrypt `final_envelope`.
-After exporting the 56 edge records and weights to `mercy/subset.json`, running `python3 mercy/solve_final.py` (`mpmath` LLL with `delta=0.75, dps=70, N_scale=1024`) recovered the polarity bits and decrypted the flag:
 
 *Output (Step Output):*
 ```text

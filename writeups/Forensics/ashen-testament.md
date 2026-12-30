@@ -22,94 +22,79 @@ Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary 
 ### Step 1: Challenge Overview
 `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that...
 
-*Script (`recover_dispatch.py`):*
-```python
-import struct, zlib, hashlib
-from pathlib import Path
-from collections import defaultdict, Counter
-
-b = Path("../Ashen_Testament.img").read_bytes()
-sectors = [b[i:i+512] for i in range(0,len(b),512)]
-
-clocks = defaultdict(list)
-fragments = defaultdict(list)
-headers = []
-
-for s in sectors:
-    if s[:4] == b"CLK2":
-        if zlib.crc32(s[:13]) == int.from_bytes(s[13:17],"big"):
-            m, ref, local = struct.unpack(">BII",s[4:13])
-            clocks[m].append(local-ref)
-
-offsets = {
-    m: Counter(v).most_common(1)[0][0]
-    for m,v in clocks.items()
-}
-
-for s in sectors:
-    if s[:4] == b"PLF2":
-        if zlib.crc32(s[:25]) == int.from_bytes(s[25:29],"big"):
-            m,t = struct.unpack(">BI",s[4:9])
-            q = round((t-offsets[m]-190000)/1200)
-            fragments[m,q].append(s[9:25])
-
-    if s[:4] == b"HIX2":
-        if zlib.crc32(s[:82]) == int.from_bytes(s[82:86],"big"):
-            headers.append(s)
-
-records = {}
-
-for s in headers:
-    q,t = struct.unpack(">HI",s[4:10])
-    prev = s[18:50]
-    digest = s[50:82]
-
-    for a in fragments[0,q]:
-        for c in fragments[1,q]:
-            payload = bytes(x^y for x,y in zip(a+c,prev))
-
-            if hashlib.sha256(s[4:50]+payload).digest() == digest:
-                records[digest] = (q,prev,payload)
-
-terminal = b[6:38]
-current = terminal
-chain = []
-
-while current in records:
-    q,current,payload = records[current]
-    chain.append((q,payload))
-
-chain.reverse()
-
-assert len(chain) == 24
-assert [q for q,p in chain] == list(range(24))
-
-chunks = sorted(
-    (p[1],p[3:3+p[2]])
-    for q,p in chain if p[:1] == b"D"
-)
-
-compressed = b"".join(p for i,p in chunks)
-dispatch = zlib.decompress(compressed).decode()
-
-Path("dispatch.txt").write_text(dispatch)
-Path("chain_payload.bin").write_bytes(compressed)
-
-print("=== HASH-CHAIN RECONSTRUCTION ===")
-print("Recovered clock offsets:", offsets)
-print("SHA256-verified records:", len(records))
-print("Trusted chain length:", len(chain))
-print("Terminal digest:", terminal.hex())
-print("Data sequences:", [q for q,p in chain if p[:1] == b"D"])
-print("Data chunks:", len(chunks))
-print("Zlib decompression: PASSED")
-print("\nRecovered dispatch:", dispatch)
-```
-
 - Screenshot: Disk Image Inspection (`./evidence/ashen-testament/01-disk-image-inspection.png`)
 
 ### Step 2: Initial Observations
 Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector...
+
+*Output (dispatch-output.txt):*
+```text
+=== HASH-CHAIN RECONSTRUCTION ===
+Recovered clock offsets: {0: 4311, 1: 6340}
+SHA256-verified records: 120
+Trusted chain length: 24
+Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
+Data sequences: [3, 9, 17]
+Data chunks: 3
+Zlib decompression: PASSED
+
+Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
+```
+
+- Screenshot: Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
+
+### Step 3: Technical Analysis
+1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
+
+*Output (solver-output.txt):*
+```text
+=== PLX4 ARCHIVE REASSEMBLY ===
+Complete streams: 55
+Total ciphertext bytes: 1265732
+Initial dispatch verification: PASSED
+Mode: original cached-answer replay
+
+Stage 01: 2 records | DECRYPTED
+Stage 02: 2 records | DECRYPTED
+Stage 03: 2 records | DECRYPTED
+Stage 04: 2 records | DECRYPTED
+Stage 05: 2 records | DECRYPTED
+Stage 06: 2 records | DECRYPTED
+Stage 07: 2 records | DECRYPTED
+Stage 08: 2 records | DECRYPTED
+Stage 09: 2 records | DECRYPTED
+Stage 10: 2 records | DECRYPTED
+Stage 11: 2 records | DECRYPTED
+Stage 12: 2 records | DECRYPTED
+Stage 13: 2 records | DECRYPTED
+Stage 14: 2 records | DECRYPTED
+Stage 15: 2 records | DECRYPTED
+Stage 16: 2 records | DECRYPTED
+Stage 17: 2 records | DECRYPTED
+Stage 18: 2 records | DECRYPTED
+Stage 19: 2 records | DECRYPTED
+Stage 20: 2 records | DECRYPTED
+Stage 21: 2 records | DECRYPTED
+Stage 22: 2 records | DECRYPTED
+Stage 23: 2 records | DECRYPTED
+Stage 24: 2 records | DECRYPTED
+Stage 25: 2 records | DECRYPTED
+Stage 26: 2 records | DECRYPTED
+Stage 27: 2 records | DECRYPTED
+Stage 28: 2 records | DECRYPTED
+Stage 29: 2 records | DECRYPTED
+... (output truncated; see full log in repo)
+```
+
+- Screenshot: Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
+
+### Step 4: Solution Walkthrough
+Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats for `CLK2`, `HIX2`, and `PLF2`.
+
+- Screenshot: Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Script / Proof of Concept
+Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): *(Note: Individual stage-solving scripts were executed inline via `python3 - <<'EOF'` heredocs against `driver.py`...
 
 *Script (`driver.py`):*
 ```python
@@ -211,122 +196,92 @@ if __name__ == '__main__':
     inspect(int(sys.argv[1]))
 ```
 
-*Output (dispatch-output.txt):*
-```text
-=== HASH-CHAIN RECONSTRUCTION ===
-Recovered clock offsets: {0: 4311, 1: 6340}
-SHA256-verified records: 120
-Trusted chain length: 24
-Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
-Data sequences: [3, 9, 17]
-Data chunks: 3
-Zlib decompression: PASSED
-
-Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
-```
-
-- Screenshot: Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
-
-### Step 3: Technical Analysis
-1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
-
-*Script (`replay_all.py`):*
-```python
-import json
-from pathlib import Path
-from driver import load_plx, unpack_stage
-
-state = json.loads(Path("state.json").read_text())
-prevs = state["prevs"]
-
-streams = load_plx()
-
-assert sorted(streams) == list(range(1,56))
-
-dispatch = Path("dispatch.txt").read_text().strip()
-assert prevs["1"] == dispatch
-
-print("=== PLX4 ARCHIVE REASSEMBLY ===")
-print("Complete streams:", len(streams))
-print("Total ciphertext bytes:", sum(map(len,streams.values())))
-print("Initial dispatch verification: PASSED")
-print("Mode: original cached-answer replay\n")
-
-total = 0
-
-for seq in range(1,56):
-    records, payload = unpack_stage(seq,prevs[str(seq)])
-
-    if seq < 55:
-        assert records is not None
-        assert len(records) == 2
-        total += len(records)
-
-        print(f"Stage {seq:02d}: 2 records | DECRYPTED")
-
-    else:
-        assert records is None
-
-        print("\n=== STAGE 55 TERMINAL ===")
-        print("Total technical records:", total)
-        print("Successfully decrypted stages:", seq)
-        print("FLAG:", payload.decode())
-
-assert total == 108
-```
-
-*Output (solver-output.txt):*
-```text
-=== PLX4 ARCHIVE REASSEMBLY ===
-Complete streams: 55
-Total ciphertext bytes: 1265732
-Initial dispatch verification: PASSED
-Mode: original cached-answer replay
-
-Stage 01: 2 records | DECRYPTED
-Stage 02: 2 records | DECRYPTED
-Stage 03: 2 records | DECRYPTED
-Stage 04: 2 records | DECRYPTED
-Stage 05: 2 records | DECRYPTED
-Stage 06: 2 records | DECRYPTED
-Stage 07: 2 records | DECRYPTED
-Stage 08: 2 records | DECRYPTED
-Stage 09: 2 records | DECRYPTED
-Stage 10: 2 records | DECRYPTED
-Stage 11: 2 records | DECRYPTED
-Stage 12: 2 records | DECRYPTED
-Stage 13: 2 records | DECRYPTED
-Stage 14: 2 records | DECRYPTED
-Stage 15: 2 records | DECRYPTED
-Stage 16: 2 records | DECRYPTED
-Stage 17: 2 records | DECRYPTED
-Stage 18: 2 records | DECRYPTED
-Stage 19: 2 records | DECRYPTED
-Stage 20: 2 records | DECRYPTED
-Stage 21: 2 records | DECRYPTED
-Stage 22: 2 records | DECRYPTED
-Stage 23: 2 records | DECRYPTED
-Stage 24: 2 records | DECRYPTED
-Stage 25: 2 records | DECRYPTED
-Stage 26: 2 records | DECRYPTED
-Stage 27: 2 records | DECRYPTED
-Stage 28: 2 records | DECRYPTED
-Stage 29: 2 records | DECRYPTED
-... (output truncated; see full log in repo)
-```
-
-- Screenshot: Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
-
-### Step 4: Solution Walkthrough
-Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats for `CLK2`, `HIX2`, and `PLF2`.
-
-- Screenshot: Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
-
-### Step 5: Solution Script / Proof of Concept
-Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): *(Note: Individual stage-solving scripts were executed inline via `python3 - <<'EOF'` heredocs against `driver.py`...
-
 ### Step 6: Result
 Every one of the 55 stages (`1`–`55`) unlocked and verified cleanly end-to-end against `Ashen_Testament.img`. Stage 55 returned the terminal UTF-8 flag: - `Stage 55` verification output: `=== STAGE 55 TERMINAL ===`...
+
+*Script (`recover_dispatch.py`):*
+```python
+import struct, zlib, hashlib
+from pathlib import Path
+from collections import defaultdict, Counter
+
+b = Path("../Ashen_Testament.img").read_bytes()
+sectors = [b[i:i+512] for i in range(0,len(b),512)]
+
+clocks = defaultdict(list)
+fragments = defaultdict(list)
+headers = []
+
+for s in sectors:
+    if s[:4] == b"CLK2":
+        if zlib.crc32(s[:13]) == int.from_bytes(s[13:17],"big"):
+            m, ref, local = struct.unpack(">BII",s[4:13])
+            clocks[m].append(local-ref)
+
+offsets = {
+    m: Counter(v).most_common(1)[0][0]
+    for m,v in clocks.items()
+}
+
+for s in sectors:
+    if s[:4] == b"PLF2":
+        if zlib.crc32(s[:25]) == int.from_bytes(s[25:29],"big"):
+            m,t = struct.unpack(">BI",s[4:9])
+            q = round((t-offsets[m]-190000)/1200)
+            fragments[m,q].append(s[9:25])
+
+    if s[:4] == b"HIX2":
+        if zlib.crc32(s[:82]) == int.from_bytes(s[82:86],"big"):
+            headers.append(s)
+
+records = {}
+
+for s in headers:
+    q,t = struct.unpack(">HI",s[4:10])
+    prev = s[18:50]
+    digest = s[50:82]
+
+    for a in fragments[0,q]:
+        for c in fragments[1,q]:
+            payload = bytes(x^y for x,y in zip(a+c,prev))
+
+            if hashlib.sha256(s[4:50]+payload).digest() == digest:
+                records[digest] = (q,prev,payload)
+
+terminal = b[6:38]
+current = terminal
+chain = []
+
+while current in records:
+    q,current,payload = records[current]
+    chain.append((q,payload))
+
+chain.reverse()
+
+assert len(chain) == 24
+assert [q for q,p in chain] == list(range(24))
+
+chunks = sorted(
+    (p[1],p[3:3+p[2]])
+    for q,p in chain if p[:1] == b"D"
+)
+
+compressed = b"".join(p for i,p in chunks)
+dispatch = zlib.decompress(compressed).decode()
+
+Path("dispatch.txt").write_text(dispatch)
+Path("chain_payload.bin").write_bytes(compressed)
+
+print("=== HASH-CHAIN RECONSTRUCTION ===")
+print("Recovered clock offsets:", offsets)
+print("SHA256-verified records:", len(records))
+print("Trusted chain length:", len(chain))
+print("Terminal digest:", terminal.hex())
+print("Data sequences:", [q for q,p in chain if p[:1] == b"D"])
+print("Data chunks:", len(chunks))
+print("Zlib decompression: PASSED")
+print("\nRecovered dispatch:", dispatch)
+```
 
 ## Verified Flag
 ```text

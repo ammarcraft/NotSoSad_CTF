@@ -22,6 +22,16 @@ Parsing `Hollow_Automaton.cvm` yielded the following section layout: End offset 
 ### Step 1: Solve record 21 (`Feedback Cell` / `Mutual Preference`)
 - Verified `Feedback Cell` answer `43821` against `answer_sha256`. - Enumerated all stable bijections for the 9×9 `Mutual Preference` instance (`3` found), yielding unique minimum-cost vector:
 
+*Output (Step Output):*
+```text
+2203|2,1,7,3,6,4,8,5,0
+```
+
+- Screenshot: Cvm3 Container Inspection (`./evidence/hollow-automation/01-cvm3-container-inspection.png`)
+
+### Step 2: Solve record 22 (`Coupled Placement` / `Parity Cathedral: Twin Choirs`)
+- Compiled and ran `ha/solve_22_0.py` → `ha/qap.c` → `ha/qap`: - Interpolated and factored the twin degree-7 polynomials over F_65537 from the 36 surviving rows (27 clean, 9 corrupted).
+
 ```python
 # Key derivation & record unwrapping from ha/chain.py
 def unwrap_record(seq, previous, arcv_list=None):
@@ -34,23 +44,6 @@ def unwrap_record(seq, previous, arcv_list=None):
     raw = zlib.decompress(pt_comp)
     items = parse_cvm4(raw)
     return items
-```
-
-*Output (Step Output):*
-```text
-2203|2,1,7,3,6,4,8,5,0
-```
-
-- Screenshot: Cvm3 Container Inspection (`./evidence/hollow-automation/01-cvm3-container-inspection.png`)
-
-### Step 2: Solve record 22 (`Coupled Placement` / `Parity Cathedral: Twin Choirs`)
-- Compiled and ran `ha/solve_22_0.py` → `ha/qap.c` → `ha/qap`: - Interpolated and factored the twin degree-7 polynomials over F_65537 from the 36 surviving rows (27 clean, 9 corrupted).
-
-```bash
-python3 ha/chain.py
-# VM OK: 100 traces, 6500 insns, CRC=708401F5
-# Dispatch: DISPATCH-152035707A662EA746BBDF89044EC6E2688DB81D7845FC40
-# ARCV count: 55
 ```
 
 *Output (Step Output):*

@@ -31,6 +31,110 @@ mkdir -p clockwork_requiem && cp media_1798365989296_c7b69e29.cvm clockwork_requ
 ### Step 2: Recover instruction packing from `ASMB`
 Verified `decoded = (p1 ^ 0x9e, p0 ^ 0x75, p2 ^ 0x03)` against all 48 pairs in `ASMB`, finding 5 intentionally corrupted pairs (`0, 11, 22, 33, 44`) and 43 exact matches. Verified `0` bad instructions across `PROG`.
 
+*Output (dispatch-output.txt):*
+```text
+=== REVERSE VM EXECUTION ===
+Inverted instructions: 6500
+Frame magic: CV
+Payload length: 57
+Stored CRC32:     9a13a7a7
+Calculated CRC32: 9a13a7a7
+CRC32 verification: PASSED
+
+=== RECOVERED DISPATCH ===
+DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667
+
+=== FIRST ARCHIVE RECORD ===
+SHAKE256 XOR: SUCCESS
+zlib decompression: SUCCESS
+Record magic: CVM4
+```
+
+- Screenshot: Vm Opcode Trace Verification (`./evidence/clockwork-requiem/02-vm-opcode-trace-verification.png`)
+
+### Step 3: Recover export permutation, XOR mask, and opcode mapping from `TRCE`
+Computed the mode XOR `before[j] ^ export[k]` over all 100 traces to recover the bijective 80-cell export mapping, then tested isolated single-instruction effects on `unexport(export)` to obtain the exact 7-opcode bijection. Verified:
+
+*Output (Step Output):*
+```text
+TRCE exact match: 100/100
+   PROG op 3/4 with a==b: []
+```
+
+- Screenshot: Reverse Execution Dispatch (`./evidence/clockwork-requiem/03-reverse-execution-dispatch.png`)
+
+### Step 4: Invert `PROG` on unexported `TERM` to recover initial dispatch
+Applied the inverse of all 6,500 instructions in reverse order:
+
+*Output (Step Output):*
+```text
+Initial frame repr: b'CV9DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667\x9a\x13\xa7\xa7\x11\x94\xcb U\x80\x9e\xe8\xad\xb5\x9b\xe6\xae\xe1\xfe\xc9'
+   Magic OK! len=57, payload=b'DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667'
+   CRC32 exp=9a13a7a7, got=9a13a7a7, match=True
+```
+
+- Screenshot: Terminal Archive Final Flag (`./evidence/clockwork-requiem/04-terminal-archive-final-flag.png`)
+
+### Step 5: Build `ARCV` decryption helper (`arcv.py`)
+Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
+
+*Output (inspection-output.txt):*
+```text
+=== CLOCKWORK REQUIEM ===
+Magic: CVM3
+Size: 702333 bytes
+SHA256: a48dbf7198c211dc2ac7e5e0dde423b2548cd27104aecd218f4bb33dcd0923ff
+
+=== CVM3 CHUNK TABLE ===
+HEAD       383 bytes
+ASMB       288 bytes
+TRCE     17165 bytes
+PROG     19500 bytes
+TERM        80 bytes
+ARCI       418 bytes
+ARCV    664439 bytes
+Trailing bytes: 0
+
+=== VIRTUAL MACHINE ===
+Registers: 80 byte cells
+Instructions: 6500
+Arithmetic: modulo 256
+
+=== CHAINED ARCHIVE ===
+Encrypted records: 61
+Domain: CR
+Keystream: SHAKE256
+Compression: zlib
+```
+
+### Step 6: Solve Records 1–41 individually and persist state
+Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
+
+*Output (solver-output.txt):*
+```text
+=== TERMINAL ARCHIVE DECRYPTION ===
+Mode: recorded-checkpoint-assisted
+Source: recovered Record 60 answers
+Encrypted records: 61
+Target record: 61
+Domain: CR
+Keystream: SHAKE256
+
+=== RECORD 60 CHECKPOINT ===
+593|0,1,5,9,7,3,12,6,11,10,8,13,2,4,14
+10459
+
+Decompression: SUCCESS
+Payload length: 62
+SHA256: cc81b2a313dbba3118aa84b7413083fbae3b4491f50b7dfcd540bfdd169c9227
+
+=== FINAL FLAG ===
+BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
+```
+
+### Step 7: Automate Records 42–60 with `auto_solve.py`
+Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
+
 *Script (`solve_clockwork.py`):*
 ```python
 import struct
@@ -335,110 +439,6 @@ elif mode == "final":
     print("\n=== FINAL FLAG ===")
     print(flag)
 ```
-
-*Output (dispatch-output.txt):*
-```text
-=== REVERSE VM EXECUTION ===
-Inverted instructions: 6500
-Frame magic: CV
-Payload length: 57
-Stored CRC32:     9a13a7a7
-Calculated CRC32: 9a13a7a7
-CRC32 verification: PASSED
-
-=== RECOVERED DISPATCH ===
-DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667
-
-=== FIRST ARCHIVE RECORD ===
-SHAKE256 XOR: SUCCESS
-zlib decompression: SUCCESS
-Record magic: CVM4
-```
-
-- Screenshot: Vm Opcode Trace Verification (`./evidence/clockwork-requiem/02-vm-opcode-trace-verification.png`)
-
-### Step 3: Recover export permutation, XOR mask, and opcode mapping from `TRCE`
-Computed the mode XOR `before[j] ^ export[k]` over all 100 traces to recover the bijective 80-cell export mapping, then tested isolated single-instruction effects on `unexport(export)` to obtain the exact 7-opcode bijection. Verified:
-
-*Output (Step Output):*
-```text
-TRCE exact match: 100/100
-   PROG op 3/4 with a==b: []
-```
-
-- Screenshot: Reverse Execution Dispatch (`./evidence/clockwork-requiem/03-reverse-execution-dispatch.png`)
-
-### Step 4: Invert `PROG` on unexported `TERM` to recover initial dispatch
-Applied the inverse of all 6,500 instructions in reverse order:
-
-*Output (Step Output):*
-```text
-Initial frame repr: b'CV9DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667\x9a\x13\xa7\xa7\x11\x94\xcb U\x80\x9e\xe8\xad\xb5\x9b\xe6\xae\xe1\xfe\xc9'
-   Magic OK! len=57, payload=b'DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667'
-   CRC32 exp=9a13a7a7, got=9a13a7a7, match=True
-```
-
-- Screenshot: Terminal Archive Final Flag (`./evidence/clockwork-requiem/04-terminal-archive-final-flag.png`)
-
-### Step 5: Build `ARCV` decryption helper (`arcv.py`)
-Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
-
-*Output (inspection-output.txt):*
-```text
-=== CLOCKWORK REQUIEM ===
-Magic: CVM3
-Size: 702333 bytes
-SHA256: a48dbf7198c211dc2ac7e5e0dde423b2548cd27104aecd218f4bb33dcd0923ff
-
-=== CVM3 CHUNK TABLE ===
-HEAD       383 bytes
-ASMB       288 bytes
-TRCE     17165 bytes
-PROG     19500 bytes
-TERM        80 bytes
-ARCI       418 bytes
-ARCV    664439 bytes
-Trailing bytes: 0
-
-=== VIRTUAL MACHINE ===
-Registers: 80 byte cells
-Instructions: 6500
-Arithmetic: modulo 256
-
-=== CHAINED ARCHIVE ===
-Encrypted records: 61
-Domain: CR
-Keystream: SHAKE256
-Compression: zlib
-```
-
-### Step 6: Solve Records 1–41 individually and persist state
-Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
-
-*Output (solver-output.txt):*
-```text
-=== TERMINAL ARCHIVE DECRYPTION ===
-Mode: recorded-checkpoint-assisted
-Source: recovered Record 60 answers
-Encrypted records: 61
-Target record: 61
-Domain: CR
-Keystream: SHAKE256
-
-=== RECORD 60 CHECKPOINT ===
-593|0,1,5,9,7,3,12,6,11,10,8,13,2,4,14
-10459
-
-Decompression: SUCCESS
-Payload length: 62
-SHA256: cc81b2a313dbba3118aa84b7413083fbae3b4491f50b7dfcd540bfdd169c9227
-
-=== FINAL FLAG ===
-BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
-```
-
-### Step 7: Automate Records 42–60 with `auto_solve.py`
-Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
 
 *Output (Step Output):*
 ```text

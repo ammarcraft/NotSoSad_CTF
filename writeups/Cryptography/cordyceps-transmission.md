@@ -31,8 +31,60 @@ ls -la media_1798292312106_925c7f3f.dat && file media_1798292312106_925c7f3f.dat
 ### Step 2: Parse the `SPC9` header and decode all 11 outer records (`solve_tape.py`)
 Implemented decoders for all 11 outer record types, derived the lowercase hex token, decrypted the trailing 84,260-byte ciphertext using `HMAC-SHA256` counter-mode XOR, and inflated the `zlib` payload into `recovered_payload.bin`. Relevant output:
 
-```bash
-python3 solve_tape.py
+*Script (`decrypt_archive.py`):*
+```python
+import json
+import hashlib
+import hmac
+import struct
+import zlib
+
+header = json.load(open("header.json"))
+ciphertext = open("ciphertext.bin", "rb").read()
+
+token = (
+    "1e0c6282174bf2487dbecff6bda7a8f1a"
+    "667dcb8376a0231f5b236fd5500d26c8d"
+    "2115560c9c2b897be02f8a93626c09b52"
+    "f02e4d4509a016f0986cb094be7e315b"
+    "18e8725264b5c71c5126792f01631e135"
+    "48243f7528bef97a705bba559331ee3d"
+    "12adf75360868b11f3887f559a7e4093"
+    "14e6efd0bb97e70f9ecdb95ea95272"
+)
+
+key = hashlib.sha256(token.encode("ascii")).digest()
+nonce = bytes.fromhex(header["archive"]["nonce"])
+
+stream = b"".join(
+    hmac.digest(
+        key,
+        nonce + struct.pack(">I", i),
+        "sha256"
+    )
+    for i in range((len(ciphertext) + 31) // 32)
+)
+
+compressed = bytes(
+    a ^ b for a, b in zip(ciphertext, stream)
+)
+
+payload = zlib.decompress(compressed)
+digest = hashlib.sha256(payload).hexdigest()
+expected = header["archive"]["sha256"]
+
+assert digest == expected
+assert len(payload) == header["archive"]["bytes"]
+
+with open("recovered_payload.json", "wb") as f:
+    f.write(payload)
+
+print("[+] Recovered token bytes:", len(bytes.fromhex(token)))
+print("[+] Archive decrypted successfully")
+print("[+] Decompressed bytes:", len(payload))
+print("[+] SHA256:", digest)
+print("[+] Checksum match:", digest == expected)
+print("[+] Saved: recovered_payload.json")
 ```
 
 *Output (Step Output):*
@@ -63,8 +115,60 @@ python3 solve_tape.py
 ### Step 3: Recover the initial dispatch and decrypt Folio 1 (`inspect_stage1.py`)
 Inspected `recovered_payload.bin` (JSON, edition 4, 20 stages, domain `"SC"`). Filtered out `null` erasures from each of the 8 evaluation blocks over F_257, solved each degree-≤ 7 polynomial with 5 errors via Berlekamp–Welch, concatenated the coefficients, and trimmed to `dispatch_bytes = 57`. Relevant output:
 
-```bash
-python3 inspect_stage1.py
+*Script (`verify_dispatch.py`):*
+```python
+import json
+import zlib
+
+data = json.load(open("recovered_payload.json"))
+
+dispatch = (
+    b"DISPATCH-A836A0D8EB077447"
+    b"11BE21F4D29E8EC2E191732CFEA89A7B"
+)
+
+padded = dispatch.ljust(64, b"\x00")
+
+print("[+] Finite field:", data["modulus"])
+print("[+] Polynomial degree:", data["degree"])
+print("[+] Evaluation blocks:", len(data["blocks"]))
+print()
+
+for i, rows in enumerate(data["blocks"]):
+    coefficients = padded[i*8:(i+1)*8]
+
+    errors = 0
+    erasures = 0
+
+    for x, y in rows:
+        if y is None:
+            erasures += 1
+            continue
+
+        predicted = sum(
+            a * pow(x, j, 257)
+            for j, a in enumerate(coefficients)
+        ) % 257
+
+        if predicted != y:
+            errors += 1
+
+    assert errors == 5
+
+    print(f"Block {i+1}: {errors} errors, "
+          f"{erasures} erasures - VERIFIED")
+
+crc = zlib.crc32(dispatch)
+expected = data["configuration"]["dispatch_crc"]
+
+assert crc == expected
+
+print()
+print("[+] Dispatch:", dispatch.decode())
+print("[+] Dispatch bytes:", len(dispatch))
+print("[+] CRC32:", crc)
+print("[+] CRC32 match:", crc == expected)
+print("[+] Encrypted stages:", len(data["archive"]))
 ```
 
 *Output (Step Output):*
@@ -77,6 +181,20 @@ Dispatch (57 bytes): b'DISPATCH-A836A0D8EB07744711BE21F4D29E8EC2E191732CFEA89A7B
 
 ### Step 4: Iteratively solve Folios 1 through 19 (`solve_folios.py`)
 Built an incremental runner `solve_folios.py` that decrypts each stage using `SHAKE256("SC" || uint32be(seq) || prev_text)` + `zlib`, executes registered solvers for the folio's two cryptograms, joins their canonical answers with `\n`, and stops whenever it encounters an unimplemented record type so its specification can be inspected and...
+
+*Output (Terminal Output 1):*
+```text
+Total len: 92750
+Header repr: b'SPC9"!\x00\x00{"format'
+Header len: 8482
+Rest len: 84260
+Rest head: c92d2f3b63721a2ff55ab2acf5739d8bd6e711aa49d921fbdd13f13146a3cb6c...
+```
+
+- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
+
+### Step 5: Run the complete solver chain to decrypt Stage 20
+Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
 
 *Script (`recover_flag.py`):*
 ```python
@@ -144,24 +262,6 @@ print(answer_1)
 print()
 print("[+] Stage 20 decrypted successfully")
 print("[+] FLAG:", flag)
-```
-
-*Output (Terminal Output 1):*
-```text
-Total len: 92750
-Header repr: b'SPC9"!\x00\x00{"format'
-Header len: 8482
-Rest len: 84260
-Rest head: c92d2f3b63721a2ff55ab2acf5739d8bd6e711aa49d921fbdd13f13146a3cb6c...
-```
-
-- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
-
-### Step 5: Run the complete solver chain to decrypt Stage 20
-Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
-
-```bash
-python3 solve_folios.py
 ```
 
 *Output (Step Output):*

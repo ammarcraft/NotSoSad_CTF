@@ -30,7 +30,7 @@ function Invoke-GitSync {
     $changedLines = ($status -split "`n" | Where-Object { $_.Trim() -ne "" })
     $count = $changedLines.Count
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    $summary = ($changedLines | Select-Object -First 3 | ForEach-Object { $_.Trim() }) -join "; "
+    $summary = (($changedLines | Select-Object -First 3 | ForEach-Object { $_.Trim() -replace '"', '' }) -join "; ")
     if ($count -gt 3) {
         $summary += " (+$($count - 3) more)"
     }

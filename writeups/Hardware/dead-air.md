@@ -20,6 +20,17 @@ The challenge provides a Value Change Dump (`.vcd`) logic-analyzer capture with 
 
 ## Chronological Investigation & Execution
 ### Step 1: Direct XOR against `BYPASS_CTF{` yielded an unstructured byte sequence (`51 f4 6c 6f 5d 5a 97 49 2e 62 8d`). Testing 8-bit LCG and Galois LFSR keystreams found no match.
+- Screenshot: Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
+
+### Step 2: Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
+*Output (Step Output):*
+```text
+ROL 4 match: ks=[115, 131, 147, 163, 179, 195, 211, 227, 243, 4, 20]
+```
+
+- Screenshot: Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
+
+### Step 3: Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
 *Script (`solve.py`):*
 ```python
 import sys
@@ -207,17 +218,6 @@ print("\n=== FINAL FLAG ===")
 print(flag.decode())
 ```
 
-- Screenshot: Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
-
-### Step 2: Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
-*Output (Step Output):*
-```text
-ROL 4 match: ks=[115, 131, 147, 163, 179, 195, 211, 227, 243, 4, 20]
-```
-
-- Screenshot: Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
-
-### Step 3: Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
 *Output (Step Output):*
 ```text
 data[i] ^ (0x37 + i): BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}

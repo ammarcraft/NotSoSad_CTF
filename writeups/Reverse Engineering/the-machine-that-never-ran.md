@@ -22,6 +22,74 @@ Running `file` on the attached binary identified it as a small, statically linke
 ### Step 1: 1. The Machine That Never Ran
 **Points:** 250 **Author:** devjr
 
+- Screenshot: Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
+
+### Step 2: Challenge Overview
+The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each...
+
+*Output (Terminal Output 1):*
+```text
+THE MACHINE THAT NEVER RAN
+
+The tray was set up and never wound. Starting positions:
+
+000231
+223222
+12032.
+223123
+3033.0
+
+The plunger strikes cell (2,0) on its marked face, once per turn.
+Wind the spring 7 turns and let it run down.
+Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
+
+incorrect
+```
+
+- Screenshot: Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
+
+### Step 3: Initial Observations
+Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
+
+*Output (Terminal Output 2):*
+```text
+100331
+301132
+22303.
+222210
+3010.0
+```
+
+- Screenshot: Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
+
+### Step 4: Technical Analysis
+1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
+
+*Output (Terminal Output 3):*
+```text
+THE MACHINE THAT NEVER RAN
+
+The tray was set up and never wound. Starting positions:
+
+000231
+223222
+12032.
+223123
+3033.0
+
+The plunger strikes cell (2,0) on its marked face, once per turn.
+Wind the spring 7 turns and let it run down.
+Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
+
+BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
+```
+
+### Step 5: Solution Walkthrough
+1. **Inspect binary format and initial behavior**: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
+
+### Step 6: Result
+After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: **Flag:** `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
+
 *Script (`solve_machine.py`):*
 ```python
 import subprocess
@@ -109,74 +177,6 @@ proc = subprocess.run(
 print("\nBinary output:")
 print(proc.stdout.decode())
 ```
-
-- Screenshot: Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
-
-### Step 2: Challenge Overview
-The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each...
-
-*Output (Terminal Output 1):*
-```text
-THE MACHINE THAT NEVER RAN
-
-The tray was set up and never wound. Starting positions:
-
-000231
-223222
-12032.
-223123
-3033.0
-
-The plunger strikes cell (2,0) on its marked face, once per turn.
-Wind the spring 7 turns and let it run down.
-Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
-
-incorrect
-```
-
-- Screenshot: Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
-
-### Step 3: Initial Observations
-Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
-
-*Output (Terminal Output 2):*
-```text
-100331
-301132
-22303.
-222210
-3010.0
-```
-
-- Screenshot: Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
-
-### Step 4: Technical Analysis
-1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
-
-*Output (Terminal Output 3):*
-```text
-THE MACHINE THAT NEVER RAN
-
-The tray was set up and never wound. Starting positions:
-
-000231
-223222
-12032.
-223123
-3033.0
-
-The plunger strikes cell (2,0) on its marked face, once per turn.
-Wind the spring 7 turns and let it run down.
-Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
-
-BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
-```
-
-### Step 5: Solution Walkthrough
-1. **Inspect binary format and initial behavior**: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
-
-### Step 6: Result
-After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: **Flag:** `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
 
 ## Verified Flag
 ```text

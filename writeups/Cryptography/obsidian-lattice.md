@@ -33,12 +33,6 @@ mkdir -p "obsidian" && \
 ### Step 2: Recover the prime modulus p
 Pairwise GCD of `a*b + c - r` over `bench` produced `65539` with frequency `66`: 15 of 18 bench rows satisfied `(a*b + c) % 65539 == r` (corrupted rows: `0`, `6`, `12`).
 
-```bash
-mkdir -p "obsidian" && \
-   unzip -o "media_1798378753569_2c312f86.zip" \
-     -d "obsidian"
-```
-
 *Output (Step Output):*
 ```text
 max value in bench: 63402
@@ -51,16 +45,6 @@ max value in bench: 63402
 ### Step 3: Recover affine export and tag calibrations
 Tested linear models over subsets of calibration rows modulo `65539`:
 
-```python
-def decrypt_entry(entries, seq_1based, previous_str):
-    ct = bytes.fromhex(entries[seq_1based - 1])
-    ks = hashlib.shake_256(
-        b"OL" + struct.pack(">I", seq_1based) + previous_str.encode("utf-8")
-    ).digest(len(ct))
-    pt = bytes(a ^ b for a, b in zip(ct, ks))
-    return zlib.decompress(pt).decode("utf-8")
-```
-
 *Output (Step Output):*
 ```text
 Stream 0: export = 29412 + 5787*y (11/13);  tag = 15766 + 28084*x (12/13)
@@ -71,10 +55,6 @@ Stream 0: export = 29412 + 5787*y (11/13);  tag = 15766 + 28084*x (12/13)
 
 ### Step 4: Interpolate S(x), R(x) with RANSAC and factor into P(x), Q(x)
 Recovered degree-9 `S(x)` and degree-18 `R(x)` for both streams (each with `37/44` inliers): Computing W = sqrtS^2 - 4R pmod65539 and extracting (S pm W)/2 yielded the 57-byte dispatch string and verified its CRC32:
-
-```bash
-python3 obsidian/solve.py
-```
 
 *Output (Step Output):*
 ```text
@@ -97,6 +77,12 @@ BYPASS_CTF{obsidian_lattice_585116ffe1087faf5185db9c00b2f23a}
 
 ### Step 6: Decrypt final entry (`seq 55`)
 Running the completed solver produced:
+
+```bash
+mkdir -p "obsidian" && \
+   unzip -o "media_1798378753569_2c312f86.zip" \
+     -d "obsidian"
+```
 
 *Output (Step Output):*
 ```text

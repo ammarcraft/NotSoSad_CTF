@@ -22,6 +22,51 @@ The image contains a visible UPI handle above the QR code: Decoding the QR code 
 ### Step 1: Inspect the challenge artwork.
 The QR code and the handle printed above it were identified as the primary visible artefacts.
 
+- Screenshot: Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
+
+### Step 2: Decode the QR code.
+After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
+
+*Output (Step Output):*
+```text
+upi://pay?pa=singh.make.me.richh@fam
+```
+
+- Screenshot: Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
+
+### Step 3: Inspect the image for additional embedded information.
+The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
+
+*Output (solver-output.txt):*
+```text
+=== QR CODE ANALYSIS ===
+Decoder: OpenCV QRCodeDetector
+Preprocessing: color inversion + quiet zone
+QR decoding: SUCCESS
+Payload: upi://pay?pa=singh.make.me.richh@fam
+
+=== NAME CLUE ===
+Original handle: singh.make.me.richh@fam
+Removed prefix: singh.
+Remaining handle: make.me.richh@fam
+Original spelling preserved: YES
+Payment performed: NO
+
+=== FLAG CANDIDATE ===
+BYPASS_CTF{make.me.richh@fam}
+```
+
+### Step 4: Apply the name clue.
+The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
+
+*Output (Step Output):*
+```text
+make.me.richh@fam
+```
+
+### Step 5: Construct the flag candidate.
+Using the challenge's specified flag format:
+
 *Script (`solve.py`):*
 ```python
 import sys
@@ -115,51 +160,6 @@ elif mode == "solve":
 else:
     raise ValueError("Unknown mode")
 ```
-
-- Screenshot: Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
-
-### Step 2: Decode the QR code.
-After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
-
-*Output (Step Output):*
-```text
-upi://pay?pa=singh.make.me.richh@fam
-```
-
-- Screenshot: Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
-
-### Step 3: Inspect the image for additional embedded information.
-The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
-
-*Output (solver-output.txt):*
-```text
-=== QR CODE ANALYSIS ===
-Decoder: OpenCV QRCodeDetector
-Preprocessing: color inversion + quiet zone
-QR decoding: SUCCESS
-Payload: upi://pay?pa=singh.make.me.richh@fam
-
-=== NAME CLUE ===
-Original handle: singh.make.me.richh@fam
-Removed prefix: singh.
-Remaining handle: make.me.richh@fam
-Original spelling preserved: YES
-Payment performed: NO
-
-=== FLAG CANDIDATE ===
-BYPASS_CTF{make.me.richh@fam}
-```
-
-### Step 4: Apply the name clue.
-The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
-
-*Output (Step Output):*
-```text
-make.me.richh@fam
-```
-
-### Step 5: Construct the flag candidate.
-Using the challenge's specified flag format:
 
 *Output (Step Output):*
 ```text

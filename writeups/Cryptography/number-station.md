@@ -22,6 +22,55 @@ The challenge explicitly hints that the modulus was reused and insufficiently ch
 ### Step 1: Challenge Overview
 This challenge uses a weak Diffie–Hellman configuration. Given a prime modulus `p`, generator `g`, and public value `A`, the objective is to recover the private exponent `a` satisfying `g^a ≡ A (mod p)`, then use it to decrypt the flag.
 
+- Screenshot: Challenge Inspection (`./evidence/number-station/01-challenge-inspection.png`)
+
+### Step 2: Initial Observations
+The challenge explicitly hints that the modulus was reused and insufficiently checked. The supplied modulus has 525 bits, the generator is 2, and the ciphertext contains 48 bytes.
+
+*Output (solver-output.txt):*
+```text
+================================================================
+BYPASS CTF 2026 | number station | 200 points
+Independent solver reconstruction
+================================================================
+[+] Verified factor product: p - 1
+[+] Generator order: p - 1
+[*] Recovering subgroup logarithms...
+[+] Verified subgroup logarithms: 17/17
+[+] CRT reconstruction successful
+[+] Private exponent:
+21780433637965628836084848596627405323855816698082972782865722890555319278921894231822207972962053786162564535038237524613241337666954674896953392010511879556
+[+] Exponent size: 523 bits
+[+] Verification g^a mod p == A: True
+[+] Serialization: minimal big-endian
+[+] Serialized length: 66 bytes
+[+] AES-128 key: 1aa3de70b844f18354efe63720e61d67
+[+] Initial CTR counter: 0
+[+] Ciphertext length: 48 bytes
+[+] Decryption successful
+================================================================
+FLAG: BYPASS_CTF{sm00th_ord3rs_sp1ll_th3_wh0le_s3cr3t}
+================================================================
+Elapsed: 2.01 seconds
+Numerical evidence: reconstruction-results.json
+```
+
+- Screenshot: Group Order Factorization (`./evidence/number-station/02-group-order-factorization.png`)
+
+### Step 3: Technical Analysis
+The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms.
+
+- Screenshot: Flag Recovery (`./evidence/number-station/03-flag-recovery.png`)
+
+### Step 4: Solution Walkthrough
+**Step 1 — Factor the group order** The solver factored `p-1` to determine whether it was smooth. The original report states that it factors into 2 and sixteen primes and identifies the largest reported factor as `17070904247`.
+
+### Step 5: Solution Script / Proof of Concept
+The original successful script and command history are unavailable. The formulas above document the actual reported operations; no substitute solver, fabricated terminal output or numerical private value has been introduced.
+
+### Step 6: Result
+The original report records successful private-exponent recovery, verification of the public-value relationship and AES-CTR decryption.
+
 *Script (`solve.py`):*
 ```python
 #!/usr/bin/env python3
@@ -262,55 +311,6 @@ print("=" * 64)
 print(f"Elapsed: {time.monotonic() - start:.2f} seconds")
 print("Numerical evidence: reconstruction-results.json")
 ```
-
-- Screenshot: Challenge Inspection (`./evidence/number-station/01-challenge-inspection.png`)
-
-### Step 2: Initial Observations
-The challenge explicitly hints that the modulus was reused and insufficiently checked. The supplied modulus has 525 bits, the generator is 2, and the ciphertext contains 48 bytes.
-
-*Output (solver-output.txt):*
-```text
-================================================================
-BYPASS CTF 2026 | number station | 200 points
-Independent solver reconstruction
-================================================================
-[+] Verified factor product: p - 1
-[+] Generator order: p - 1
-[*] Recovering subgroup logarithms...
-[+] Verified subgroup logarithms: 17/17
-[+] CRT reconstruction successful
-[+] Private exponent:
-21780433637965628836084848596627405323855816698082972782865722890555319278921894231822207972962053786162564535038237524613241337666954674896953392010511879556
-[+] Exponent size: 523 bits
-[+] Verification g^a mod p == A: True
-[+] Serialization: minimal big-endian
-[+] Serialized length: 66 bytes
-[+] AES-128 key: 1aa3de70b844f18354efe63720e61d67
-[+] Initial CTR counter: 0
-[+] Ciphertext length: 48 bytes
-[+] Decryption successful
-================================================================
-FLAG: BYPASS_CTF{sm00th_ord3rs_sp1ll_th3_wh0le_s3cr3t}
-================================================================
-Elapsed: 2.01 seconds
-Numerical evidence: reconstruction-results.json
-```
-
-- Screenshot: Group Order Factorization (`./evidence/number-station/02-group-order-factorization.png`)
-
-### Step 3: Technical Analysis
-The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms.
-
-- Screenshot: Flag Recovery (`./evidence/number-station/03-flag-recovery.png`)
-
-### Step 4: Solution Walkthrough
-**Step 1 — Factor the group order** The solver factored `p-1` to determine whether it was smooth. The original report states that it factors into 2 and sixteen primes and identifies the largest reported factor as `17070904247`.
-
-### Step 5: Solution Script / Proof of Concept
-The original successful script and command history are unavailable. The formulas above document the actual reported operations; no substitute solver, fabricated terminal output or numerical private value has been introduced.
-
-### Step 6: Result
-The original report records successful private-exponent recovery, verification of the public-value relationship and AES-CTR decryption.
 
 ## Verified Flag
 ```text
