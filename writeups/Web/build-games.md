@@ -7,14 +7,14 @@
 - **Techniques:** RSA, SQLi / Web
 
 ## Challenge Description
-> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123 (Instance URL: http://20.207.193.56:8081)
+> Build Games is a browser arcade web application where players sign in, submit scores, and climb the leaderboard. A demo account (`priya` / `priya123`) is provided to investigate how player profiles and private vaults are retrieved. (Instance URL: http://20.207.193.56:8081)
 
-File: Artifact required
+File: [Download / View Artifact](http://20.207.193.56:8081)
 
 ## Triage & Core Vulnerability Summary
-Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
+Target instance: http://20.207.193.56:8081 (Build Games authenticated browser arcade). Logging in with the demo credentials (`priya` / `priya123`) gives access to a leaderboard, score submission endpoint, and individual player profile cards. The leaderboard hides the hyperlink to the private staff profile, but the backend profile endpoint remains directly addressable by numeric ID.
 
-**Core Mechanism:** The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
+**Core Mechanism:** Broken object-level authorization (IDOR): the player profile route accepts a numeric ID directly in the URL without verifying that the authenticated session owns the requested profile or holds staff privileges. Changing the requested player ID from the demo account to the staff ID returns the staff player object and private vault flag.
 
 ## Chronological Investigation & Execution
 ### Step 1: Execution

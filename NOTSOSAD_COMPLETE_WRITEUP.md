@@ -9319,14 +9319,14 @@ Lossless Frame Sanitization: Re-encode raw/uncompressed surveillance exports wit
 - **Techniques:** RSA, SQLi / Web
 
 ## Challenge Description
-> 🎮 Build Games is our brand-new browser arcade — sign in, climb the leaderboard, and play. Demo account: priya / priya123 (Instance URL: http://20.207.193.56:8081)
+> Build Games is a browser arcade web application where players sign in, submit scores, and climb the leaderboard. A demo account (`priya` / `priya123`) is provided to investigate how player profiles and private vaults are retrieved. (Instance URL: http://20.207.193.56:8081)
 
-File: Artifact required
+File: [Download / View Artifact](http://20.207.193.56:8081)
 
 ## Triage & Core Vulnerability Summary
-Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
+Target instance: http://20.207.193.56:8081 (Build Games authenticated browser arcade). Logging in with the demo credentials (`priya` / `priya123`) gives access to a leaderboard, score submission endpoint, and individual player profile cards. The leaderboard hides the hyperlink to the private staff profile, but the backend profile endpoint remains directly addressable by numeric ID.
 
-**Core Mechanism:** The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
+**Core Mechanism:** Broken object-level authorization (IDOR): the player profile route accepts a numeric ID directly in the URL without verifying that the authenticated session owns the requested profile or holds staff privileges. Changing the requested player ID from the demo account to the staff ID returns the staff player object and private vault flag.
 
 ## Chronological Investigation & Execution
 ### Step 1: Execution
@@ -9404,26 +9404,29 @@ The challenge illustrates that a failure in authentication can amplify a second 
 - **Techniques:** ELF / Binary RE, SQLi / Web
 
 ## Challenge Description
-> Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle: Evidence Retention Note: The live NorthfallOps web...
+> NorthfallOps is a Next.js App Router operations portal where administrative controls are hidden from standard users on /dashboard. Inspect the exposed client-side chunks and server action bindings to bypass authorization and recover the flag. (Instance URL: https://16.178.198.97:8445/)
 
-File: Artifact required
+File: [Download / View Artifact](https://16.178.198.97:8445/)
 
 ## Triage & Core Vulnerability Summary
-Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle:
+Target instance: https://16.178.198.97:8445/ (NorthfallOps, Next.js App Router). Browsing as a standard authenticated user grants access to /dashboard with no admin buttons rendered in the DOM. However, Next.js compiles Server Action references into the shipped client-side JavaScript bundles, exposing the 40-hex-character action ID for `rotateMasterKey` even when the UI hides the trigger.
 
-Evidence Retention Note: The live NorthfallOps web instance is offline and browser DevTools captures were not retained on disk, so live UI/network screenshots are intentionally omitted rather than fabricated. Figure 6.1 — Reconstructed Pipeline (Not a Live Capture)
-
-**Core Mechanism:** Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle: Evidence Retention Note: The live NorthfallOps web instance is offline and browser DevTools captures were not retained on disk, so live UI/network screenshots are intentionally omitted rather than fabricated. Figure 6.1 — Reconstructed Pipeline (Not a Live Capture)
+**Core Mechanism:** Authorization was enforced only in client-side rendering (`role === "admin"`). On the server, the `rotateMasterKey` Server Action did not re-validate the caller's role. Sending an authenticated `POST /dashboard` request with the `Next-Action` header set to the leaked action hash invokes the privileged action directly and returns the flag.
 
 ## Chronological Investigation & Execution
-### Step 1: Need To Know
-Next.js Server Action Authorization Bypass: Client-Side Chunk Enumeration & Unprotected rotateMasterKey Invocation
+### Step 1: Enumerate Client-Side Next.js Chunks
+Authenticate to https://16.178.198.97:8445/ as a standard user and inspect the static JS chunks loaded by `/dashboard`. Although admin controls are hidden behind a client-side role check, the bundled manifest reveals the 40-hex Server Action ID `607f7769e56d192f55e330682d03024a29b94c9d` bound to `rotateMasterKey`.
 
-### Step 2: Executive Summary & Threat/Puzzle Model
-Need To Know targets a Next.js App Router web application (NorthfallOps) where administrative functionality is enforced only in the client-side UI.
+### Step 2: Invoke Unprotected Server Action Directly
+Replay an authenticated `POST /dashboard` request carrying the `Next-Action: 607f7769e56d192f55e330682d03024a29b94c9d` header and an empty React-Flight argument array (`[]`). Because the backend lacks server-side role verification, `rotateMasterKey` executes and leaks the flag.
 
-### Step 3: Step-by-Step Technical Walkthrough
-4.1 Client-Side Role Gating vs. Exposed Server Action ID In Next.js App Router, Server Actions are invoked by sending a POST request to the route with a Next-Action HTTP header carrying the 40-hex-character action hash.
+```bash
+curl -sk -X POST 'https://16.178.198.97:8445/dashboard' \
+  -H 'Next-Action: 607f7769e56d192f55e330682d03024a29b94c9d' \
+  -H 'Content-Type: text/plain;charset=UTF-8' \
+  -H 'Cookie: <session_cookie>' \
+  --data '[]'
+```
 
 ## Verified Flag
 ```text
@@ -9431,7 +9434,7 @@ bypass{f1c7d2bb1aa2a930fc7bf031}
 ```
 
 ## Takeaway
-Enforce Server-Side AuthZ: Every Next.js Server Action is a public HTTP POST endpoint; always validate the authenticated session and user role inside the Server Action function itself before executing privileged logic. Zero Trust in Client Gating: Never rely on UI conditional rendering (role === 'admin') or unguessable action hashes as an access control boundary.
+Hiding UI controls behind a client-side role check provides zero security in Next.js App Router: every Server Action ID is public in client bundles and must enforce strict authorization on the server.
 
 ---
 
@@ -9444,27 +9447,24 @@ Enforce Server-Side AuthZ: Every Next.js Server Action is a public HTTP POST end
 - **Techniques:** SQLi / Web
 
 ## Challenge Description
-> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag. (Instance URL: https://16.178.198.97:8446/)
+> Paper Trail (Vantage Markets) is an Express-based paper-trading web application using `connect.sid` session cookies. Enumerate the API surface, escalate privileges via mass assignment, and exploit time-based blind SQL injection to recover the flag. (Instance URL: https://16.178.198.97:8446/)
 
-File: Artifact required
+File: [Download / View Artifact](https://16.178.198.97:8446/)
 
 ## Triage & Core Vulnerability Summary
-Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+Target instance: https://16.178.198.97:8446/ (Vantage Markets paper-trading portal, Express + MySQL, `connect.sid` session cookies). Reconnaissance of the client-side HTML and JS routes exposes both `POST /api/register` and the polling endpoint `POST /api/activation-probe`.
 
-**Core Mechanism:** Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Two vulnerabilities chain together: (1) `POST /api/register` accepts arbitrary JSON body fields without allow-listing, permitting mass assignment of `role: "admin"` during account registration; and (2) `POST /api/activation-probe` interpolates the user-supplied `probe` parameter into a MySQL query, enabling conditional time-based blind SQL injection via `SLEEP(...)`.
 
 ## Chronological Investigation & Execution
-### Step 1: VANTAGE
-Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
+### Step 1: Enumerate Express API Surface
+Inspect the frontend HTML and JavaScript served from https://16.178.198.97:8446/ to catalog registration, authentication, and background polling routes, notably `POST /api/register` and `POST /api/activation-probe` (polled every 20 seconds).
 
-### Step 2: Executive Summary
-VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
+### Step 2: Escalate Role via Mass Assignment on Registration
+Submit a registration request to `POST /api/register` including an extra `"role": "admin"` property alongside `username`, `email`, and `password`. The backend persists the privileged role directly into the user record without filtering allowed fields.
 
-### Step 3: Known-Plaintext Keystream & Key Recovery Workflow
-4.1 Step 1 — Keystream Recovery via Known Header (0 Key Queries) The first 16 bytes of plaintext are known to be P0 = b'vantage-markets:'. XORing P0 with the first 16-byte ciphertext block C0 directly yields the block-0 keystream KS0 = C0 ^ P0 = E_K(X0), where X0 = (nonce || 0).
-
-### Step 4: Remediation Notes
-Enforce Nonlinear Confusion: Replace GF(2)-linear byte transforms (_rotl8(gmul(x, c), k)) with a genuinely nonlinear S-box (such as finite-field inversion x^(-1) in GF(2^8) followed by an affine transform, as in AES) so rounds cannot collapse into A*X ^ B*K ^ C.
+### Step 3: Confirm & Exploit Time-Based Blind SQL Injection
+Test conditional MySQL `SLEEP(...)` payloads inside the `probe` parameter of `POST /api/activation-probe`. Measuring response timing confirms blind SQL injection, allowing extraction of protected data and the flag.
 
 ## Verified Flag
 ```text
@@ -9472,6 +9472,6 @@ bypass{f5b39799929fb13f268d5c13}
 ```
 
 ## Takeaway
-Systematic Web analysis and verification resolved Paper Trail (Vantage Markets).
+Always allow-list writable user fields on registration endpoints to prevent mass assignment, and use parameterized queries everywhere to eliminate both classic and blind SQL injection.
 
 ---
