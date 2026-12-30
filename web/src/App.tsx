@@ -63,7 +63,7 @@ export const App: React.FC = () => {
     hoverTimerRef.current = window.setTimeout(() => {
       setHoveredCat(null);
       hoverTimerRef.current = null;
-    }, 160);
+    }, 130);
   };
 
   const challengesByCat = useMemo(() => {
@@ -289,54 +289,58 @@ export const App: React.FC = () => {
                 onMouseLeave={scheduleClearPreview}
               >
                 <div className="category-popover-pills">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      role="menuitem"
-                      className={`filter-pill ${selectedCategory === cat ? 'active' : ''} ${hoveredCat === cat ? 'is-hovered' : ''}`}
-                      onMouseEnter={() => openCatPreview(cat)}
-                      onFocus={() => openCatPreview(cat)}
-                      onClick={() => {
-                        setSelectedCategory(cat);
-                        setPopoverOpen(false);
-                        setHoveredCat(null);
-                      }}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+                  {categories.map((cat) => {
+                    const catItems = cat === 'All' ? [] : challengesByCat.get(cat) ?? [];
+                    const isHovered = hoveredCat === cat && catItems.length > 0;
+                    return (
+                      <div
+                        key={cat}
+                        className="popover-pill-anchor"
+                        onMouseEnter={() => openCatPreview(cat)}
+                        onMouseLeave={scheduleClearPreview}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`filter-pill ${selectedCategory === cat ? 'active' : ''} ${hoveredCat === cat ? 'is-hovered' : ''}`}
+                          onFocus={() => openCatPreview(cat)}
+                          onClick={() => {
+                            setSelectedCategory(cat);
+                            setPopoverOpen(false);
+                            setHoveredCat(null);
+                          }}
+                        >
+                          {cat}
+                        </button>
 
-                <div className={`popover-preview-wrap ${hoveredCat ? 'is-open' : ''}`}>
-                  <div className="popover-preview-inner">
-                    {hoveredCat === 'All' ? (
-                      <div className="popover-all-summary">
-                        All <strong>{CHALLENGES.length}</strong> dispatches across{' '}
-                        <strong>{categories.length - 1}</strong> categories — hover a specific category to jump directly to a challenge.
-                      </div>
-                    ) : hoveredCat && (challengesByCat.get(hoveredCat)?.length ?? 0) > 0 ? (
-                      <div className="popover-challenge-list" role="menu">
-                        {challengesByCat.get(hoveredCat)!.map((ch) => (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            role="menuitem"
-                            className="popover-challenge-item"
-                            onMouseEnter={() => openCatPreview(hoveredCat)}
-                            onClick={() => {
-                              setActiveChallenge(ch);
-                              setPopoverOpen(false);
-                              setHoveredCat(null);
-                            }}
+                        {isHovered && (
+                          <div
+                            className="pill-dropdown"
+                            role="menu"
+                            aria-label={`${cat} challenges`}
+                            onMouseEnter={() => openCatPreview(cat)}
                           >
-                            <span className="popover-item-title">{ch.title}</span>
-                            <span className="popover-item-pts">{ch.points} PTS</span>
-                          </button>
-                        ))}
+                            {catItems.map((ch) => (
+                              <button
+                                key={ch.id}
+                                type="button"
+                                role="menuitem"
+                                className="popover-challenge-item"
+                                onClick={() => {
+                                  setActiveChallenge(ch);
+                                  setPopoverOpen(false);
+                                  setHoveredCat(null);
+                                }}
+                              >
+                                <span className="popover-item-title">{ch.title}</span>
+                                <span className="popover-item-pts">{ch.points} PTS</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ) : null}
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

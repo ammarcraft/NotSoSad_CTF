@@ -518,7 +518,13 @@ body {
 .category-popover-pills {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.45rem;
+}
+
+.popover-pill-anchor {
+  position: relative;
+  display: inline-flex;
 }
 
 .filter-pill.is-hovered:not(.active) {
@@ -526,41 +532,35 @@ body {
   background: #ead7b0;
 }
 
-.popover-preview-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.22s ease;
-}
-
-.popover-preview-wrap.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.popover-preview-inner {
-  overflow: hidden;
-}
-
-.popover-all-summary {
-  margin-top: 0.35rem;
-  padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
-  color: #4c3928;
-  border-top: 1px dashed rgba(138, 103, 48, 0.4);
-}
-
-.popover-challenge-list {
-  margin-top: 0.4rem;
-  padding-top: 0.45rem;
-  border-top: 1px dashed rgba(138, 103, 48, 0.45);
+.pill-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 48;
+  min-width: 245px;
+  max-width: 310px;
   max-height: 240px;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  background: linear-gradient(180deg, #f6ebd4 0%, #e7d1a8 100%);
+  border: 1.5px solid #a87e34;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(34, 23, 15, 0.3);
+  animation: pillDropIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pillDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .popover-challenge-item {
