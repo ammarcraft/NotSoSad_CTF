@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Download, Music, Search, Users, VolumeX } from 'lucide-react';
-import { startAmbientMusic, stopAmbientMusic } from './utils/audioEngine';
+import { MusicMode, startAmbientMusic, stopAmbientMusic } from './utils/audioEngine';
 import { CHALLENGES } from './data/challenges';
 import { CTF_META } from './data/team';
 import { ChallengeWriteup } from './types';
@@ -28,16 +28,17 @@ export const App: React.FC = () => {
   const [activeChallenge, setActiveChallenge] = useState<ChallengeWriteup | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [exportingAll, setExportingAll] = useState(false);
-  const [musicOn, setMusicOn] = useState(false);
+  const [musicMode, setMusicMode] = useState<MusicMode>('off');
+  const musicOn = musicMode !== 'off';
   const [isScrolled, setIsScrolled] = useState(false);
 
   const toggleMusic = async () => {
     if (musicOn) {
       stopAmbientMusic();
-      setMusicOn(false);
+      setMusicMode('off');
     } else {
-      const started = await startAmbientMusic();
-      setMusicOn(started);
+      const mode = await startAmbientMusic();
+      setMusicMode(mode);
     }
   };
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -157,7 +158,13 @@ export const App: React.FC = () => {
               type="button"
               onClick={toggleMusic}
               className={`music-toggle-btn ${musicOn ? 'is-playing' : ''}`}
-              title={musicOn ? 'Mute maritime ambient music' : 'Play maritime ambient music'}
+              title={
+                musicMode === 'mp3'
+                  ? 'Playing ambient soundtrack (click to mute)'
+                  : musicMode === 'synth'
+                    ? 'Playing maritime synth fallback (click to mute)'
+                    : 'Play ambient music'
+              }
               aria-label={musicOn ? 'Mute background music' : 'Play background music'}
               aria-pressed={musicOn}
             >

@@ -196,44 +196,50 @@ function startSynthFallback(): boolean {
   }
 }
 
-export async function startAmbientMusic(): Promise<boolean> {
-  if (isPlaying) return true;
-  clearFadeTimer();
-  try {
-    const audio = new Audio('./audio/pirates-theme.mp3');
-    audio.loop = true;
-    audio.volume = 0.01;
-    await audio.play();
-    htmlAudioEl = audio;
-    isPlaying = true;
-    // Smooth fade-in to gentle ambient volume (0.16)
-    const targetVol = 0.16;
-    fadeTimer = window.setInterval(() => {
-      if (!htmlAudioEl || htmlAudioEl !== audio || !isPlaying) {
-        clearFadeTimer();
-        return;
-      }
-      const next = Math.min(targetVol, audio.volume + 0.015);
-      audio.volume = next;
-      if (next >= targetVol) {
-        clearFadeTimer();
-      }
-    }, 60);
+export type MusicMode = 'off' | 'mp3' | 'synth';
 
-    audio.addEventListener('error', () => {
-      if (htmlAudioEl === audio) {
-        clearFadeTimer();
-        htmlAudioEl = null;
-        isPlaying = false;
-        startSynthFallback();
-      }
-    });
-    return true;
-  } catch {
-    clearFadeTimer();
-    htmlAudioEl = null;
-    return startSynthFallback();
+export async function startAmbientMusic(): Promise<MusicMode> {
+  if (isPlaying) return htmlAudioEl ? 'mp3' : 'synth';
+  clearFadeTimer();
+  const candidates = ['./audio/pirates-theme.mp3', '/audio/pirates-theme.mp3'];
+  for (const src of candidates) {
+    try {
+      const audio = new Audio(src);
+      audio.preload = 'auto';
+      audio.loop = true;
+      audio.volume = 0.01;
+      await audio.play();
+      htmlAudioEl = audio;
+      isPlaying = true;
+      const targetVol = 0.16;
+      fadeTimer = window.setInterval(() => {
+        if (!htmlAudioEl || htmlAudioEl !== audio || !isPlaying) {
+          clearFadeTimer();
+          return;
+        }
+        const next = Math.min(targetVol, audio.volume + 0.015);
+        audio.volume = next;
+        if (next >= targetVol) {
+          clearFadeTimer();
+        }
+      }, 60);
+
+      audio.addEventListener('error', () => {
+        if (htmlAudioEl === audio) {
+          clearFadeTimer();
+          htmlAudioEl = null;
+          isPlaying = false;
+          startSynthFallback();
+        }
+      });
+      return 'mp3';
+    } catch {
+      // Try next candidate or fall back to synth
+    }
   }
+  clearFadeTimer();
+  htmlAudioEl = null;
+  return startSynthFallback() ? 'synth' : 'off';
 }
 
 export function stopAmbientMusic(): void {
