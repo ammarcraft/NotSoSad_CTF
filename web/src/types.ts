@@ -5,6 +5,22 @@ export interface PipelineNode {
   detail?: string;
 }
 
+export interface ScriptEntry {
+  filename?: string;
+  language: string;
+  content: string;
+}
+
+export interface TerminalOutputEntry {
+  title: string;
+  content: string;
+}
+
+export interface ScreenshotEntry {
+  src: string;
+  caption: string;
+}
+
 export interface ChallengeWriteup {
   id: string;
   slug: string;
@@ -14,12 +30,13 @@ export interface ChallengeWriteup {
   difficulty: Difficulty;
   flag: string;
   techniques: string[];
-  summary: string;
-  objective: string;
-  triage: string;
-  approach: string;
-  keySteps: string[];
-  codeSnippet?: string;
+  description: string;
+  overview: string;
+  mechanism: string;
+  steps: string[];
+  scripts: ScriptEntry[];
+  terminalOutputs: TerminalOutputEntry[];
+  screenshots: ScreenshotEntry[];
   takeaway: string;
   artifactUrl?: string;
   artifactLabel?: string;

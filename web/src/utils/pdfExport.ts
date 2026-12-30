@@ -30,12 +30,18 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     }
   };
 
-  const writeWrapped = (text: string, fontSize: number, style: 'normal' | 'bold' = 'normal', color: [number, number, number] = [34, 23, 15], mono = false) => {
+  const writeWrapped = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold' = 'normal',
+    color: [number, number, number] = [34, 23, 15],
+    mono = false
+  ) => {
     doc.setFont(mono ? 'courier' : 'times', style);
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
     const lines = doc.splitTextToSize(text || '', maxW) as string[];
-    const lineH = fontSize * 0.45 + 1.2;
+    const lineH = fontSize * 0.44 + 1.1;
     for (const line of lines) {
       ensureSpace(lineH);
       doc.text(line, margin, y);
@@ -44,7 +50,6 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     y += 2;
   };
 
-  // Header rule
   doc.setDrawColor(168, 126, 52);
   doc.setLineWidth(0.6);
   doc.line(margin, y - 4, pageW - margin, y - 4);
@@ -59,7 +64,7 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
   }
 
   writeWrapped('Challenge Description', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.summary, 10.5);
+  writeWrapped(ch.description, 10.5);
 
   ensureSpace(8);
   doc.setFont('times', 'bold');
@@ -83,26 +88,36 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
   }
   y += 6.5;
 
-  writeWrapped('Challenge Overview & Key Insight', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.objective, 10.5);
-  if (ch.triage) {
-    writeWrapped(`Recon & Observations: ${ch.triage}`, 10);
-  }
+  writeWrapped('Challenge Overview & Triage', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.overview, 10.5);
 
-  writeWrapped('Step-by-Step Approach / Exploit / Math', 12, 'bold', [45, 92, 88]);
-  if (ch.approach) {
-    writeWrapped(ch.approach, 10.5);
-  }
+  writeWrapped('Core Mechanism / Vulnerability / Math', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.mechanism, 10.5);
 
-  if (ch.keySteps.length > 0) {
-    ch.keySteps.forEach((step, idx) => {
+  if (ch.steps.length > 0) {
+    writeWrapped('Step-by-Step Execution', 12, 'bold', [45, 92, 88]);
+    ch.steps.forEach((step, idx) => {
       writeWrapped(`${idx + 1}. ${step}`, 10);
     });
   }
 
-  if (ch.codeSnippet) {
-    writeWrapped('Key Commands / Script', 12, 'bold', [45, 92, 88]);
-    writeWrapped(ch.codeSnippet, 8.5, 'normal', [34, 23, 15], true);
+  if (ch.scripts.length > 0 || ch.terminalOutputs.length > 0) {
+    writeWrapped('Scripts & Terminal Output Proof', 12, 'bold', [45, 92, 88]);
+    ch.scripts.forEach((scr) => {
+      writeWrapped(scr.filename ? `[Script: ${scr.filename}]` : '[Command]', 9.5, 'bold', [76, 57, 40]);
+      writeWrapped(scr.content, 8, 'normal', [34, 23, 15], true);
+    });
+    ch.terminalOutputs.forEach((out) => {
+      writeWrapped(`[Output: ${out.title}]`, 9.5, 'bold', [76, 57, 40]);
+      writeWrapped(out.content, 8, 'normal', [34, 23, 15], true);
+    });
+  }
+
+  if (ch.screenshots.length > 0) {
+    writeWrapped('Evidence & Screenshots', 12, 'bold', [45, 92, 88]);
+    ch.screenshots.forEach((shot) => {
+      writeWrapped(`• ${shot.caption} (${shot.src})`, 9.5, 'normal', [76, 57, 40]);
+    });
   }
 
   writeWrapped('Takeaway', 12, 'bold', [45, 92, 88]);
@@ -123,7 +138,6 @@ export function exportCompletePdf(
   const rawPoints = challenges.reduce((acc, c) => acc + c.points, 0);
   const netPoints = rawPoints - meta.hintPenalty;
 
-  // Cover page
   doc.setFillColor(242, 230, 207);
   doc.rect(0, 0, 210, 297, 'F');
   doc.setDrawColor(168, 126, 52);
@@ -146,7 +160,6 @@ export function exportCompletePdf(
   doc.text(`Total Score: ${netPoints} pts (${rawPoints} gross - ${meta.hintPenalty} hint penalty)`, 105, 134, { align: 'center' });
   doc.text(`Final Rank: #${meta.rank}`, 105, 144, { align: 'center' });
 
-  // Challenges
   challenges.forEach((ch) => {
     renderChallengeToDoc(doc, ch, true);
   });

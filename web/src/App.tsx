@@ -48,7 +48,8 @@ export const App: React.FC = () => {
         ch.title.toLowerCase().includes(q) ||
         ch.category.toLowerCase().includes(q) ||
         ch.flag.toLowerCase().includes(q) ||
-        ch.summary.toLowerCase().includes(q) ||
+        ch.description.toLowerCase().includes(q) ||
+        ch.overview.toLowerCase().includes(q) ||
         ch.techniques.some((t) => t.toLowerCase().includes(q))
       );
     });

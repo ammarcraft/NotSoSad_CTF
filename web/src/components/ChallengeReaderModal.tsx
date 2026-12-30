@@ -1,6 +1,19 @@
-import React, { useState } from 'react';
-import { Check, Copy, Download, ExternalLink, FileText, FolderArchive, Globe, X } from 'lucide-react';
-import { ChallengeWriteup } from '../types';
+import React, { useEffect, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileCode2,
+  FileText,
+  FolderArchive,
+  Globe,
+  Terminal,
+  X,
+} from 'lucide-react';
+import { ChallengeWriteup, ScriptEntry } from '../types';
 import { CartographyPipeline } from './CartographyPipeline';
 import { exportChallengeMarkdown, exportChallengePdf } from '../utils/pdfExport';
 
@@ -9,21 +22,159 @@ interface Props {
   onClose: () => void;
 }
 
-export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) => {
+const ScriptBlock: React.FC<{ script: ScriptEntry }> = ({ script }) => {
+  const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  if (!challenge) return null;
-
-  const handleCopyCode = async () => {
-    if (!challenge.codeSnippet) return;
+  const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(challenge.codeSnippet);
+      await navigator.clipboard.writeText(script.content);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // ignore clipboard errors in restricted contexts
+      // ignore clipboard errors
     }
   };
+
+  const handleDownload = () => {
+    if (!script.filename) return;
+    const blob = new Blob([script.content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = script.filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const lineCount = script.content.split('\n').length;
+
+  return (
+    <div
+      style={{
+        marginTop: '0.65rem',
+        border: '1px solid #8a6730',
+        borderRadius: '5px',
+        background: 'rgba(38, 27, 20, 0.06)',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.5rem',
+          padding: '0.5rem 0.75rem',
+          background: 'rgba(226, 206, 169, 0.75)',
+          borderBottom: expanded ? '1px solid #8a6730' : 'none',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+          <FileCode2 size={15} color="#2d5c58" />
+          <span className="font-mono" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#22170f' }}>
+            {script.filename || `Inline ${script.language || 'shell'} command`}
+          </span>
+          <span style={{ fontSize: '0.75rem', color: '#5c4632' }}>
+            ({lineCount} {lineCount === 1 ? 'line' : 'lines'})
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              padding: '0.26rem 0.6rem',
+              fontFamily: 'Cinzel, serif',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              background: expanded ? '#2d5c58' : '#efe1c4',
+              color: expanded ? '#f6ecd7' : '#22170f',
+              border: '1px solid #8a6730',
+              borderRadius: '4px',
+              cursor: 'pointer',
+            }}
+          >
+            {expanded ? <EyeOff size={13} /> : <Eye size={13} />}
+            {expanded ? 'Hide script' : 'View script'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+              padding: '0.26rem 0.6rem',
+              fontFamily: 'Cinzel, serif',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              background: '#efe1c4',
+              color: '#22170f',
+              border: '1px solid #8a6730',
+              borderRadius: '4px',
+              cursor: 'pointer',
+            }}
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+
+          {script.filename && (
+            <button
+              type="button"
+              onClick={handleDownload}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                padding: '0.26rem 0.6rem',
+                fontFamily: 'Cinzel, serif',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                background: '#35251c',
+                color: '#f6ecd7',
+                border: '1px solid #a87e34',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              <Download size={13} />
+              Download
+            </button>
+          )}
+        </div>
+      </div>
+
+      {expanded && (
+        <pre className="code-scroll" style={{ margin: 0, borderRadius: 0, border: 'none' }}>
+          {script.content}
+        </pre>
+      )}
+    </div>
+  );
+};
+
+export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) => {
+  useEffect(() => {
+    if (!challenge) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [challenge, onClose]);
+
+  if (!challenge) return null;
 
   return (
     <div className="reader-backdrop" onClick={onClose}>
@@ -76,7 +227,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
 
         <CartographyPipeline nodes={challenge.pipeline} title={challenge.title} />
 
-        {/* Challenge Description */}
+        {/* Challenge Description + Standardized File: Line */}
         <h3 className="reader-section-title">Challenge Description</h3>
         <blockquote
           style={{
@@ -89,10 +240,9 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
             color: '#3b2b1d',
           }}
         >
-          {challenge.summary}
+          {challenge.description}
         </blockquote>
 
-        {/* Standardized File / Artifact Line */}
         <div
           style={{
             display: 'flex',
@@ -147,67 +297,111 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
           )}
         </div>
 
-        {/* Challenge Overview & Key Insight */}
-        <h3 className="reader-section-title">Challenge Overview &amp; Key Insight</h3>
-        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>{challenge.objective}</p>
-        {challenge.triage && (
-          <p style={{ margin: '0.45rem 0 0 0', whiteSpace: 'pre-line', color: '#3b2b1d' }}>
-            <strong>Recon &amp; Observations:</strong> {challenge.triage}
-          </p>
-        )}
+        {/* Challenge Overview & Triage */}
+        <h3 className="reader-section-title">Challenge Overview &amp; Triage</h3>
+        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>{challenge.overview}</p>
 
-        {/* Step-by-Step Approach / Exploit / Math */}
-        <h3 className="reader-section-title">Step-by-Step Approach / Exploit / Math</h3>
-        {challenge.approach && (
-          <p style={{ margin: '0.3rem 0 0.65rem 0', whiteSpace: 'pre-line' }}>{challenge.approach}</p>
-        )}
-        {challenge.keySteps.length > 0 && (
-          <ol style={{ margin: '0.4rem 0', paddingLeft: '1.35rem' }}>
-            {challenge.keySteps.map((step, i) => (
-              <li key={i} style={{ marginBottom: '0.4rem' }}>
-                {step}
-              </li>
-            ))}
-          </ol>
-        )}
+        {/* Core Mechanism / Vulnerability / Math */}
+        <h3 className="reader-section-title">Core Mechanism / Vulnerability / Math</h3>
+        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>{challenge.mechanism}</p>
 
-        {/* Key Commands / Script */}
-        {challenge.codeSnippet && (
+        {/* Step-by-Step Execution */}
+        {challenge.steps.length > 0 && (
           <>
+            <h3 className="reader-section-title">Step-by-Step Execution</h3>
+            <ol style={{ margin: '0.4rem 0', paddingLeft: '1.35rem' }}>
+              {challenge.steps.map((step, i) => (
+                <li key={i} style={{ marginBottom: '0.45rem' }}>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+
+        {/* Scripts & Terminal Output Proof */}
+        {(challenge.scripts.length > 0 || challenge.terminalOutputs.length > 0) && (
+          <>
+            <h3 className="reader-section-title">Scripts &amp; Terminal Output Proof</h3>
+            {challenge.scripts.map((scr, idx) => (
+              <ScriptBlock key={idx} script={scr} />
+            ))}
+            {challenge.terminalOutputs.map((out, idx) => (
+              <div key={idx} style={{ marginTop: '0.75rem' }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    color: '#4c3928',
+                    marginBottom: '0.25rem',
+                  }}
+                >
+                  <Terminal size={13} />
+                  {out.title}
+                </div>
+                <pre className="code-scroll" style={{ margin: 0 }}>
+                  {out.content}
+                </pre>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* Evidence & Screenshots */}
+        {challenge.screenshots.length > 0 && (
+          <>
+            <h3 className="reader-section-title">Evidence &amp; Screenshots</h3>
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginTop: '1.35rem',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '0.85rem',
+                marginTop: '0.5rem',
               }}
             >
-              <h3 className="reader-section-title" style={{ margin: 0, flex: 1 }}>
-                Key Commands / Script
-              </h3>
-              <button
-                onClick={handleCopyCode}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem',
-                  padding: '0.25rem 0.6rem',
-                  marginLeft: '0.75rem',
-                  fontFamily: 'Cinzel, serif',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  background: '#efe1c4',
-                  color: '#22170f',
-                  border: '1px solid #8a6730',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                }}
-              >
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-                {copied ? 'Copied' : 'Copy'}
-              </button>
+              {challenge.screenshots.map((shot, idx) => (
+                <figure
+                  key={idx}
+                  style={{
+                    margin: 0,
+                    padding: '0.5rem',
+                    background: 'rgba(235, 217, 184, 0.5)',
+                    border: '1px solid #b59259',
+                    borderRadius: '5px',
+                  }}
+                >
+                  <a href={shot.src} target="_blank" rel="noreferrer">
+                    <img
+                      src={shot.src}
+                      alt={shot.caption}
+                      loading="lazy"
+                      style={{
+                        width: '100%',
+                        height: 'auto',
+                        maxHeight: '240px',
+                        objectFit: 'contain',
+                        borderRadius: '3px',
+                        display: 'block',
+                        background: '#1c140e',
+                      }}
+                    />
+                  </a>
+                  <figcaption
+                    style={{
+                      marginTop: '0.35rem',
+                      fontSize: '0.78rem',
+                      color: '#4c3928',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {shot.caption}
+                  </figcaption>
+                </figure>
+              ))}
             </div>
-            <pre className="code-scroll">{challenge.codeSnippet}</pre>
           </>
         )}
 
@@ -219,7 +413,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
         <h3 className="reader-section-title">Takeaway</h3>
         <p style={{ margin: '0.3rem 0 1.5rem 0' }}>{challenge.takeaway}</p>
 
-        {/* Per-challenge Clipping Control at bottom of solution scroll */}
+        {/* Per-challenge Clipping Control */}
         <div
           style={{
             display: 'flex',
