@@ -19,3 +19,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local ambient audio (keep out of git)
+web/public/audio/*.mp3
+web/public/audio/*.ogg

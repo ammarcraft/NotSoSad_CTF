@@ -5,6 +5,7 @@ let sharedCtx: AudioContext | null = null;
 let ambientMasterGain: GainNode | null = null;
 let ambientTimer: number | null = null;
 let oceanSource: AudioBufferSourceNode | null = null;
+let htmlAudioEl: HTMLAudioElement | null = null;
 let isPlaying = false;
 
 function getCtx(): AudioContext | null {
@@ -87,7 +88,7 @@ export function playScrollSfx(direction: 'open' | 'close', muted: boolean): void
   }
 }
 
-export function startAmbientMusic(): boolean {
+function startSynthFallback(): boolean {
   try {
     const ctx = getCtx();
     if (!ctx) return false;
@@ -188,9 +189,37 @@ export function startAmbientMusic(): boolean {
   }
 }
 
+export async function startAmbientMusic(): Promise<boolean> {
+  if (isPlaying) return true;
+  try {
+    const audio = new Audio('./audio/pirates-theme.mp3');
+    audio.loop = true;
+    audio.volume = 0.15;
+    await audio.play();
+    htmlAudioEl = audio;
+    isPlaying = true;
+    audio.addEventListener('error', () => {
+      if (htmlAudioEl === audio) {
+        htmlAudioEl = null;
+        isPlaying = false;
+        startSynthFallback();
+      }
+    });
+    return true;
+  } catch {
+    htmlAudioEl = null;
+    return startSynthFallback();
+  }
+}
+
 export function stopAmbientMusic(): void {
   try {
     isPlaying = false;
+    if (htmlAudioEl) {
+      htmlAudioEl.pause();
+      htmlAudioEl.currentTime = 0;
+      htmlAudioEl = null;
+    }
     if (ambientTimer !== null) {
       window.clearInterval(ambientTimer);
       ambientTimer = null;

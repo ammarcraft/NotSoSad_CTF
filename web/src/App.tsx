@@ -31,12 +31,12 @@ export const App: React.FC = () => {
   const [musicOn, setMusicOn] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  const toggleMusic = () => {
+  const toggleMusic = async () => {
     if (musicOn) {
       stopAmbientMusic();
       setMusicOn(false);
     } else {
-      const started = startAmbientMusic();
+      const started = await startAmbientMusic();
       setMusicOn(started);
     }
   };
