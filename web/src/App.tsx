@@ -46,7 +46,35 @@ export const App: React.FC = () => {
     }
   };
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const [hoveredCat, setHoveredCat] = useState<string | null>(null);
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const openCatPreview = (cat: string) => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoveredCat(cat);
+  };
+
+  const scheduleClearPreview = () => {
+    if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredCat(null);
+      hoverTimerRef.current = null;
+    }, 160);
+  };
+
+  const challengesByCat = useMemo(() => {
+    const map = new Map<string, ChallengeWriteup[]>();
+    for (const ch of CHALLENGES) {
+      const list = map.get(ch.category) ?? [];
+      list.push(ch);
+      map.set(ch.category, list);
+    }
+    return map;
+  }, []);
 
   useEffect(() => {
     let tick = false;
@@ -68,10 +96,21 @@ export const App: React.FC = () => {
     const onClickOutside = (e: MouseEvent) => {
       if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
         setPopoverOpen(false);
+        setHoveredCat(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPopoverOpen(false);
+        setHoveredCat(null);
       }
     };
     document.addEventListener('mousedown', onClickOutside);
-    return () => document.removeEventListener('mousedown', onClickOutside);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   const rawPoints = useMemo(
@@ -243,21 +282,62 @@ export const App: React.FC = () => {
             </div>
 
             {isScrolled && popoverOpen && (
-              <div className="category-popover" role="menu" aria-label="Filter by category">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="menuitem"
-                    className={`filter-pill ${selectedCategory === cat ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedCategory(cat);
-                      setPopoverOpen(false);
-                    }}
-                  >
-                    {cat}
-                  </button>
-                ))}
+              <div
+                className="category-popover"
+                role="menu"
+                aria-label="Filter by category"
+                onMouseLeave={scheduleClearPreview}
+              >
+                <div className="category-popover-pills">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="menuitem"
+                      className={`filter-pill ${selectedCategory === cat ? 'active' : ''} ${hoveredCat === cat ? 'is-hovered' : ''}`}
+                      onMouseEnter={() => openCatPreview(cat)}
+                      onFocus={() => openCatPreview(cat)}
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setPopoverOpen(false);
+                        setHoveredCat(null);
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className={`popover-preview-wrap ${hoveredCat ? 'is-open' : ''}`}>
+                  <div className="popover-preview-inner">
+                    {hoveredCat === 'All' ? (
+                      <div className="popover-all-summary">
+                        All <strong>{CHALLENGES.length}</strong> dispatches across{' '}
+                        <strong>{categories.length - 1}</strong> categories — hover a specific category to jump directly to a challenge.
+                      </div>
+                    ) : hoveredCat && (challengesByCat.get(hoveredCat)?.length ?? 0) > 0 ? (
+                      <div className="popover-challenge-list" role="menu">
+                        {challengesByCat.get(hoveredCat)!.map((ch) => (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            role="menuitem"
+                            className="popover-challenge-item"
+                            onMouseEnter={() => openCatPreview(hoveredCat)}
+                            onClick={() => {
+                              setActiveChallenge(ch);
+                              setPopoverOpen(false);
+                              setHoveredCat(null);
+                            }}
+                          >
+                            <span className="popover-item-title">{ch.title}</span>
+                            <span className="popover-item-pts">{ch.points} PTS</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             )}
           </div>
