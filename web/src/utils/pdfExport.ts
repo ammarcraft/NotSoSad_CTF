@@ -14,10 +14,99 @@ export function exportChallengeMarkdown(challenge: ChallengeWriteup): void {
   URL.revokeObjectURL(url);
 }
 
-function cleanPdfProse(text: string): string {
-  return normalizeInlineText(text || '')
+const GLYPH_MAP: Record<string, string> = {
+  '\u2261': '==',
+  '\u2260': '!=',
+  '\u2264': '<=',
+  '\u2265': '>=',
+  '\u2248': '~=',
+  '\u2192': '->',
+  '\u21d2': '=>',
+  '\u2190': '<-',
+  '\u2194': '<->',
+  '\u00d7': 'x',
+  '\u00b7': '-',
+  '\u2022': '-',
+  '\u2208': 'in',
+  '\u2200': 'forall',
+  '\u2203': 'exists',
+  '\u2211': 'sum',
+  '\u2295': ' XOR ',
+  '\u2228': ' OR ',
+  '\u2227': ' AND ',
+  '\u2212': '-',
+  '\u2013': '-',
+  '\u2014': ' - ',
+  '\u2026': '...',
+  '\u2018': "'",
+  '\u2019': "'",
+  '\u201c': '"',
+  '\u201d': '"',
+  '\u00a0': ' ',
+  '\u03b1': 'alpha',
+  '\u03b2': 'beta',
+  '\u03b3': 'gamma',
+  '\u03bb': 'lambda',
+  '\u03c0': 'pi',
+  '\u03c4': 'tau',
+  '\u03a9': 'Omega',
+  '\u00b2': '^2',
+  '\u00b3': '^3',
+  '\u2080': '0',
+  '\u2081': '1',
+  '\u2082': '2',
+  '\u2083': '3',
+  '\u00b1': '+/-',
+  '\u221e': 'inf',
+  '\u221a': 'sqrt',
+  '\u2713': '[OK]',
+  '\u2714': '[OK]',
+  '\u2717': '[X]',
+  '\u2718': '[X]',
+  '\u00f6': 'o',
+  '\u00b5': 'u',
+  '\ud83c': '',
+  '\udfae': '',
+};
+
+function toPdfSafeAscii(text: string): string {
+  let out = normalizeInlineText(text || '')
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1');
+  let res = '';
+  for (const ch of out) {
+    const code = ch.charCodeAt(0);
+    if (code <= 127) {
+      res += ch;
+    } else if (GLYPH_MAP[ch] !== undefined) {
+      res += GLYPH_MAP[ch];
+    } else if (code >= 0x2500 && code <= 0x257f) {
+      res += '-';
+    } else {
+      res += ' ';
+    }
+  }
+  return res.replace(/[ \t]{2,}/g, ' ');
+}
+
+function cleanPdfProse(text: string): string {
+  return toPdfSafeAscii(text);
+}
+
+function toPdfSafeCode(text: string): string {
+  let res = '';
+  for (const ch of (text || '').replace(/[\u200b-\u200f\ufeff]/g, '')) {
+    const code = ch.charCodeAt(0);
+    if (code <= 127) {
+      res += ch;
+    } else if (GLYPH_MAP[ch] !== undefined) {
+      res += GLYPH_MAP[ch];
+    } else {
+      res += ' ';
+    }
+  }
+  return res;
 }
 
 interface LoadedImg {
@@ -195,10 +284,16 @@ function paintParchmentPage(doc: jsPDF, pageNum?: number): void {
   }
 
   if (pageNum !== undefined) {
+    // Crisp running top-right signature header on every content page
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(90, 57, 33);
+    doc.text('by{NotSoSad}', w - 15.5, 16.5, { align: 'right' });
+
     doc.setFont('times', 'italic');
     doc.setFontSize(8.5);
     doc.setTextColor(92, 62, 34);
-    doc.text(`Team NotSoSad  ·  Bypass CTF 2026–27  ·  Page ${pageNum}`, w / 2, h - 13.5, { align: 'center' });
+    doc.text(`Team NotSoSad  -  Bypass CTF 2026-27  -  Page ${pageNum}`, w / 2, h - 13.5, { align: 'center' });
   }
 }
 
@@ -221,13 +316,13 @@ async function renderChallengeToDoc(
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 17;
   const maxW = pageW - margin * 2;
-  let y = 21;
+  let y = 23.5;
 
   const newPage = () => {
     doc.addPage();
     pageCounter.n += 1;
     paintParchmentPage(doc, pageCounter.n);
-    y = 21;
+    y = 23.5;
   };
 
   const ensureSpace = (needed: number) => {
@@ -243,7 +338,7 @@ async function renderChallengeToDoc(
     color: [number, number, number] = [51, 32, 20],
     mono = false
   ) => {
-    const prepared = mono ? text || '' : cleanPdfProse(text || '');
+    const prepared = mono ? toPdfSafeCode(text || '') : cleanPdfProse(text || '');
     doc.setFont(mono ? 'courier' : 'times', style);
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
@@ -275,7 +370,7 @@ async function renderChallengeToDoc(
     doc.setFont('courier', 'normal');
     doc.setFontSize(7.6);
     const innerW = maxW - 7;
-    const rawLines = (content || '').split('\n');
+    const rawLines = toPdfSafeCode(content || '').split('\n');
     const wrapped: string[] = [];
     for (const rl of rawLines) {
       const part = doc.splitTextToSize(rl || ' ', innerW) as string[];
@@ -449,7 +544,7 @@ export async function exportCompletePdf(
   doc.setFont('times', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(107, 68, 35);
-  doc.text('BYPASS CTF 2026–27  ·  EXPEDITION LOG', pageW / 2, 48, { align: 'center' });
+  doc.text('BYPASS CTF 2026-27  -  EXPEDITION LOG', pageW / 2, 48, { align: 'center' });
 
   doc.setFontSize(34);
   doc.setTextColor(43, 24, 14);
@@ -469,7 +564,7 @@ export async function exportCompletePdf(
   doc.setTextColor(43, 24, 14);
   doc.text(`Unique Challenges Solved: ${challenges.length}`, pageW / 2, 178, { align: 'center' });
   doc.text(
-    `Total Score: ${netPoints.toLocaleString()} pts (${rawPoints.toLocaleString()} gross − ${meta.hintPenalty} hint)`,
+    `Total Score: ${netPoints.toLocaleString()} pts (${rawPoints.toLocaleString()} gross - ${meta.hintPenalty} hint)`,
     pageW / 2,
     188,
     { align: 'center' }
@@ -479,8 +574,8 @@ export async function exportCompletePdf(
   doc.setFont('times', 'normal');
   doc.setFontSize(10.5);
   doc.setTextColor(90, 57, 33);
-  doc.text('Team Members: Ammar {ammarcraft}  ·  Gulshan {walker07}', pageW / 2, 224, { align: 'center' });
-  doc.text('GHRCEM Pune  ·  B.Tech IT (Minor in Cybersecurity)', pageW / 2, 232, { align: 'center' });
+  doc.text('Team Members: Ammar {ammarcraft}  -  Gulshan {walker07}', pageW / 2, 224, { align: 'center' });
+  doc.text('GHRCEM Pune  -  B.Tech IT (Minor in Cybersecurity)', pageW / 2, 232, { align: 'center' });
 
   // === CATEGORY TABLE OF CONTENTS ===
   doc.addPage();
@@ -511,7 +606,7 @@ export async function exportCompletePdf(
     doc.text(cat, 26, ty);
     doc.setFont('times', 'normal');
     doc.setTextColor(90, 57, 33);
-    doc.text(`${stats.count} challenges  ·  ${stats.pts.toLocaleString()} pts`, pageW - 26, ty, { align: 'right' });
+    doc.text(`${stats.count} challenges  -  ${stats.pts.toLocaleString()} pts`, pageW - 26, ty, { align: 'right' });
     doc.setDrawColor(186, 158, 112);
     doc.setLineWidth(0.2);
     doc.line(26, ty + 3, pageW - 26, ty + 3);
@@ -521,7 +616,7 @@ export async function exportCompletePdf(
   doc.setFont('times', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(92, 29, 22);
-  doc.text(`Total: ${challenges.length} Challenges  ·  ${netPoints.toLocaleString()} pts (after −${meta.hintPenalty} hint)`, pageW / 2, ty + 14, { align: 'center' });
+  doc.text(`Total: ${challenges.length} Challenges  -  ${netPoints.toLocaleString()} pts (after -${meta.hintPenalty} hint)`, pageW / 2, ty + 14, { align: 'center' });
 
   // Render all 73 challenges with embedded parchment theme & real screenshots
   for (const ch of challenges) {

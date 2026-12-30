@@ -714,6 +714,13 @@ code {
 @page {
   size: A4;
   margin: 16mm 14mm;
+  @top-right {
+    content: "by{NotSoSad}";
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 8.5pt;
+    color: #5a3921;
+  }
 }
 
 @media print {
