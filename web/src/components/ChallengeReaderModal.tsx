@@ -291,6 +291,19 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
                 </span>
               )}
             </>
+          ) : challenge.noArtifact ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                color: '#5c4632',
+                fontStyle: 'italic',
+              }}
+            >
+              <Globe size={14} />
+              Event-homepage web asset (no standalone download)
+            </span>
           ) : (
             <span
               style={{

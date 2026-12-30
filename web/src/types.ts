@@ -40,6 +40,7 @@ export interface ChallengeWriteup {
   artifactUrl?: string;
   artifactLabel?: string;
   artifactFiles?: string[];
+  noArtifact?: boolean;
   pipeline: PipelineNode[];
   markdown: string;
 }

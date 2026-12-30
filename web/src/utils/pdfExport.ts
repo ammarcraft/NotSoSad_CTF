@@ -437,6 +437,10 @@ async function renderChallengeToDoc(
     doc.setDrawColor(45, 92, 88);
     doc.setLineWidth(0.25);
     doc.line(margin + labelW, y + 0.8, margin + labelW + linkW, y + 0.8);
+  } else if (ch.noArtifact) {
+    doc.setFont('times', 'italic');
+    doc.setTextColor(92, 70, 50);
+    doc.text('Event-homepage web asset (no standalone download)', margin + labelW, y);
   } else {
     doc.setFont('times', 'normal');
     doc.setTextColor(108, 85, 64);

@@ -3303,31 +3303,48 @@ export const CHALLENGES: ChallengeWriteup[] = [
       "LSB / Stego",
       "Heap / ROP Pwn"
     ],
-    "takeaway": "Systematic Miscellaneous analysis and verification resolved Residual Signal.",
+    "takeaway": "Unusual CSS UI strips like custom scrollbars can hide full high-resolution RGBA steganographic carriers in plain sight—always inspect every non-standard asset referenced by page stylesheets and JS.",
     "pipeline": [
       {
-        "label": "Residual Signal",
-        "detail": "Approach-First Web/Stego/D"
+        "label": "Homepage #rail",
+        "detail": "/art/streak.png (32x8192)"
       },
       {
-        "label": "Step-by-Step Technic",
-        "detail": "4.1 Stage 1 — PNG tEXt Des"
+        "label": "Blue 2-LSB",
+        "detail": "Rows 0..127 ledger"
+      },
+      {
+        "label": "Boustrophedon",
+        "detail": "R->G->B + delta decode"
+      },
+      {
+        "label": "STFT & Flag",
+        "detail": "16-track Hann STFT"
       }
     ],
-    "markdown": "# Residual Signal\n\n- **Team:** NotSoSad\n- **Category:** Miscellaneous\n- **Points:** 250\n- **Difficulty:** Hard\n- **Techniques:** RSA, DSP / Audio, LSB / Stego, Heap / ROP Pwn\n\n## Challenge Description\n> Custom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight.\n\nFile: Artifact required\n\n## Triage & Core Vulnerability Summary\nCustom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight. Decoy Elimination: Static site bundles (/event-2612/*) and /confirm?low=init return standard UI/CTFd payloads without embedded steganographic headers or custom LSB channels, so analysis focuses exclusively on art_streak.png.\n\n**Core Mechanism:** Residual Signal begins on the event homepage, where dozens of theme assets (/event-2612/forest.png, bypass-menu.mp3, scene*.webp, and interactive endpoints like /confirm?low=init) act as atmospheric decoys. An approach-first triage isolates anomalous custom UI code: event-2612_rail.js and art_rail.css bind a custom #rail scrollbar whose ::before and ::after pseudo-elements render /art/streak.png—an unusually tall 32×8192 RGBA image (262,144 pixels) that carries the entire multi-stage payload.\n\n## Chronological Investigation & Execution\n### Step 1: Residual Signal\nApproach-First Web/Stego/DSP Forensics: Custom Scrollbar Asset Triage, Boustrophedon 2-LSB Extraction, 16-Track Tape Reassembly & 256-Point Hann STFT\n\n### Step 2: Step-by-Step Technical Walkthrough\n4.1 Stage 1 — PNG tEXt Description & Rows y=0..127 Blue 2-LSB Ledger Inspecting art_streak.png (32×8192 RGBA) reveals a PNG tEXt Description hint pointing to the upper 128-row ledger (y = 0..127).\n\n## Verified Flag\n```text\nBYPASS_CTF{DUSK_F4LLS_TW1CE}\n```\n\n## Takeaway\nSystematic Miscellaneous analysis and verification resolved Residual Signal.\n",
-    "description": "Custom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight.",
-    "overview": "Custom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight. Decoy Elimination: Static site bundles (/event-2612/*) and /confirm?low=init return standard UI/CTFd payloads without embedded steganographic headers or custom LSB channels, so analysis focuses exclusively on art_streak.png.",
-    "mechanism": "Residual Signal begins on the event homepage, where dozens of theme assets (/event-2612/forest.png, bypass-menu.mp3, scene*.webp, and interactive endpoints like /confirm?low=init) act as atmospheric decoys. An approach-first triage isolates anomalous custom UI code: event-2612_rail.js and art_rail.css bind a custom #rail scrollbar whose ::before and ::after pseudo-elements render /art/streak.png—an unusually tall 32×8192 RGBA image (262,144 pixels) that carries the entire multi-stage payload.",
+    "markdown": "# Residual Signal\n\n- **Team:** NotSoSad\n- **Category:** Miscellaneous\n- **Points:** 250\n- **Difficulty:** Hard\n- **Techniques:** RSA, DSP / Audio, LSB / Stego, Heap / ROP Pwn\n\n## Challenge Description\n> Hidden directly on the Bypass CTF event homepage behind a custom 18px scrollbar (`#rail`), a 32×8192 RGBA strip (`/art/streak.png`) conceals a multi-stage steganographic and DSP archive. Separate the hidden asset from atmospheric UI decoys, decode its 2-LSB ledger and boustrophedon pixel stream, and reconstruct the underlying signal to recover the flag.\n\nFile: Event-homepage web asset (no standalone download)\n\n## Triage & Core Vulnerability Summary\nResidual Signal spans Web triage, image steganography, and DSP forensics starting directly on the event homepage (no standalone challenge download). While theme assets (`/event-2612/forest.png`, `bypass-menu.mp3`, `scene*.webp`) and interactive routes (`/confirm?low=init`) act as decoys, `event-2612_rail.js` updates `--fill` on `#rail` as the page scrolls while `art_rail.css` paints `url(/art/streak.png)` across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight.\n\n**Core Mechanism:** The decode pipeline progresses through three core layers: (1) Stage 1 reads the PNG `tEXt` Description hint and extracts rows `y=0..127` Blue-channel 2-LSB dibits into a 1,024-byte ledger; (2) Stage 1B traverses rows `y=128..8191` in a boustrophedon walk (`start_x = sum(alpha[x, y]) % 32`, east on even rows, west on odd rows) cycling continuously `R -> G -> B` 2-LSB + delta-decoding into a 64,512-byte `CLEAR` payload; and (3) 16-track tape reassembly followed by a 256-point Hann STFT reveals the flag.\n\n## Chronological Investigation & Execution\n### Step 1: Web Triage & Decoy Elimination\nInspect the homepage DOM and stylesheets to separate standard CTFd/theme assets (`/event-2612/*`, `/confirm?low=init`) from the custom `#rail` scrollbar controlled by `event-2612_rail.js` and `art_rail.css`, isolating `/art/streak.png` (32×8192 RGBA).\n\n### Step 2: Stage 1 — PNG tEXt Hint & Blue 2-LSB Ledger\nInspect the PNG `tEXt` Description chunk pointing to the upper 128-row ledger (`y = 0..127`). Extract the two least-significant bits of the Blue channel (`px[x, y][2] & 3`) in row-major order, packing 4 dibits per byte to recover the 1,024-byte decoding specification.\n\n### Step 3: Stage 1B — Boustrophedon Walk & Delta-Decode\nTraverse rows `y = 128..8191` (258,048 pixels = 64,512 bytes) starting at `start_x = sum(alpha[x, y] for x in 0..31) % 32`, walking east (`+1 mod 32`) on even rows and west (`-1 mod 32`) on odd rows while cycling 2-LSB channels continuously `R -> G -> B` (packing weights 64, 16, 4, 1) to recover the `WIRE` stream and delta-decode to `CLEAR`.\n\n### Step 4: 16-Track Tape Reassembly & 256-Point Hann STFT\nReassemble the 16-track tape payload from the decoded stream and compute a 256-point Hann short-time Fourier transform (STFT) to surface the hidden signal and confirm the flag.\n\n## Verified Flag\n```text\nBYPASS_CTF{DUSK_F4LLS_TW1CE}\n```\n\n## Takeaway\nUnusual CSS UI strips like custom scrollbars can hide full high-resolution RGBA steganographic carriers in plain sight—always inspect every non-standard asset referenced by page stylesheets and JS.\n",
+    "description": "Hidden directly on the Bypass CTF event homepage behind a custom 18px scrollbar (`#rail`), a 32×8192 RGBA strip (`/art/streak.png`) conceals a multi-stage steganographic and DSP archive. Separate the hidden asset from atmospheric UI decoys, decode its 2-LSB ledger and boustrophedon pixel stream, and reconstruct the underlying signal to recover the flag.",
+    "overview": "Residual Signal spans Web triage, image steganography, and DSP forensics starting directly on the event homepage (no standalone challenge download). While theme assets (`/event-2612/forest.png`, `bypass-menu.mp3`, `scene*.webp`) and interactive routes (`/confirm?low=init`) act as decoys, `event-2612_rail.js` updates `--fill` on `#rail` as the page scrolls while `art_rail.css` paints `url(/art/streak.png)` across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight.",
+    "mechanism": "The decode pipeline progresses through three core layers: (1) Stage 1 reads the PNG `tEXt` Description hint and extracts rows `y=0..127` Blue-channel 2-LSB dibits into a 1,024-byte ledger; (2) Stage 1B traverses rows `y=128..8191` in a boustrophedon walk (`start_x = sum(alpha[x, y]) % 32`, east on even rows, west on odd rows) cycling continuously `R -> G -> B` 2-LSB + delta-decoding into a 64,512-byte `CLEAR` payload; and (3) 16-track tape reassembly followed by a 256-point Hann STFT reveals the flag.",
     "steps": [
       {
-        "title": "Residual Signal",
-        "explanation": "Approach-First Web/Stego/DSP Forensics: Custom Scrollbar Asset Triage, Boustrophedon 2-LSB Extraction, 16-Track Tape Reassembly & 256-Point Hann STFT"
+        "title": "Web Triage & Decoy Elimination",
+        "explanation": "Inspect the homepage DOM and stylesheets to separate standard CTFd/theme assets (`/event-2612/*`, `/confirm?low=init`) from the custom `#rail` scrollbar controlled by `event-2612_rail.js` and `art_rail.css`, isolating `/art/streak.png` (32×8192 RGBA)."
       },
       {
-        "title": "Step-by-Step Technical Walkthrough",
-        "explanation": "4.1 Stage 1 — PNG tEXt Description & Rows y=0..127 Blue 2-LSB Ledger Inspecting art_streak.png (32×8192 RGBA) reveals a PNG tEXt Description hint pointing to the upper 128-row ledger (y = 0..127)."
+        "title": "Stage 1 — PNG tEXt Hint & Blue 2-LSB Ledger",
+        "explanation": "Inspect the PNG `tEXt` Description chunk pointing to the upper 128-row ledger (`y = 0..127`). Extract the two least-significant bits of the Blue channel (`px[x, y][2] & 3`) in row-major order, packing 4 dibits per byte to recover the 1,024-byte decoding specification."
+      },
+      {
+        "title": "Stage 1B — Boustrophedon Walk & Delta-Decode",
+        "explanation": "Traverse rows `y = 128..8191` (258,048 pixels = 64,512 bytes) starting at `start_x = sum(alpha[x, y] for x in 0..31) % 32`, walking east (`+1 mod 32`) on even rows and west (`-1 mod 32`) on odd rows while cycling 2-LSB channels continuously `R -> G -> B` (packing weights 64, 16, 4, 1) to recover the `WIRE` stream and delta-decode to `CLEAR`."
+      },
+      {
+        "title": "16-Track Tape Reassembly & 256-Point Hann STFT",
+        "explanation": "Reassemble the 16-track tape payload from the decoded stream and compute a 256-point Hann short-time Fourier transform (STFT) to surface the hidden signal and confirm the flag."
       }
-    ]
+    ],
+    "noArtifact": true
   },
   {
     "id": "miscellaneous-seraphite-headcount",
