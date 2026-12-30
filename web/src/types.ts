@@ -21,6 +21,9 @@ export interface ChallengeWriteup {
   keySteps: string[];
   codeSnippet?: string;
   takeaway: string;
+  artifactUrl?: string;
+  artifactLabel?: string;
+  artifactFiles?: string[];
   pipeline: PipelineNode[];
   markdown: string;
 }

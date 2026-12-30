@@ -58,24 +58,36 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     writeWrapped(`Pipeline: ${chain}`, 9, 'normal', [76, 57, 40]);
   }
 
-  writeWrapped('Objective', 12, 'bold', [45, 92, 88]);
+  writeWrapped('Challenge Description', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.summary, 10.5);
+
+  writeWrapped('Artifact / Resource Link', 12, 'bold', [45, 92, 88]);
+  writeWrapped(
+    ch.artifactUrl
+      ? `${ch.artifactLabel || 'Repository Artifacts'}: ${ch.artifactUrl}`
+      : 'Remote / Reference Only (No local binary)',
+    9.5
+  );
+
+  writeWrapped('Challenge Overview & Key Insight', 12, 'bold', [45, 92, 88]);
   writeWrapped(ch.objective, 10.5);
+  if (ch.triage) {
+    writeWrapped(`Recon & Observations: ${ch.triage}`, 10);
+  }
 
-  writeWrapped('Triage & Recon', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.triage, 10.5);
-
-  writeWrapped('Core Approach', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.approach, 10.5);
+  writeWrapped('Step-by-Step Approach / Exploit / Math', 12, 'bold', [45, 92, 88]);
+  if (ch.approach) {
+    writeWrapped(ch.approach, 10.5);
+  }
 
   if (ch.keySteps.length > 0) {
-    writeWrapped('Key Steps', 12, 'bold', [45, 92, 88]);
     ch.keySteps.forEach((step, idx) => {
       writeWrapped(`${idx + 1}. ${step}`, 10);
     });
   }
 
   if (ch.codeSnippet) {
-    writeWrapped('Key Script / Commands', 12, 'bold', [45, 92, 88]);
+    writeWrapped('Key Commands / Script', 12, 'bold', [45, 92, 88]);
     writeWrapped(ch.codeSnippet, 8.5, 'normal', [34, 23, 15], true);
   }
 
