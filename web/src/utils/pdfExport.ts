@@ -414,7 +414,7 @@ async function renderChallengeToDoc(
   doc.setLineWidth(0.7);
   doc.line(margin, y - 3, pageW - margin, y - 3);
 
-  writeWrapped(`${ch.category.toUpperCase()}  ·  ${ch.points} PTS  ·  ${ch.difficulty.toUpperCase()}`, 8.5, 'bold', [107, 68, 35]);
+  writeWrapped(`${ch.category.toUpperCase()}  -  ${ch.points} PTS`, 8.5, 'bold', [107, 68, 35]);
   writeWrapped(ch.title, 19, 'bold', [43, 24, 14]);
 
   // Challenge Description
