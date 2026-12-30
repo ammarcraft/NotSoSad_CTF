@@ -532,29 +532,67 @@ body {
   .reader-sticky-header {
     padding: 1rem 1.25rem 0.75rem 1.25rem;
   }
+
   .reader-body {
     padding: 0.2rem 1.25rem 1.25rem 1.25rem;
   }
 }
 
+/* Music Toggle Button */
+.music-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(250, 242, 226, 0.85);
+  color: #5c4632;
+  border: 1.5px solid var(--brass);
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.music-toggle-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(45, 30, 15, 0.18);
+}
+
+.music-toggle-btn.is-playing {
+  background: linear-gradient(145deg, #2d5c58 0%, #1f413e 100%);
+  color: #f6ecd7;
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 0 2px rgba(198, 155, 72, 0.28);
+}
+
 /* Centered Ancient-Scroll About Team Modal (Slower, Tactile Unroll/Roll-Up) */
 .scroll-backdrop.is-opening {
-  animation: backdropFadeIn 0.7s ease forwards;
+  animation: backdropFadeIn 0.95s ease forwards;
 }
 
 .scroll-backdrop.is-closing {
-  animation: backdropFadeOut 0.6s ease forwards;
+  animation: backdropFadeOut 0.78s ease forwards;
   pointer-events: none;
 }
 
 @keyframes backdropFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes backdropFadeOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 .scroll-modal-wrap {
@@ -568,27 +606,27 @@ body {
 }
 
 .scroll-modal-wrap.is-opening .scroll-parchment {
-  animation: scrollParchmentUnroll 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: scrollParchmentUnroll 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-parchment {
-  animation: scrollParchmentRollUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: scrollParchmentRollUp 0.78s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .scroll-modal-wrap.is-opening .scroll-rod--top {
-  animation: rodSpinIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rodSpinIn 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-rod--top {
-  animation: rodSpinOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: rodSpinOut 0.78s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .scroll-modal-wrap.is-opening .scroll-rod--bottom {
-  animation: bottomRodUnroll 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bottomRodUnroll 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-rod--bottom {
-  animation: bottomRodRollUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: bottomRodRollUp 0.78s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes scrollParchmentUnroll {
@@ -598,6 +636,7 @@ body {
     transform-origin: top center;
     clip-path: inset(0 0 94% 0);
   }
+
   100% {
     opacity: 1;
     transform: scaleY(1);
@@ -613,6 +652,7 @@ body {
     transform-origin: top center;
     clip-path: inset(0 0 0 0);
   }
+
   100% {
     opacity: 0;
     transform: scaleY(0.04);
@@ -622,26 +662,55 @@ body {
 }
 
 @keyframes rodSpinIn {
-  from { transform: rotateX(45deg) scaleX(0.96); opacity: 0.7; }
-  to { transform: rotateX(0deg) scaleX(1); opacity: 1; }
+  from {
+    transform: rotateX(45deg) scaleX(0.96);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: rotateX(0deg) scaleX(1);
+    opacity: 1;
+  }
 }
 
 @keyframes rodSpinOut {
-  from { transform: rotateX(0deg) scaleX(1); opacity: 1; }
-  to { transform: rotateX(-55deg) scaleX(0.94); opacity: 0; }
+  from {
+    transform: rotateX(0deg) scaleX(1);
+    opacity: 1;
+  }
+
+  to {
+    transform: rotateX(-55deg) scaleX(0.94);
+    opacity: 0;
+  }
 }
 
 @keyframes bottomRodUnroll {
-  from { transform: translateY(-180px) rotateX(-40deg); opacity: 0.4; }
-  to { transform: translateY(0) rotateX(0deg); opacity: 1; }
+  from {
+    transform: translateY(-180px) rotateX(-40deg);
+    opacity: 0.4;
+  }
+
+  to {
+    transform: translateY(0) rotateX(0deg);
+    opacity: 1;
+  }
 }
 
 @keyframes bottomRodRollUp {
-  from { transform: translateY(0) rotateX(0deg); opacity: 1; }
-  to { transform: translateY(-180px) rotateX(55deg); opacity: 0; }
+  from {
+    transform: translateY(0) rotateX(0deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(-180px) rotateX(55deg);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .scroll-backdrop.is-opening,
   .scroll-backdrop.is-closing,
   .scroll-modal-wrap.is-opening .scroll-parchment,
@@ -800,6 +869,7 @@ code {
 @page {
   size: A4;
   margin: 16mm 14mm;
+
   @top-right {
     content: "by{NotSoSad}";
     font-family: 'JetBrains Mono', monospace;
@@ -810,12 +880,14 @@ code {
 }
 
 @media print {
+
   html,
   body {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
     background: linear-gradient(180deg, #f2e2be 0%, #e5cca0 55%, #d8b982 100%) !important;
   }
+
   pre,
   code,
   .code-scroll,
@@ -826,6 +898,7 @@ code {
     print-color-adjust: exact !important;
     -webkit-print-color-adjust: exact !important;
   }
+
   pre,
   code,
   .code-scroll,
@@ -945,21 +1018,26 @@ code {
   .pipeline-strip {
     flex-wrap: wrap;
   }
+
   .pipeline-node {
     flex: 1 1 42%;
   }
+
   .pipeline-arrow {
     display: none;
   }
+
   .reader-sheet {
     padding: 1.25rem;
   }
+
   .master-pdf-btn {
     right: 0.85rem;
     bottom: 0.85rem;
     padding: 0.65rem 0.95rem;
     font-size: 0.78rem;
   }
+
   .compass-anchor {
     left: -82px;
     bottom: -82px;

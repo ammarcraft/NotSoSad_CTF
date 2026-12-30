@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ExternalLink, Github, X } from 'lucide-react';
 import { TEAM_MEMBERS } from '../data/team';
+import { playScrollSfx } from '../utils/audioEngine';
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  sfxMuted?: boolean;
 }
 
-const CLOSE_DURATION_MS = 600;
+const CLOSE_DURATION_MS = 780;
 
-export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose }) => {
+export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose, sfxMuted = false }) => {
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
@@ -18,17 +20,19 @@ export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose }) => {
     if (open) {
       setMounted(true);
       setClosing(false);
+      playScrollSfx('open', sfxMuted);
       return;
     }
     if (mounted) {
       setClosing(true);
+      playScrollSfx('close', sfxMuted);
       const timer = window.setTimeout(() => {
         setMounted(false);
         setClosing(false);
       }, CLOSE_DURATION_MS);
       return () => window.clearTimeout(timer);
     }
-  }, [open, mounted]);
+  }, [open, mounted, sfxMuted]);
 
   useEffect(() => {
     if (!open) return;

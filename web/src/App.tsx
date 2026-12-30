@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, Download, Search, Users } from 'lucide-react';
+import { Compass, Download, Music, Search, Users, VolumeX } from 'lucide-react';
+import { startAmbientMusic, stopAmbientMusic } from './utils/audioEngine';
 import { CHALLENGES } from './data/challenges';
 import { CTF_META } from './data/team';
 import { ChallengeWriteup } from './types';
@@ -26,7 +27,18 @@ export const App: React.FC = () => {
   const [activeChallenge, setActiveChallenge] = useState<ChallengeWriteup | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [exportingAll, setExportingAll] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const toggleMusic = () => {
+    if (musicOn) {
+      stopAmbientMusic();
+      setMusicOn(false);
+    } else {
+      const started = startAmbientMusic();
+      setMusicOn(started);
+    }
+  };
   const [popoverOpen, setPopoverOpen] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -138,6 +150,17 @@ export const App: React.FC = () => {
               <span className="stat-label">Rank</span>
               <span className="stat-value">#{CTF_META.rank}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleMusic}
+              className={`music-toggle-btn ${musicOn ? 'is-playing' : ''}`}
+              title={musicOn ? 'Mute maritime ambient music' : 'Play maritime ambient music'}
+              aria-label={musicOn ? 'Mute background music' : 'Play background music'}
+              aria-pressed={musicOn}
+            >
+              {musicOn ? <Music size={17} /> : <VolumeX size={17} />}
+            </button>
 
             <button className="team-btn" onClick={() => setTeamOpen(true)}>
               <Users size={16} />
@@ -303,7 +326,7 @@ export const App: React.FC = () => {
       />
 
       {/* Top-Right About Team Drawer */}
-      <AboutTeamDrawer open={teamOpen} onClose={() => setTeamOpen(false)} />
+      <AboutTeamDrawer open={teamOpen} onClose={() => setTeamOpen(false)} sfxMuted={!musicOn} />
     </>
   );
 };
