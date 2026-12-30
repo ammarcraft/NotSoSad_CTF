@@ -7,7 +7,7 @@ interface Props {
   onClose: () => void;
 }
 
-const CLOSE_DURATION_MS = 380;
+const CLOSE_DURATION_MS = 600;
 
 export const AboutTeamDrawer: React.FC<Props> = ({ open, onClose }) => {
   const [mounted, setMounted] = useState(open);

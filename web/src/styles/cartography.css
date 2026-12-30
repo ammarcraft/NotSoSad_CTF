@@ -451,13 +451,96 @@ body {
   opacity: 0.9;
 }
 
-/* Centered Ancient-Scroll About Team Modal */
+/* Sticky Curvy Parchment Search Bar + Scroll-Aware Category Popover */
+.sticky-search-bar {
+  position: sticky;
+  top: 80px;
+  z-index: 35;
+  padding: 0.25rem 0;
+  transition: transform 0.2s ease;
+}
+
+.curvy-search-input {
+  border-radius: 999px !important;
+  border: 1.6px solid #a87e34 !important;
+  background: rgba(250, 242, 224, 0.96) !important;
+  box-shadow: 0 4px 14px rgba(45, 30, 15, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  padding-left: 2.65rem !important;
+  padding-right: 1.25rem !important;
+  backdrop-filter: blur(6px);
+}
+
+.sticky-search-bar.is-scrolled {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 3rem), 1312px);
+  z-index: 36;
+}
+
+.sticky-search-bar.is-scrolled .curvy-search-input {
+  border-color: #74531b !important;
+  box-shadow: 0 8px 22px rgba(34, 23, 15, 0.24), 0 0 0 1px rgba(198, 155, 72, 0.35);
+}
+
+.category-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 38;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.75rem 0.95rem;
+  background: linear-gradient(180deg, rgba(246, 235, 212, 0.98) 0%, rgba(232, 212, 174, 0.98) 100%);
+  border: 1.5px solid #a87e34;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(34, 23, 15, 0.26);
+  backdrop-filter: blur(6px);
+}
+
+/* Sticky Challenge Header inside Reader Modal */
+.reader-sheet-sticky {
+  padding: 0 !important;
+}
+
+.reader-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 2.25rem 0.95rem 2.25rem;
+  background: linear-gradient(180deg, rgba(246, 235, 212, 0.99) 0%, rgba(240, 224, 192, 0.97) 100%);
+  border-bottom: 2px solid #a87e34;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(45, 30, 15, 0.12);
+}
+
+.reader-body {
+  padding: 0.25rem 2.25rem 2rem 2.25rem;
+}
+
+@media (max-width: 640px) {
+  .reader-sticky-header {
+    padding: 1rem 1.25rem 0.75rem 1.25rem;
+  }
+  .reader-body {
+    padding: 0.2rem 1.25rem 1.25rem 1.25rem;
+  }
+}
+
+/* Centered Ancient-Scroll About Team Modal (Slower, Tactile Unroll/Roll-Up) */
 .scroll-backdrop.is-opening {
-  animation: backdropFadeIn 0.34s ease forwards;
+  animation: backdropFadeIn 0.7s ease forwards;
 }
 
 .scroll-backdrop.is-closing {
-  animation: backdropFadeOut 0.38s ease forwards;
+  animation: backdropFadeOut 0.6s ease forwards;
   pointer-events: none;
 }
 
@@ -482,27 +565,27 @@ body {
 }
 
 .scroll-modal-wrap.is-opening .scroll-parchment {
-  animation: scrollParchmentUnroll 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: scrollParchmentUnroll 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-parchment {
-  animation: scrollParchmentRollUp 0.38s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: scrollParchmentRollUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .scroll-modal-wrap.is-opening .scroll-rod--top {
-  animation: rodSpinIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rodSpinIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-rod--top {
-  animation: rodSpinOut 0.38s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: rodSpinOut 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .scroll-modal-wrap.is-opening .scroll-rod--bottom {
-  animation: bottomRodUnroll 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bottomRodUnroll 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .scroll-modal-wrap.is-closing .scroll-rod--bottom {
-  animation: bottomRodRollUp 0.38s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: bottomRodRollUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes scrollParchmentUnroll {

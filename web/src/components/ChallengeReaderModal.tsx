@@ -188,17 +188,8 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
 
   return (
     <div className="reader-backdrop" onClick={onClose}>
-      <article className="reader-sheet" onClick={(e) => e.stopPropagation()}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '1rem',
-            borderBottom: '2px solid #a87e34',
-            paddingBottom: '0.9rem',
-          }}
-        >
+      <article className="reader-sheet reader-sheet-sticky" onClick={(e) => e.stopPropagation()}>
+        <div className="reader-sticky-header">
           <div>
             <div
               className="font-display"
@@ -214,7 +205,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
             </div>
             <h2
               className="font-display"
-              style={{ margin: '0.25rem 0 0 0', fontSize: '1.75rem', lineHeight: 1.2 }}
+              style={{ margin: '0.2rem 0 0 0', fontSize: '1.65rem', lineHeight: 1.2 }}
             >
               {challenge.title}
             </h2>
@@ -229,11 +220,14 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
               padding: '0.4rem',
               cursor: 'pointer',
               color: '#22170f',
+              flexShrink: 0,
             }}
           >
             <X size={20} />
           </button>
         </div>
+
+        <div className="reader-body">
 
         <CartographyPipeline nodes={challenge.pipeline} title={challenge.title} />
 
@@ -533,6 +527,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
               {exportingPdf ? 'Generating PDF…' : 'Export .PDF'}
             </button>
           </div>
+        </div>
         </div>
       </article>
 

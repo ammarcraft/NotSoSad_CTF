@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Download, Search, Users } from 'lucide-react';
 import { CHALLENGES } from './data/challenges';
 import { CTF_META } from './data/team';
@@ -26,6 +26,26 @@ export const App: React.FC = () => {
   const [activeChallenge, setActiveChallenge] = useState<ChallengeWriteup | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
   const [exportingAll, setExportingAll] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 110);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
 
   const rawPoints = useMemo(
     () => CHALLENGES.reduce((sum, c) => sum + c.points, 0),
@@ -155,19 +175,44 @@ export const App: React.FC = () => {
           </div>
         </section>
 
-        {/* Search & Filter Bar */}
+        {/* Sticky Curvy Search Bar & Scroll-Aware Category Popover */}
         <section className="controls-panel" aria-label="Search and Filter">
-          <div className="search-row">
+          <div className={`sticky-search-bar ${isScrolled ? 'is-scrolled' : ''}`} ref={searchWrapRef}>
             <div className="search-input-wrap">
               <Search size={17} className="search-icon" />
               <input
                 type="search"
-                className="search-input"
+                className="search-input curvy-search-input"
                 placeholder="Search by challenge name, category, flag, tag, or technique..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                onFocus={() => {
+                  if (isScrolled) setPopoverOpen(true);
+                }}
+                onClick={() => {
+                  if (isScrolled) setPopoverOpen(true);
+                }}
               />
             </div>
+
+            {isScrolled && popoverOpen && (
+              <div className="category-popover" role="menu" aria-label="Filter by category">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="menuitem"
+                    className={`filter-pill ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setPopoverOpen(false);
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="filter-pills">
