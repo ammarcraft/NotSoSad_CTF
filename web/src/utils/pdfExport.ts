@@ -326,7 +326,7 @@ async function renderChallengeToDoc(
   };
 
   const ensureSpace = (needed: number) => {
-    if (y + needed > pageH - 20) {
+    if (y + needed > pageH - 18.5) {
       newPage();
     }
   };
@@ -376,13 +376,20 @@ async function renderChallengeToDoc(
       const part = doc.splitTextToSize(rl || ' ', innerW) as string[];
       wrapped.push(...part);
     }
-    const lineH = 3.6;
-    const chunkLimit = Math.max(8, Math.floor((pageH - 46) / lineH));
+    const lineH = 3.55;
+    let idx = 0;
 
-    for (let start = 0; start < wrapped.length; start += chunkLimit) {
-      const slice = wrapped.slice(start, start + chunkLimit);
-      const boxH = slice.length * lineH + 9;
-      ensureSpace(boxH + 2);
+    while (idx < wrapped.length) {
+      const remainingH = pageH - 18.5 - y;
+      const maxFit = Math.floor((remainingH - 9) / lineH);
+      // If fewer than 6 lines fit on current page, move to next page cleanly
+      if (maxFit < 6 && idx < wrapped.length) {
+        newPage();
+        continue;
+      }
+      const take = Math.min(wrapped.length - idx, Math.max(6, maxFit));
+      const slice = wrapped.slice(idx, idx + take);
+      const boxH = slice.length * lineH + 8.5;
 
       // Aged dark-espresso code box
       doc.setFillColor(35, 22, 15);
@@ -394,18 +401,19 @@ async function renderChallengeToDoc(
       doc.setFont('times', 'bold');
       doc.setFontSize(7.8);
       doc.setTextColor(214, 180, 114);
-      doc.text(start === 0 ? label : `${label} (cont.)`, margin + 3.5, y + 4.3);
+      doc.text(idx === 0 ? label : `${label} (cont.)`, margin + 3.5, y + 4.2);
 
       // Cream monospace code text
       doc.setFont('courier', 'normal');
       doc.setFontSize(7.6);
       doc.setTextColor(243, 228, 195);
-      let cy = y + 8.3;
+      let cy = y + 8.0;
       for (const ln of slice) {
         doc.text(ln, margin + 3.5, cy);
         cy += lineH;
       }
-      y += boxH + 3.5;
+      y += boxH + 3.2;
+      idx += take;
     }
   };
 
@@ -475,13 +483,19 @@ async function renderChallengeToDoc(
         for (const shot of step.screenshots) {
           const loaded = await loadImage(shot.src);
           if (loaded) {
+            const availH = pageH - 18.5 - y - 10;
+            // Scale smoothly to fit remaining space if at least 52mm tall, else start fresh page
+            let frameMaxH = 82;
+            if (availH < frameMaxH && availH >= 52) {
+              frameMaxH = availH;
+            } else if (availH < 52) {
+              newPage();
+            }
             const frameMaxW = maxW;
-            const frameMaxH = 82;
             const ratio = Math.min(frameMaxW / loaded.w, frameMaxH / loaded.h);
             const drawW = loaded.w * ratio;
             const drawH = loaded.h * ratio;
             const boxH = drawH + 9;
-            ensureSpace(boxH + 3);
             const imgX = margin + (maxW - drawW) / 2;
 
             doc.setFillColor(232, 214, 178);
@@ -494,8 +508,8 @@ async function renderChallengeToDoc(
             doc.setFont('times', 'italic');
             doc.setFontSize(8.5);
             doc.setTextColor(76, 57, 40);
-            doc.text(shot.caption, pageW / 2, y + drawH + 6.5, { align: 'center' });
-            y += boxH + 3.5;
+            doc.text(cleanPdfProse(shot.caption), pageW / 2, y + drawH + 6.5, { align: 'center' });
+            y += boxH + 3.2;
           }
         }
       }
