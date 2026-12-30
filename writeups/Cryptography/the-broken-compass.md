@@ -9,8 +9,7 @@
 ## Challenge Description
 > Approach-First Classical Cryptanalysis: 20×20 Fleissner Turning-Grille Jigsaw Reconstruction, 4-Orbit Scar Recovery & Three-Burst Dial Decoding
 
-## Artifact / Resource Link
-- **Status:** `Remote / Reference Only (No local binary)`
+File: Artifact required
 
 ## Challenge Overview & Key Insight
 The Broken Compass is a self-contained offline HTML cryptanalysis workbench (The_Broken_Compass.html, 44,815 bytes) modeling a shattered 20×20 Fleissner turning grille, two conflicting compass dials (WREN vs. MOTH), and three intercepted 20×20 character grids (EMBER, QUARRY, CACHE).

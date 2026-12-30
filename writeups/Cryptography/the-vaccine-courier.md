@@ -9,8 +9,7 @@
 ## Challenge Description
 > Approach-First Cryptographic & Error-Correction Analysis: VAC4 Container Triage, Multi-ECC Record Recovery, F_257 RANSAC/RS & 22-Page Chained Notebook Decryption
 
-## Artifact / Resource Link
-- **Status:** `Remote / Reference Only (No local binary)`
+File: Artifact required
 
 ## Challenge Overview & Key Insight
 The Vaccine Courier packages a multi-layer error-correcting and cryptographic transport problem inside a 139,188-byte binary container (The_Vaccine_Courier.dat / media_1798571959905_ba13bcc4.dat). An approach-first workflow begins with non-destructive container triage: verifying the VAC4 magic header, uint32le payload length (139,180 bytes), SHA-256 digest, and embedded JSON structure (records[0..4] and...

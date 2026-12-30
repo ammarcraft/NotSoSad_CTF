@@ -9,9 +9,8 @@
 ## Challenge Description
 > The Shifting Transmission > Points: 150 > Author: 4N5H-007 > > After the outbreak, the relay operators abandoned their last communication station. > > Ten damaged transmission ex
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Cryptography/shifting transmission/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/shifting%20transmission)
-- **Key Artifacts:** `The_Shifting_Transmission.avi`, `solve.py`, `solver-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/shifting%20transmission)
+*(Key Artifacts: `The_Shifting_Transmission.avi`, `solve.py`, `solver-output.txt`)*
 
 ## Challenge Overview & Key Insight
 The Shifting Transmission > Points: 150 > Author: 4N5H-007 > > After the outbreak, the relay operators abandoned their last communication station. > > Ten damaged transmission exposures remain in a recovered recording. Their order has been lost, some orientations are uncertain, and most of their symbols are missing. > > The archive preserves one final encrypted transmission.

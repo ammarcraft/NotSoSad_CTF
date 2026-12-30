@@ -9,9 +9,8 @@
 ## Challenge Description
 > A courier's pager was pulled off a body at a checkpoint. Its firmware still boots, still "transmits", and the Fireflies clearly trusted it with something. One routine inside prod
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Hardware/firefly page/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/firefly%20page)
-- **Key Artifacts:** `handout.zip`, `inspect_firmware.py`, `show_callgraph.py`, `solve.py`, `solver-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/firefly%20page)
+*(Key Artifacts: `handout.zip`, `inspect_firmware.py`, `show_callgraph.py`, `solve.py`, `solver-output.txt`)*
 
 ## Challenge Overview & Key Insight
 A courier's pager was pulled off a body at a checkpoint. Its firmware still boots, still "transmits", and the Fireflies clearly trusted it with something. One routine inside produces the device's one-time code. Another routine, sitting right next to it and just as polished, produces nothing that is ever sent anywhere -- but it looks exactly like the real thing if you stop reading too early.

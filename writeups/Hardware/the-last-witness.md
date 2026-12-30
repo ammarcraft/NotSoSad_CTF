@@ -9,8 +9,7 @@
 ## Challenge Description
 > Approach-First Embedded Hardware Forensics: 27C256 EPROM Pin Unscrambling, 8051 Firmware Reversing, VCD Duplicate-Frame Root-Cause Analysis & BBSRAM GF(2) Reconstruction
 
-## Artifact / Resource Link
-- **Status:** `Remote / Reference Only (No local binary)`
+File: Artifact required
 
 ## Challenge Overview & Key Insight
 The Last Witness is a multi-artifact embedded hardware forensics challenge packaged in The_Last_Witness.zip (board.net, reader.bin, continuity.csv, code-probe.csv, scope-1.vcd, scope-2.vcd, SHA256SUMS.txt, and submission.txt).

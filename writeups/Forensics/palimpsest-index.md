@@ -9,9 +9,8 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Forensics/palimpest index/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/palimpest%20index)
-- **Key Artifacts:** `dispatch-output.txt`, `solver-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/palimpest%20index)
+*(Key Artifacts: `dispatch-output.txt`, `solver-output.txt`)*
 
 ## Challenge Overview & Key Insight
 Recover the hidden dispatch and verify the final flag for Palimpsest Index.

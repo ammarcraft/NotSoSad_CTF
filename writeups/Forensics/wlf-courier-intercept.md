@@ -9,8 +9,7 @@
 ## Challenge Description
 > Category: Forensics | Covert Channel & Artifact Triage
 
-## Artifact / Resource Link
-- **Status:** `Remote / Reference Only (No local binary)`
+File: Artifact required
 
 ## Challenge Overview & Key Insight
 Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty streams. Container & Magic Verification: Verify file magic bytes, container structure, and trailing/appended data beyond stated header lengths.

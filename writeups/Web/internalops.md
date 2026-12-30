@@ -9,9 +9,8 @@
 ## Challenge Description
 > A small internal tool allowed operations teams to initiate automated jobs through a web form rather than through SSH. The challenge asked what the application trusted that it shoul
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Web/InternalOps/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Web/InternalOps)
-- **Key Artifacts:** `InternalOps PS.webp`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Web/InternalOps)
+*(Key Artifacts: `InternalOps PS.webp`)*
 
 ## Challenge Overview & Key Insight
 A small internal tool allowed operations teams to initiate automated jobs through a web form rather than through SSH. The challenge asked what the application trusted that it should not trust.

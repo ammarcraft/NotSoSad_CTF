@@ -9,9 +9,8 @@
 ## Challenge Description
 > Firefly Archive > 200 > Author: jasuskixd > Deep inside an abandoned FEDRA research facility, the Fireflies discovered two encrypted archives documenting the same Cordyceps mutat
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Cryptography/firefly archive/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/firefly%20archive)
-- **Key Artifacts:** `challenge.py`, `cremona_recovery.log`, `extract_jets.py`, `firefly-archive.zip`, `firefly-original-solvers.zip`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/firefly%20archive)
+*(Key Artifacts: `challenge.py`, `cremona_recovery.log`, `extract_jets.py`, `firefly-archive.zip`, `firefly-original-solvers.zip`)*
 
 ## Challenge Overview & Key Insight
 Firefly Archive > 200 > Author: jasuskixd > Deep inside an abandoned FEDRA research facility, the Fireflies discovered two encrypted archives documenting the same Cordyceps mutation. Something changed between the recordings. Hidden within their disagreement lies the last surviving secret.

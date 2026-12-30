@@ -9,9 +9,8 @@
 ## Challenge Description
 > WLF Roll Call > 150 > Author: jasuskixd > > The remains of a WLF settlement contain a fragmented roll call that was never completed. Different districts preserved their own obser
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Miscellaneous/wlf roll call/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/wlf%20roll%20call)
-- **Key Artifacts:** `WLF_Roll_Call.csv`, `inspect_artifact.py`, `outer-output.txt`, `solver-output.txt`, `sudoku-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/wlf%20roll%20call)
+*(Key Artifacts: `WLF_Roll_Call.csv`, `inspect_artifact.py`, `outer-output.txt`, `solver-output.txt`, `sudoku-output.txt`)*
 
 ## Challenge Overview & Key Insight
 WLF Roll Call > 150 > Author: jasuskixd > > The remains of a WLF settlement contain a fragmented roll call that was never completed. Different districts preserved their own observations about residents, assignments and living arrangements, but much of the original register is missing. The surviving entries sometimes appear inconsistent when considered alone.

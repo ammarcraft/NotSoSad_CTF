@@ -9,9 +9,8 @@
 ## Challenge Description
 > - Author: `jasuskixd` - Category: Steganography / Audio Cryptography - Points: 200 Provided Resources: - `Dead_Air_Hymn.wav` (6,391,070 bytes; PCM signed 16-bit, stereo, 8,000 Hz,
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Steganography/Dead Air Hymn/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Dead%20Air%20Hymn)
-- **Key Artifacts:** `Dead_Air_Hymn.wav`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Dead%20Air%20Hymn)
+*(Key Artifacts: `Dead_Air_Hymn.wav`)*
 
 ## Challenge Overview & Key Insight
 - Author: `jasuskixd` - Category: Steganography / Audio Cryptography - Points: 200 Provided Resources: - `Dead_Air_Hymn.wav` (6,391,070 bytes; PCM signed 16-bit, stereo, 8,000 Hz, 421,349 frames, 52.668625 s; uploaded in this session as `uploaded_media_1798289236337.wav`)

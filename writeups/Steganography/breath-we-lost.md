@@ -9,9 +9,8 @@
 ## Challenge Description
 > The quarantine ward was abandoned before its final patients could be evacuated. Four radiographs remained in the archive, alongside an unfamiliar transmission. > > The last resea
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Steganography/Breath We Lost/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Breath%20We%20Lost)
-- **Key Artifacts:** `The_Breath_We_Lost.zip`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Breath%20We%20Lost)
+*(Key Artifacts: `The_Breath_We_Lost.zip`)*
 
 ## Challenge Overview & Key Insight
 The quarantine ward was abandoned before its final patients could be evacuated. Four radiographs remained in the archive, alongside an unfamiliar transmission. > > The last researcher left behind a note: > > "The vocabulary is not on any single plate. Ignore what the eye can see.

@@ -9,9 +9,8 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Forensics/wlf midnight dispatch/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/wlf%20midnight%20dispatch)
-- **Key Artifacts:** `WLF_Midnight_Dispatch.pcap`, `archive-output.txt`, `dispatch-output.txt`, `inspect_capture.py`, `pcap_utils.py`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/wlf%20midnight%20dispatch)
+*(Key Artifacts: `WLF_Midnight_Dispatch.pcap`, `archive-output.txt`, `dispatch-output.txt`, `inspect_capture.py`, `pcap_utils.py`)*
 
 ## Challenge Overview & Key Insight
 Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.

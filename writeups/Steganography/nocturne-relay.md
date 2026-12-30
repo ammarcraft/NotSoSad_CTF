@@ -9,9 +9,8 @@
 ## Challenge Description
 > An abandoned radio station breaks years of silence. Its final transmission carries a message from someone long presumed dead. > > Flag format: `BYPASS_CTF{...}` Provided Resource
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Steganography/Nocture Relay/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Nocture%20Relay)
-- **Key Artifacts:** `Nocturne_Relay.wav`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Nocture%20Relay)
+*(Key Artifacts: `Nocturne_Relay.wav`)*
 
 ## Challenge Overview & Key Insight
 An abandoned radio station breaks years of silence. Its final transmission carries a message from someone long presumed dead. > > Flag format: `BYPASS_CTF{...}` Provided Resources: - Uploaded audio file: `uploaded_media_1798356944553.wav` (local copy at `/home/gulshan-yadav/Downloads/Nocturne_Relay.wav`, `8,549,346` bytes)

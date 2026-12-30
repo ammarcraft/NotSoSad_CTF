@@ -9,9 +9,8 @@
 ## Challenge Description
 > Approach-First SQLite Forensics & Chained Cryptographic Recovery: 31-Patient Chain Reconstruction, Job-Shop Branch-and-Bound & 22-Page sealed_notes Decryption
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Forensics/quarantine-ward-six/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/quarantine-ward-six)
-- **Key Artifacts:** `chal`, `lib.py`, `p1.py`, `p2.py`, `p3.py`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/quarantine-ward-six)
+*(Key Artifacts: `chal`, `lib.py`, `p1.py`, `p2.py`, `p3.py`)*
 
 ## Challenge Overview & Key Insight
 Quarantine Ward Six centers on a single 282,624-byte SQLite 3 database (chal) containing medical intake records and a 22-page encrypted sealed_notes table. An approach-first forensic workflow begins with read-only format and SHA-256 verification before reconstructing 31 committed patient chains to derive the native token (7e4d6f02...1fbf).

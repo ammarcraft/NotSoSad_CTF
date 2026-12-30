@@ -9,9 +9,8 @@
 ## Challenge Description
 > A small group of survivors attempted to cross a flooded reservoir with a limited supply of food and fuel. Their route register contains several plans, measurements and conflictin
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Miscellaneous/reservoir crossing/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/reservoir%20crossing)
-- **Key Artifacts:** `The_Reservoir_Crossing.txt`, `register-output.txt`, `repair-output.txt`, `solve_register.py`, `solver-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/reservoir%20crossing)
+*(Key Artifacts: `The_Reservoir_Crossing.txt`, `register-output.txt`, `repair-output.txt`, `solve_register.py`, `solver-output.txt`)*
 
 ## Challenge Overview & Key Insight
 A small group of survivors attempted to cross a flooded reservoir with a limited supply of food and fuel. Their route register contains several plans, measurements and conflicting schedules. Determine which plans could actually have worked, and the register may reveal why the group never reached its destination. > > Flag format: `BYPASS_CTF{...}` Provided Resources:

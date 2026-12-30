@@ -9,9 +9,8 @@
 ## Challenge Description
 > This recovery covers the identifiable solved challenge in the PALIMPSEST conversation. Other conversations are separate recovery batches and are not represented as solved here with
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Cryptography/palimpsest/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/palimpsest)
-- **Key Artifacts:** `final.json`, `flag.enc`, `machine.json`, `palimpsest.zip`, `palimpsest_replay.py`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/palimpsest)
+*(Key Artifacts: `final.json`, `flag.enc`, `machine.json`, `palimpsest.zip`, `palimpsest_replay.py`)*
 
 ## Challenge Overview & Key Insight
 This recovery covers the identifiable solved challenge in the PALIMPSEST conversation. Other conversations are separate recovery batches and are not represented as solved here without attributable evidence. The category is inferred from the challenge's cryptographic mechanism; the original platform category label and official challenge ordering are unavailable. Numbering is local to this document.

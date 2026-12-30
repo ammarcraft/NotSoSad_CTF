@@ -61,13 +61,27 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
   writeWrapped('Challenge Description', 12, 'bold', [45, 92, 88]);
   writeWrapped(ch.summary, 10.5);
 
-  writeWrapped('Artifact / Resource Link', 12, 'bold', [45, 92, 88]);
-  writeWrapped(
-    ch.artifactUrl
-      ? `${ch.artifactLabel || 'Repository Artifacts'}: ${ch.artifactUrl}`
-      : 'Remote / Reference Only (No local binary)',
-    9.5
-  );
+  ensureSpace(8);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(34, 23, 15);
+  doc.text('File: ', margin, y);
+  const labelW = doc.getTextWidth('File: ');
+  if (ch.artifactUrl) {
+    doc.setFont('times', 'bold');
+    doc.setTextColor(45, 92, 88);
+    const linkLabel = 'Download / View Artifact';
+    doc.textWithLink(linkLabel, margin + labelW, y, { url: ch.artifactUrl });
+    const linkW = doc.getTextWidth(linkLabel);
+    doc.setDrawColor(45, 92, 88);
+    doc.setLineWidth(0.25);
+    doc.line(margin + labelW, y + 0.8, margin + labelW + linkW, y + 0.8);
+  } else {
+    doc.setFont('times', 'normal');
+    doc.setTextColor(108, 85, 64);
+    doc.text('Artifact required', margin + labelW, y);
+  }
+  y += 6.5;
 
   writeWrapped('Challenge Overview & Key Insight', 12, 'bold', [45, 92, 88]);
   writeWrapped(ch.objective, 10.5);

@@ -9,9 +9,8 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for Seraphite Headcount.
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/Miscellaneous/seraphite headcount/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/seraphite%20headcount)
-- **Key Artifacts:** `census-output.txt`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/seraphite%20headcount)
+*(Key Artifacts: `census-output.txt`)*
 
 ## Challenge Overview & Key Insight
 Recover the hidden dispatch and verify the final flag for Seraphite Headcount.

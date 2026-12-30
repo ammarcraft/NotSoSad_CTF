@@ -9,9 +9,8 @@
 ## Challenge Description
 > Sable Waypoint > Points: 200 > Author: `jasuskixd` > A Firefly lookout vanished while mapping the ruins beyond Jackson. A salvaged survey is the only record of the route she took
 
-## Artifact / Resource Link
-- **Repository Folder:** [artifacts/OSINT/Sable Waypoint/](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Sable%20Waypoint)
-- **Key Artifacts:** `Sable_Waypoint.png`, `dispatch-output.txt`, `inspection-output.txt`, `matching-output.txt`, `solve_atlas.py`
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Sable%20Waypoint)
+*(Key Artifacts: `Sable_Waypoint.png`, `dispatch-output.txt`, `inspection-output.txt`, `matching-output.txt`, `solve_atlas.py`)*
 
 ## Challenge Overview & Key Insight
 Sable Waypoint > Points: 200 > Author: `jasuskixd` > A Firefly lookout vanished while mapping the ruins beyond Jackson. A salvaged survey is the only record of the route she took. > Flag format: `BYPASS_CTF{...}` Provided Resources: - `Sable_Waypoint.png` (`1,335,404` bytes, `1910×1280` RGB PNG; SHA-256: `d17d88c6272a1f9e4b23a4f56000b9afc782bc604d3ee38a95d9933f14b427d4`) - Originally uploaded to chat as a...

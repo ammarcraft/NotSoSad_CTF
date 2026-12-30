@@ -80,7 +80,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
         <h3 className="reader-section-title">Challenge Description</h3>
         <blockquote
           style={{
-            margin: '0.4rem 0 0.8rem 0',
+            margin: '0.4rem 0 0.65rem 0',
             padding: '0.65rem 1rem',
             borderLeft: '3px solid #a87e34',
             background: 'rgba(235, 217, 184, 0.45)',
@@ -92,77 +92,60 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
           {challenge.summary}
         </blockquote>
 
-        {/* Artifact / Resource Link */}
-        <h3 className="reader-section-title">Artifact / Resource Link</h3>
-        {challenge.artifactUrl ? (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              padding: '0.65rem 0.9rem',
-              background: 'rgba(45, 92, 88, 0.08)',
-              border: '1px solid rgba(45, 92, 88, 0.35)',
-              borderRadius: '5px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <FolderArchive size={17} color="#2d5c58" />
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.94rem' }}>
-                  {challenge.artifactLabel || 'Repository Artifact Archive'}
-                </div>
-                {challenge.artifactFiles && challenge.artifactFiles.length > 0 && (
-                  <div className="font-mono" style={{ fontSize: '0.74rem', color: '#4c3928' }}>
-                    {challenge.artifactFiles.slice(0, 4).join(' · ')}
-                  </div>
-                )}
-              </div>
-            </div>
-            <a
-              href={challenge.artifactUrl}
-              target="_blank"
-              rel="noreferrer"
+        {/* Standardized File / Artifact Line */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '0.5rem',
+            marginBottom: '0.85rem',
+            fontSize: '0.96rem',
+          }}
+        >
+          <span className="font-display" style={{ fontWeight: 700, color: '#22170f' }}>
+            File:
+          </span>
+          {challenge.artifactUrl ? (
+            <>
+              <a
+                href={challenge.artifactUrl}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  color: '#2d5c58',
+                  fontWeight: 700,
+                  textDecoration: 'underline',
+                }}
+              >
+                <FolderArchive size={15} />
+                Download / View Artifact
+                <ExternalLink size={12} />
+              </a>
+              {challenge.artifactFiles && challenge.artifactFiles.length > 0 && (
+                <span className="font-mono" style={{ fontSize: '0.74rem', color: '#5c4632' }}>
+                  ({challenge.artifactFiles.slice(0, 3).join(', ')})
+                </span>
+              )}
+            </>
+          ) : (
+            <span
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                padding: '0.38rem 0.78rem',
-                fontFamily: 'Cinzel, serif',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                background: '#2d5c58',
-                color: '#f6ecd7',
-                borderRadius: '4px',
-                textDecoration: 'none',
-                border: '1px solid #c69b48',
+                color: '#6c5540',
+                fontWeight: 600,
               }}
             >
-              View on GitHub
-              <ExternalLink size={13} />
-            </a>
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.45rem 0.85rem',
-              background: 'rgba(138, 103, 48, 0.14)',
-              border: '1px solid #a87e34',
-              borderRadius: '4px',
-              fontSize: '0.88rem',
-              color: '#4c3928',
-              fontWeight: 600,
-            }}
-          >
-            <Globe size={15} />
-            Remote / Reference Only (No local binary)
-          </div>
-        )}
+              <Globe size={14} />
+              Artifact required
+            </span>
+          )}
+        </div>
 
         {/* Challenge Overview & Key Insight */}
         <h3 className="reader-section-title">Challenge Overview &amp; Key Insight</h3>
