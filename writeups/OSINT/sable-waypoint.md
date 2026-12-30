@@ -9,7 +9,7 @@
 ## Challenge Description
 > A Firefly lookout vanished while mapping the ruins beyond Jackson. A salvaged survey is the only record of the route she took.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Sable%20Waypoint)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/Sable%20Waypoint/Sable_Waypoint.png)
 
 ## Triage & Core Vulnerability Summary
 *Sable Waypoint* is a two-stage puzzle disguised as a regional survey image: 1. **Stage 1 (Visual Atlas & Plate Alignment):** Six rotated/reflected `11×11` colored sub-plates (`A`–`F`) contain numbered waypoints (`01`–`16`). Matching each plate against a `96×96` colored character Atlas yields 3 candidate placements per plate (1 true location + 2 decoys). Disambiguating with the supplied squared Euclidean distance table (`SURVEY R2 - 1 BAD`) recovers a 92-character Base32 string that decodes to a 57-byte `DISPATCH-...` key. 2.
@@ -284,15 +284,6 @@ elif mode=="dispatch":
 
 else:
     raise ValueError("Unknown mode")
-```
-
-*Output (Step Output):*
-```text
-Input (92 chars, 460 bits, trailing 4 bits = 0000):
-   IREVGUCBKRBUQLJVIYZTCMBQGY4TCQKEGIYUENRZIQ4UGOJQGM2UMOCCIIYDKQJSHE2TGOBUHBBTEMZQHA4ECOKDGQZQ
-
-   Decoded (57 bytes):
-   DISPATCH-5F3100691AD21B69D9C9035F8BB05A2953848C23088A9C43
 ```
 
 - Screenshot: Png Hidden Archive Inspection (`./evidence/sable-waypoint/01-png-hidden-archive-inspection.png`)

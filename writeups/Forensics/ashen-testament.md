@@ -9,7 +9,7 @@
 ## Challenge Description
 > `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and...
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Ashen%20Testament)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/Ashen%20Testament/Ashen_Testament.img)
 
 ## Triage & Core Vulnerability Summary
 `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that hides a zlib-compressed dispatch token (`DISPATCH-...`). 2. **Layer 2 (`PLV4` / `PLX4` / `PLR4`):** A 55-stage chained archive where each `PLX4` stream is encrypted by XORing with `SHAKE256("AT" || u32be(sequence) || previous)` and zlib-compressed.
@@ -27,64 +27,10 @@ Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary 
 ### Step 2: Initial Observations
 Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector...
 
-*Output (dispatch-output.txt):*
-```text
-=== HASH-CHAIN RECONSTRUCTION ===
-Recovered clock offsets: {0: 4311, 1: 6340}
-SHA256-verified records: 120
-Trusted chain length: 24
-Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
-Data sequences: [3, 9, 17]
-Data chunks: 3
-Zlib decompression: PASSED
-
-Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
-```
-
 - Screenshot: Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
 
 ### Step 3: Technical Analysis
 1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
-
-*Output (solver-output.txt):*
-```text
-=== PLX4 ARCHIVE REASSEMBLY ===
-Complete streams: 55
-Total ciphertext bytes: 1265732
-Initial dispatch verification: PASSED
-Mode: original cached-answer replay
-
-Stage 01: 2 records | DECRYPTED
-Stage 02: 2 records | DECRYPTED
-Stage 03: 2 records | DECRYPTED
-Stage 04: 2 records | DECRYPTED
-Stage 05: 2 records | DECRYPTED
-Stage 06: 2 records | DECRYPTED
-Stage 07: 2 records | DECRYPTED
-Stage 08: 2 records | DECRYPTED
-Stage 09: 2 records | DECRYPTED
-Stage 10: 2 records | DECRYPTED
-Stage 11: 2 records | DECRYPTED
-Stage 12: 2 records | DECRYPTED
-Stage 13: 2 records | DECRYPTED
-Stage 14: 2 records | DECRYPTED
-Stage 15: 2 records | DECRYPTED
-Stage 16: 2 records | DECRYPTED
-Stage 17: 2 records | DECRYPTED
-Stage 18: 2 records | DECRYPTED
-Stage 19: 2 records | DECRYPTED
-Stage 20: 2 records | DECRYPTED
-Stage 21: 2 records | DECRYPTED
-Stage 22: 2 records | DECRYPTED
-Stage 23: 2 records | DECRYPTED
-Stage 24: 2 records | DECRYPTED
-Stage 25: 2 records | DECRYPTED
-Stage 26: 2 records | DECRYPTED
-Stage 27: 2 records | DECRYPTED
-Stage 28: 2 records | DECRYPTED
-Stage 29: 2 records | DECRYPTED
-... (output truncated; see full log in repo)
-```
 
 - Screenshot: Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
 

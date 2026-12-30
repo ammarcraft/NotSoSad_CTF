@@ -9,7 +9,7 @@
 ## Challenge Description
 > Inside a deserted Pittsburgh checkpoint, an old FEDRA controller survived long after its operators disappeared. Its memory contains unfamiliar instructions, diagnostic traces and several recorded program states. The controller seems to have been used for something beyond ordinary checkpoint operations.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/pittsburgh%20checkpoint)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/pittsburgh%20checkpoint/Pittsburgh_Checkpoint.cvm)
 
 ## Triage & Core Vulnerability Summary
 `Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1. **Layer 1 (`CVM9`)**: Nine independent 16-bit register VM modules, each with permuted physical registers and opcodes. Recovering each module's register and opcode mappings, executing all 27 embedded programs, and hashing their terminal states derives a key to decrypt an embedded `CVM3` image. 2.
@@ -27,44 +27,15 @@ Reverse Engineering (Category Label Unavailable in Prompt)
 ### Step 2: 1. Pittsburgh Checkpoint
 **Points:** 150 **Author:** jasuskixd
 
-*Output (Terminal Output 1):*
-```text
--rw-r--r-- 1 gulshan-yadav gulshan-yadav 522128 Dec 27 19:42 .../media_1798380722508_f25e2b7b.cvm
-.../media_1798380722508_f25e2b7b.cvm: data
-```
-
 - Screenshot: Extracted Cvm3 Verification (`./evidence/pittsburgh-checkpoint/02-extracted-cvm3-verification.png`)
 
 ### Step 3: Challenge Overview
 `Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1.
 
-*Output (Terminal Output 2):*
-```text
-Magic: b'CVM9', size: 522128
-Title: 'Pittsburgh Checkpoint', format: 'CVM9 fabricated 16-bit register controller, no executable system calls'
-Bytecode len: 15552, ciphertext len: 300938
-Programs executed: 27
-Computed token: 2b8810c49ae0c9006777d5cf3a5b588e5004806e125e67a5b79ff304282f1de2
-Decrypted size: 304122 (expected 304122)
-SHA256 match: True (ff38d8f1565bdfe6aab97fc8d312244dd4bdb5365c46619f3c4934266c962aca)
-Saved to .../scratch/extracted_Pittsburgh_Checkpoint.cvm
-First 64 bytes: b'CVM3HEAD\x00\x00\x01\x7fCV3; 80 unsigned byte cells; mod 256.\nASMB: logical['
-```
-
 - Screenshot: Original Dispatch Verification (`./evidence/pittsburgh-checkpoint/03-original-dispatch-verification.png`)
 
 ### Step 4: Initial Observations
 Inspecting the uploaded file revealed a 522,128-byte binary starting with the magic `CVM9`, followed by a 4-byte little-endian header length (`0x0003233e` = `205630` bytes) and a UTF-8 JSON header describing: - `format`: `CVM9 fabricated 16-bit register...
-
-*Output (Terminal Output 3):*
-```text
-Mismatch at  0: L=(0, 50, 11) P=(182, 168, 202) xors=(ca,84,a3)
-Mismatch at 11: L=(1, 7, 61) P=(51, 197, 203) xors=(ca,34,f8)
-Mismatch at 22: L=(5, 71, 51) P=(195, 160, 207) xors=(ca,84,93)
-Mismatch at 33: L=(2, 22, 45) P=(146, 213, 223) xors=(dd,84,f8)
-Mismatch at 44: L=(6, 35, 32) P=(167, 216, 203) xors=(cd,84,f8)
-Total pairs: 48
-```
 
 - Screenshot: Original Final Flag (`./evidence/pittsburgh-checkpoint/04-original-final-flag.png`)
 

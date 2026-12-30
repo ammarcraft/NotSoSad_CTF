@@ -9,7 +9,7 @@
 ## Challenge Description
 > A Jackson scout found a marked trail map inside a lookout station beyond the highway. The patrol report contains measurements made from several landmarks, but some readings conflict with one another. The map may still reveal where the missing scouts stopped and what they recovered at those locations.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Overlook%20Milepost)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/Overlook%20Milepost/Overlook_Milepost.png)
 
 ## Triage & Core Vulnerability Summary
 `Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`. Solving the four charts yields a SHA-256 native token that unlocks the first page of a 20-page encrypted chain (`notebook`). Each decrypted JSON note presents a self-contained combinatorial, geometric, or data-recovery problem whose exact canonical answer string derives the key for the next page. Page 20 decrypts to the literal flag.
@@ -27,128 +27,15 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 ### Step 2: Challenge Overview
 `Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`.
 
-*Output (inspection-output.txt):*
-```text
-=== OVERLOOK MILEPOST ===
-File: Overlook_Milepost.png
-Size: 171506 bytes
-SHA256: a2139f2fd4480cefe6e56b2bb9e4d378b4ef4440abbf35d7455adf39912f2e3e
-Dimensions: 148 x 37
-Color mode: RGB
-
-=== PNG CHUNK ANALYSIS ===
-IHDR :     13 bytes | CRC32 OK
-tEXt : 168789 bytes | CRC32 OK
-IDAT :   2648 bytes | CRC32 OK
-IEND :      0 bytes | CRC32 OK
-Total chunks: 4
-Trailing bytes: 0
-
-=== HIDDEN SURVEY METADATA ===
-Metadata key: Survey
-Charts: 4
-Chart width: 37
-Terrain colors: 5
-Landmark colors: 6
-
-=== ENCRYPTED NOTEBOOK ===
-Pages: 20
-Salt: dff4763ad98603df987fbee14b366fea
-Keystream: HMAC-SHA256
-Compression: zlib
-Integrity: SHA256
-Survey extraction: SUCCESS
-```
-
 - Screenshot: Affine Trilateration Token (`./evidence/overlook-milepost/02-affine-trilateration-token.png`)
 
 ### Step 3: Initial Observations
 1. Initial chat uploads were 4,958-byte baseline JPEGs (148×37, 4:2:0 subsampling, `EOI` at byte 4956, zero trailing bytes, no EXIF/APP/COM segments).
 
-*Output (map-output.txt):*
-```text
-=== MODULAR AFFINE CALIBRATION ===
-Field: F37
-Charts: 4
-
-Chart 0:
- X = 7x + 10y + 31 (mod 37)
- Y = 10x + 36y + 3 (mod 37)
- Landmarks verified: 6/6
- Targets recovered: 7/7
-
-Chart 1:
- X = 27x + 7y + 32 (mod 37)
- Y = 22x + 19y + 22 (mod 37)
- Landmarks verified: 6/6
- Targets recovered: 7/7
-
-Chart 2:
- X = 1x + 0y + 25 (mod 37)
- Y = 25x + 9y + 13 (mod 37)
- Landmarks verified: 6/6
- Targets recovered: 7/7
-
-Chart 3:
- X = 24x + 4y + 5 (mod 37)
- Y = 11x + 32y + 36 (mod 37)
- Landmarks verified: 6/6
- Targets recovered: 7/7
-
-=== TRILATERATION SUMMARY ===
-Landmarks verified: 24
-Targets recovered: 28
-Distance consensus: 5/6 per target
-Terrain lookup: SUCCESS
-Canonical rows: 28
-
-... (output truncated; see full log in repo)
-```
-
 - Screenshot: Notebook Replay Final Flag (`./evidence/overlook-milepost/03-notebook-replay-final-flag.png`)
 
 ### Step 4: Technical Analysis
 - **Stage 0 (Map & Token):** Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37.
-
-*Output (solver-output.txt):*
-```text
-=== OVERLOOK MILEPOST NOTEBOOK ===
-Mode: recorded-answer cryptographic replay
-Native token: independently recovered
-Canonical answers: 19
-Keystream: HMAC-SHA256
-Compression: zlib
-Integrity: SHA256
-
-Page 01: SHA256 VERIFIED
-Page 02: SHA256 VERIFIED
-Page 03: SHA256 VERIFIED
-Page 04: SHA256 VERIFIED
-Page 05: SHA256 VERIFIED
-Page 06: SHA256 VERIFIED
-Page 07: SHA256 VERIFIED
-Page 08: SHA256 VERIFIED
-Page 09: SHA256 VERIFIED
-Page 10: SHA256 VERIFIED
-Page 11: SHA256 VERIFIED
-Page 12: SHA256 VERIFIED
-Page 13: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: SHA256 VERIFIED
-Page 16: SHA256 VERIFIED
-Page 17: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-Page 20: SHA256 VERIFIED
-
-=== VERIFICATION SUMMARY ===
-Intermediate pages: 19/19
-Terminal page: VERIFIED
-Total pages decrypted: 20/20
-Final SHA256: a1f5386b4fdae52edafaa2c8d9ed631ab53939ff4ed047d1585568a91d5b54a1
-
-... (output truncated; see full log in repo)
-```
 
 ### Step 5: Solution Walkthrough
 Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout and dumped the `Survey` `tEXt` payload to `scratch/survey.json`.

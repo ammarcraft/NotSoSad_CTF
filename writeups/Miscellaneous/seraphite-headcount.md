@@ -9,7 +9,7 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for Seraphite Headcount.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/seraphite%20headcount)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/seraphite%20headcount/replay/Seraphite_Headcount.csv)
 
 ## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for Seraphite Headcount.

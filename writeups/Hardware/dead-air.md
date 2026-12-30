@@ -9,7 +9,7 @@
 ## Challenge Description
 > 150 Jack Sparrow A dead drop radio was left recording on a rooftop antenna for one night. What came through was not voice. Someone -- or something -- was clocking out bits on a wire, in bursts, with long silences between them, the way a courier taps a line when they are not sure who else is listening. The capture has two channels.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/dead%20air)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Hardware/dead%20air/handout%20%281%29.zip)
 
 ## Triage & Core Vulnerability Summary
 The challenge provides a Value Change Dump (`.vcd`) logic-analyzer capture with two 1-bit wire channels (`DATA` and `NOISE`). The objective is to isolate the meaningful channel, infer the baud rate and framing parameters from raw transition timings, filter out corrupted/decoy packets, de-scramble the ordered payload bytes, and recover the flag.
@@ -23,11 +23,6 @@ The challenge provides a Value Change Dump (`.vcd`) logic-analyzer capture with 
 - Screenshot: Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
 
 ### Step 2: Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
-*Output (Step Output):*
-```text
-ROL 4 match: ks=[115, 131, 147, 163, 179, 195, 211, 227, 243, 4, 20]
-```
-
 - Screenshot: Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
 
 ### Step 3: Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
@@ -216,11 +211,6 @@ print("Known prefix verification: PASSED")
 
 print("\n=== FINAL FLAG ===")
 print(flag.decode())
-```
-
-*Output (Step Output):*
-```text
-data[i] ^ (0x37 + i): BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 ```
 
 - Screenshot: Descrambling Flag Recovery (`./evidence/dead-air/03-descrambling-flag-recovery.png`)

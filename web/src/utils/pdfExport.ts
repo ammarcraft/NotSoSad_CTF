@@ -113,10 +113,6 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
         writeWrapped(step.script.filename ? `[Script: ${step.script.filename}]` : '[Command]', 9, 'bold', [76, 57, 40]);
         writeWrapped(step.script.content, 8, 'normal', [34, 23, 15], true);
       }
-      if (step.output) {
-        writeWrapped(`[Output: ${step.output.title}]`, 9, 'bold', [76, 57, 40]);
-        writeWrapped(step.output.content, 8, 'normal', [34, 23, 15], true);
-      }
       if (step.screenshots && step.screenshots.length > 0) {
         step.screenshots.forEach((shot) => {
           writeWrapped(`[Screenshot: ${shot.caption}] (${shot.src})`, 9, 'normal', [45, 92, 88]);

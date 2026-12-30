@@ -9,7 +9,7 @@
 ## Challenge Description
 > Beneath the ruined streets of Seattle, a recording device captured overlapping sounds from a deserted subway passage. The tunnel carried each sound along several paths, leaving echoes that obscure the sources of the original transmission. A few isolated sounds were recorded before the interference began.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/seattle%20subway)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/seattle%20subway/Seattle_Subway_Echo.wav)
 
 ## Triage & Core Vulnerability Summary
 **Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1. **Stage 1 (Outer WAV):** Deconvolve 14 stereo PCM segments across an unknown causal integer 2×2 MIMO impulse response using isolated calibration impulses to recover a 392-character hex token, then decrypt and inflate the `bDAT` chunk. 2. **Stage 2 (Inner WAV):** Demodulate a dual-tone FSK signal using a 32-symbol Base32 pilot to recover a dispatch string (`DISPATCH-...`) verified by CRC32. 3.
@@ -27,79 +27,15 @@ Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds 
 ### Step 2: Challenge Overview
 **Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1.
 
-*Output (dispatch-output.txt):*
-```text
-=== DUAL-TONE FSK DEMODULATION ===
-Audio samples: 47616
-Symbol blocks: 124
-Unique pilot mappings: 32
-Base32 symbols: 92
-Dispatch CRC32: 2144538797
-CRC32 verification: PASSED
-
-=== ENCRYPTED ARCHIVE ===
-Encrypted layers: 19
-Encrypted payload bytes: 331627
-
-=== RECOVERED DISPATCH ===
-DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6
-```
-
 - Screenshot: Mimo Inner Wav Recovery (`./evidence/seattle-subway-echo/02-mimo-inner-wav-recovery.png`)
 
 ### Step 3: Initial Observations
 Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes. `scipy.io.wavfile.read` also emitted: Manual RIFF chunk parsing revealed two custom chunks after `fmt ` and `data`:
 
-*Output (mimo-output.txt):*
-```text
-=== INTEGER MIMO DECONVOLUTION ===
-Seg 00: delay=11 det=31 bytes=4dc8799bf5e18b0102a6f523c4eb
-Seg 01: delay=13 det=21 bytes=c37b11a89cfc15efeccaca5d4130
-Seg 02: delay= 6 det=31 bytes=17ad4d69b3cb97bc3905c18de692
-Seg 03: delay= 5 det=21 bytes=6d6db66eea5432e946fa4aa64060
-Seg 04: delay= 9 det=31 bytes=1641ac33adcc4b02b1494c08af35
-Seg 05: delay=13 det=21 bytes=12a756f7b337a2e84b2a4291b29b
-Seg 06: delay=10 det=31 bytes=87de56bfb02f7d01d2566609fcbb
-Seg 07: delay=13 det=21 bytes=27dfd1323b13226e905499f12c7f
-Seg 08: delay=12 det=31 bytes=497478e43c9f14f77c10d9075833
-Seg 09: delay=13 det=21 bytes=484c64a2b7e1ef050cb2880a8b83
-Seg 10: delay=13 det=31 bytes=8bf510c66a0a68141da3403885fe
-Seg 11: delay=11 det=21 bytes=90bd9a66b71d338926190029539d
-Seg 12: delay=11 det=31 bytes=4510a6a24c665a654b446d39d46e
-Seg 13: delay=13 det=21 bytes=d7da565ab78e5c58d3aa88b87319
-
-=== INNER WAV RECOVERY ===
-Token length: 392
-Decompressed bytes: 427694
-SHA256: 9df08e898addb6499b80a567375f9656dfa08002516e3be275ea3f88a6ed2a62
-Archive integrity: VERIFIED
-```
-
 - Screenshot: Fsk Dispatch Recovery (`./evidence/seattle-subway-echo/03-fsk-dispatch-recovery.png`)
 
 ### Step 4: Technical Analysis
 1. **Outer WAV (`bCFG` / `bDAT`):** - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames).
-
-*Output (solver-output.txt):*
-```text
-=== ENCRYPTED ARCHIVE REPLAY ===
-Encrypted layers: 19
-Mode: cached canonical answers
-
-Layers 1-01: DECRYPTED | Records: 2
-Layers 1-03: DECRYPTED | Records: 6
-Layers 1-06: DECRYPTED | Records: 12
-Layers 1-09: DECRYPTED | Records: 18
-Layers 1-12: DECRYPTED | Records: 24
-Layers 1-15: DECRYPTED | Records: 30
-Layers 1-18: DECRYPTED | Records: 36
-
-Technical records recovered: 36
-Layers decrypted: 19/19
-
-=== FINAL FLAG ===
-BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
-```
 
 - Screenshot: Archive Flag Recovery (`./evidence/seattle-subway-echo/04-archive-flag-recovery.png`)
 

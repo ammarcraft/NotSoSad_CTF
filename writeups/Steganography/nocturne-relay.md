@@ -9,7 +9,7 @@
 ## Challenge Description
 > An abandoned radio station breaks years of silence. Its final transmission carries a message from someone long presumed dead.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Nocture%20Relay)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Steganography/Nocture%20Relay/Nocturne_Relay.wav)
 
 ## Triage & Core Vulnerability Summary
 `Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1. **Stage 1 (`NR2` DTMF Relay):** Decode a clock-stretched, differential-stereo DTMF transmission inside the `data` chunk using a 16-tone pilot, alternating symbol durations, and column-major Hamming(7,4) FEC to recover a `DISPATCH-...` seed token. 2. **Stage 2 (`NRC4` Chained Archive):** Extract 61 encrypted records from the low nibbles of little-endian `u16` samples in the `nARC` chunk.
@@ -27,44 +27,15 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 ### Step 2: Challenge Overview
 `Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1.
 
-*Output (Terminal Output 1):*
-```text
-RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, stereo 8000 Hz
-channels: 2 sampwidth: 2 framerate: 8000 nframes: 421695 duration: 52.711875
-min/max/mean/std: -13267 13173 20.383964713833457 4712.885645870452
-```
-
 - Screenshot: Dtmf Dispatch Recovery (`./evidence/nocturne-relay/02-dtmf-dispatch-recovery.png`)
 
 ### Step 3: Initial Observations
 1. Audio format inspection via `file` and `wave`: 2. Channel comparison showed Left and Right are not identical (`L==R? False`, `max|L-R|: 9274`). 3. Parsing the RIFF container revealed three non-standard chunks alongside `fmt ` and `data`: 4.
 
-*Output (Terminal Output 2):*
-```text
-File size: 8549346
-Header: b'RIFF\xdas\x82\x00WAVE' RIFF size: 8549338
-Chunk b'fmt ' at 12, size 16, next=36
-Chunk b'nrly' at 36, size 256, next=300
-Chunk b'data' at 300, size 1686780, next=1687088
-Chunk b'nIDX' at 1687088, size 497
-Chunk b'nARC' at 1687594, size 6861744
-Total chunks: 5, end pos: 8549346, file size: 8549346
-```
-
 - Screenshot: Archive Payload Verification (`./evidence/nocturne-relay/03-archive-payload-verification.png`)
 
 ### Step 4: Technical Analysis
 - **Differential Stereo & Clock Stretch (Stage 1):** Taking `S = (L - R) / 2` cancels common-mode decoy tones. FFT peak analysis across the file showed every DTMF frequency was scaled by approximately `0.97561` (`1 / 1.025`), indicating a `1.025×`...
-
-*Output (Terminal Output 3):*
-```text
-Pilot unique keys: 16
-Keymap grid (row x col):
-  row 0 : ['0', '8', '7', '1']
-  row 1 : ['A', '2', 'F', '4']
-  row 2 : ['3', 'C', 'E', '5']
-  row 3 : ['9', '6', 'B', 'D']
-```
 
 - Screenshot: Recovered Archive Checkpoints (`./evidence/nocturne-relay/04-recovered-archive-checkpoints.png`)
 

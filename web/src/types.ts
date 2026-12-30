@@ -11,11 +11,6 @@ export interface ScriptEntry {
   content: string;
 }
 
-export interface TerminalOutputEntry {
-  title: string;
-  content: string;
-}
-
 export interface ScreenshotEntry {
   src: string;
   caption: string;
@@ -25,7 +20,6 @@ export interface StepItem {
   title: string;
   explanation: string;
   script?: ScriptEntry;
-  output?: TerminalOutputEntry;
   screenshots?: ScreenshotEntry[];
 }
 

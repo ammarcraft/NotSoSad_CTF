@@ -129,12 +129,6 @@ Output:
 python3 --version && python3 -c "import numpy; print('numpy', numpy.__version__)" && which sage || true
 ```
 
-*Output (Step Output):*
-```text
-Python 3.14.10
-   numpy 2.4.6
-```
-
 - Screenshot: Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
 
 ### Step 3: Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`)
@@ -565,23 +559,6 @@ if __name__ == "__main__":
     main()
 ```
 
-*Output (Step Output):*
-```text
-Processing vellum (A)...
-     d1=11, d2=12: shape=(78, 91), rank=63
-     charpoly degree = 63
-     square-free degree = 21
-     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-     Successfully extracted and verified all 21 jets!
-   Processing glass (B)...
-     d1=11, d2=12: shape=(78, 91), rank=63
-     charpoly degree = 63
-     square-free degree = 21
-     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-     Successfully extracted and verified all 21 jets!
-   Saved jets.json
-```
-
 - Screenshot: Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
 
 ### Step 4: Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`)
@@ -589,27 +566,6 @@ We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 coni
 
 ```bash
 python3 firefly/solve_cremona.py
-```
-
-*Output (Step Output):*
-```text
-Finding lines in A...
-     found 7 lines in A
-   Finding conics in B...
-     rational points: 3, conjugate pairs: 9
-     rational conics found: 1
-     total conics found: 7
-     rational conics: 1, non-rational: 6
-     cubic roots in F_p: 3
-     conic intersection points (4): [(1, 0, 2032020621, 0, 1567643502, 0), (1, 0, 1665910151, 0, 1995725407, 0), (1, 0, 921527817, 0, 102000969, 0), (1, 0, 1521305260, 0, 1591444399, 0)]
-     verified base points on all 7 conics: 3
-   Applying Q o L0^{-1} to jets_b...
-     found 7 lines in B' = Q(L0^-1(B))
-   Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...
-   Found S in PGL_3(F_p)!
-   All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!
-   MAC match: True
-   FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
 ```
 
 - Screenshot: Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)

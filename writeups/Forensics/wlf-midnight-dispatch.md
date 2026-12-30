@@ -9,7 +9,7 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/wlf%20midnight%20dispatch)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/wlf%20midnight%20dispatch/WLF_Midnight_Dispatch.pcap)
 
 ## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.

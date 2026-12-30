@@ -9,7 +9,7 @@
 ## Challenge Description
 > A small group of survivors attempted to cross a flooded reservoir with a limited supply of food and fuel. Their route register contains several plans, measurements and conflicting schedules. Determine which plans could actually have worked, and the register may reveal why the group never reached its destination.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/reservoir%20crossing)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/reservoir%20crossing/The_Reservoir_Crossing.txt)
 
 ## Triage & Core Vulnerability Summary
 The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the **native token**. 2. **Stage 1 (`notebook`):** Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page.
@@ -27,78 +27,15 @@ The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three e
 ### Step 2: Challenge Overview
 The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*).
 
-*Output (register-output.txt):*
-```text
-=== TASK 1: FUEL ROUTE ===
-Algorithm: constrained Dijkstra
-Result [time,fuel,portal]: [17, 5, 0]
-
-=== TASK 2: DISPATCH JOBS ===
-Subsets evaluated: 4096
-Algorithm: EDF exhaustive search
-Result [profit,finish,mask]: [250, 30, 3821]
-
-=== TASK 3: RELIEF ASSIGNMENT ===
-Algorithm: constrained permutation search
-Result [cost,assignment]: [72, [3, 0, 4, 6, 7, 2, 5, 1]]
-
-=== NATIVE TOKEN RECOVERY ===
-Canonical JSON: [[17,5,0],[250,30,3821],[72,[3,0,4,6,7,2,5,1]]]
-SHA256: 118b96c7e5f9b1decd189f4e6955a19baffb89e48e04ab35275c3614cf02c3ab
-```
-
 - Screenshot: Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
 
 ### Step 3: Initial Observations
 1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key,...
 
-*Output (repair-output.txt):*
-```text
-=== PAGE 1 CORRUPTION ANALYSIS ===
-Zlib header: 78da
-Original inflation: SUCCESS
-No byte repair needed in supplied copy
-Recovered bytes: 9867
-Page 1 SHA256: c04c6b9ccdaa8cd2f26deb154c2d64263e61c9f4debb5675dd77b3ec485a9e6b
-Integrity: VERIFIED
-
-=== PAGE 17 DIGEST ANALYSIS ===
-Recovered bytes: 50029
-Computed SHA256: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
-Uploaded digest: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
-Scratch digest: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
-Uploaded digest matches: True
-Scratch digest matches: True
-```
-
 - Screenshot: Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
 
 ### Step 4: Technical Analysis
 Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time,...
-
-*Output (solver-output.txt):*
-```text
-=== RECOVERED NOTEBOOK VERIFICATION ===
-Mode: saved plaintext integrity checks
-Page 01: SHA256 VERIFIED
-Page 05: SHA256 VERIFIED
-Page 10: SHA256 VERIFIED
-Page 15: SHA256 VERIFIED
-Page 17: SHA256 VERIFIED
-Page 20: SHA256 VERIFIED
-Page 21: SHA256 VERIFIED
-Verified plaintexts: 21 / 21
-
-=== FINAL PAGE DECRYPTION ===
-Key source: recorded Note 20 answer
-HMAC-SHA256 stream: SUCCESS
-Zlib inflation: SUCCESS
-Final SHA256: 215fde207844064d430383937e2e25eca792f19c62529795ad0fb95ab77dca00
-Integrity: VERIFIED
-
-=== FINAL FLAG ===
-BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
-```
 
 - Screenshot: Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
 

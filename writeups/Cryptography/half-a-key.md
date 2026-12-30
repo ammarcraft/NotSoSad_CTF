@@ -9,7 +9,7 @@
 ## Challenge Description
 > A courier's keybox uses RSA-1024 to wrap a radio key. During a supply raid you recovered the public modulus, the public exponent, the wrapped (encrypted) key material, and a damaged copy of the private prime p -- the top bits survived, the bottom bits did not. You do not have the whole prime. You do not need the whole prime.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/Half%20a%20key)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/Half%20a%20key/leak.json)
 
 ## Triage & Core Vulnerability Summary
 The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique. After the modulus was factored, the flag ciphertext was decrypted by identifying the symmetric key derivation. The successful construction was AES-128-CTR using the first 16 bytes of the recovered prime's big-endian representation and an initial counter of zero.
@@ -27,50 +27,10 @@ The initial inspection produced the following terminal output: The modulus has a
 ### Step 2: Challenge Overview
 The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique.
 
-*Output (cipher_search.log):*
-```text
-[+] Ciphertext length: 45
-[+] Known-prefix XOR: 966604e37a43c1f9478929
-[+] Unique candidate AES keys: 24946
-[+] Testing AES-CTR, CFB and OFB
-[+] Testing initial counters 0 and 1
-
-[+] Prefix match: CTR
-[+] Complete plaintext recovered
-[+] Mode: CTR
-[+] Counter: 0
-[+] Key: 89b6cd5edabddfc89a675210862ad7dd
-[+] Plaintext: BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
-[+] Prefix match: CFB
-[+] Prefix match: OFB
-
-[+] Key source: first 16 big-endian bytes of p
-[+] Saved cipher_recovered.json
-```
-
 - Screenshot: Partial Prime Analysis (`./evidence/half-a-key/02-partial-prime-analysis.png`)
 
 ### Step 3: Initial Observations
 The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits.
-
-*Output (rsa_recovery.log):*
-```text
-[+] Coppersmith small-root attack
-[+] Lattice parameters: m=4, t=4
-[+] Lattice dimensions: 8 x 8
-[+] Running LLL reduction...
-[+] LLL reduction completed
-[+] Searching polynomial roots...
-
-[+] Small root recovered!
-[+] Missing bits x = 614536646317710055448007604011020257642502632855452107806323
-[+] p = 7212671156148854390667666473692023028287141217499783485378228203843011996401424340187910658974795104993055376879863324909536799760528032372841936910161523
-[+] q = 9597310277644294605369627293700357909280038800007026412245713021451478126083150297220683490628224582372949131288515376852952526656255410359977719912587069
-[+] p * q == N: True
-[+] Both factors prime: True
-[+] RSA private exponent recovered
-[+] Saved rsa_recovered.json
-```
 
 - Screenshot: Coppersmith Factorization (`./evidence/half-a-key/03-coppersmith-factorization.png`)
 

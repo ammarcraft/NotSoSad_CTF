@@ -9,7 +9,7 @@
 ## Challenge Description
 > A Firefly surveyor vanished outside the quarantine zone. A weathered map is the only surviving record of her final journey.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Aster%20Meridian)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/Aster%20Meridian/Aster_Meridian.png)
 
 ## Triage & Core Vulnerability Summary
 *Aster Meridian* is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected sub-plates onto a 96×96 character grid using a faulty pairwise squared-distance matrix. That dispatch string unlocks the first of 61 ancillary PNG `aSTr` chunks, each XOR-encrypted with a `SHAKE256` keystream derived from the previous stage's canonical answer(s) and compressed with `zlib`.
@@ -27,118 +27,15 @@ Misc / Forensic-Algorithmic (Official Category Label Unavailable)
 ### Step 2: Challenge Overview
 *Aster Meridian* is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected sub-plates onto a 96×96 character...
 
-*Output (inspection-output.txt):*
-```text
-=== ASTER MERIDIAN ===
-File: Aster_Meridian.png
-Size: 754871 bytes
-SHA256: f965611b560dd15191cb1bf1053008352745ea7ea8834ec6491ac624b5e03371
-Dimensions: 1910 x 1280
-Color mode: RGB
-
-=== PNG CHUNK DISTRIBUTION ===
-IHDR    : 1
-tEXt    : 2
-IDAT    : 1
-aSTr    : 61
-IEND    : 1
-Chunk CRC32 validation: PASSED
-
-=== HIDDEN ARCHIVE ===
-Encrypted chunks: 61
-Sequence range: 1 - 61
-Ciphertext bytes: 588643
-
-=== ARCHIVE METADATA ===
-edition: 4
-count: 61
-domain: AM
-initial: recovered dispatch
-terminal: UTF-8 flag
-Encryption: SHAKE256 XOR
-Compression: zlib
-```
-
 - Screenshot: Fuzzy Plate Matching (`./evidence/aster-meridian/02-fuzzy-plate-matching.png`)
 
 ### Step 3: Initial Observations
 1. **Image geometry & palette:** - Image dimensions: `1910 × 1280`, mode `RGB`, background color `(237, 230, 206)`. - Main atlas grid occupies `x ∈ [35, 995)`, `y ∈ [90, 1050)`: exactly `96 × 96` cells of `10 × 10` pixels each.
 
-*Output (matching-output.txt):*
-```text
-=== FUZZY ATLAS MATCHING ===
-Atlas: 96 x 96 cells
-Plate size: 11 x 11 cells
-Palette colors: 7
-Orientations tested: 8 per plate
-
-Plate A: 118/121 | 3 candidates
-Plate B: 118/121 | 3 candidates
-Plate C: 118/121 | 3 candidates
-Plate D: 118/121 | 3 candidates
-Plate E: 118/121 | 3 candidates
-Plate F: 118/121 | 3 candidates
-
-=== DISTANCE CONSTRAINTS ===
-Candidate combinations: 729
-Valid constraints: 14/14
-Unique layout: 1
-Corrupted CD squared distance: 1901
-Corrected CD squared distance: 1764
-
-=== RECOVERED PLATE POSITIONS ===
-A: (16,2) flip=0 rot=270
-B: (58,44) flip=0 rot=270
-C: (72,44) flip=0 rot=0
-D: (72,2) flip=0 rot=0
-E: (30,58) flip=0 rot=0
-F: (58,72) flip=1 rot=270
-```
-
 - Screenshot: Base32 Dispatch Recovery (`./evidence/aster-meridian/03-base32-dispatch-recovery.png`)
 
 ### Step 4: Technical Analysis
 1. **Stage 0 (Visual Atlas + Distance Graph):** - Searching all 8 dihedral symmetries (4 rotations × 2 reflections) of each 11×11 plate color matrix against the 96×96 atlas yields **no exact 121/121 match**, because 3 cells per plate are intentionally...
-
-*Output (solver-output.txt):*
-```text
-=== ASTER MERIDIAN ARCHIVE REPLAY ===
-Mode: recorded-answer cryptographic replay
-Domain: AM
-Encrypted chunks: 61
-Canonical answer batches: 60
-Dispatch validation: PASSED
-
-Chunk 01: DECRYPTED | 2 puzzles
-Chunk 02: DECRYPTED | 2 puzzles
-Chunk 03: DECRYPTED | 2 puzzles
-Chunk 04: DECRYPTED | 2 puzzles
-Chunk 05: DECRYPTED | 2 puzzles
-Chunk 06: DECRYPTED | 2 puzzles
-Chunk 07: DECRYPTED | 2 puzzles
-Chunk 08: DECRYPTED | 2 puzzles
-Chunk 09: DECRYPTED | 2 puzzles
-Chunk 10: DECRYPTED | 2 puzzles
-Chunk 11: DECRYPTED | 2 puzzles
-Chunk 12: DECRYPTED | 2 puzzles
-Chunk 13: DECRYPTED | 2 puzzles
-Chunk 14: DECRYPTED | 2 puzzles
-Chunk 15: DECRYPTED | 2 puzzles
-Chunk 16: DECRYPTED | 2 puzzles
-Chunk 17: DECRYPTED | 2 puzzles
-Chunk 18: DECRYPTED | 2 puzzles
-Chunk 19: DECRYPTED | 2 puzzles
-Chunk 20: DECRYPTED | 2 puzzles
-Chunk 21: DECRYPTED | 2 puzzles
-Chunk 22: DECRYPTED | 2 puzzles
-Chunk 23: DECRYPTED | 2 puzzles
-Chunk 24: DECRYPTED | 2 puzzles
-Chunk 25: DECRYPTED | 2 puzzles
-Chunk 26: DECRYPTED | 2 puzzles
-Chunk 27: DECRYPTED | 2 puzzles
-Chunk 28: DECRYPTED | 2 puzzles
-... (output truncated; see full log in repo)
-```
 
 - Screenshot: Complete Archive Final Flag (`./evidence/aster-meridian/04-complete-archive-final-flag.png`)
 

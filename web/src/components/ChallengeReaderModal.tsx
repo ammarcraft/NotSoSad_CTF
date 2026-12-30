@@ -10,7 +10,6 @@ import {
   FileText,
   FolderArchive,
   Globe,
-  Terminal,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -353,28 +352,6 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
                   )}
 
                   {step.script && <ScriptBlock script={step.script} />}
-
-                  {step.output && (
-                    <div style={{ marginTop: '0.65rem' }}>
-                      <div
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          fontSize: '0.78rem',
-                          fontWeight: 700,
-                          color: '#4c3928',
-                          marginBottom: '0.25rem',
-                        }}
-                      >
-                        <Terminal size={13} />
-                        {step.output.title}
-                      </div>
-                      <pre className="code-scroll" style={{ margin: 0 }}>
-                        {step.output.content}
-                      </pre>
-                    </div>
-                  )}
 
                   {/* Full-width 1-column screenshots directly under the step */}
                   {step.screenshots && step.screenshots.length > 0 && (

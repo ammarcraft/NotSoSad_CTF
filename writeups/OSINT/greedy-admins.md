@@ -9,7 +9,7 @@
 ## Challenge Description
 > Everything at the last checkpoint has a price, and the traders swear the admins are the ones who keep the till. Price — You get: - 05 — a hint - 10 — an accurate hint - 20 — the flag Maybe they are greedy. Maybe the till has been empty all along, and all they ever wanted was for you to look up from it. What leaves your hand does not come back.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Greedy%20Admins)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/Greedy%20Admins/send_money_get_flag.jpeg)
 
 ## Triage & Core Vulnerability Summary
 The challenge presents a payment QR code and a set of clues directing attention to the information already visible in the challenge artwork. The QR code contains a UPI payment URI. The name-removal clue indicates that the family name should be removed from the username while preserving the rest of the handle exactly. The challenge explicitly warns that money is non-refundable. The investigation did not require or involve making a payment.
@@ -27,42 +27,13 @@ The QR code and the handle printed above it were identified as the primary visib
 ### Step 2: Decode the QR code.
 After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
 
-*Output (Step Output):*
-```text
-upi://pay?pa=singh.make.me.richh@fam
-```
-
 - Screenshot: Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
 
 ### Step 3: Inspect the image for additional embedded information.
 The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
 
-*Output (solver-output.txt):*
-```text
-=== QR CODE ANALYSIS ===
-Decoder: OpenCV QRCodeDetector
-Preprocessing: color inversion + quiet zone
-QR decoding: SUCCESS
-Payload: upi://pay?pa=singh.make.me.richh@fam
-
-=== NAME CLUE ===
-Original handle: singh.make.me.richh@fam
-Removed prefix: singh.
-Remaining handle: make.me.richh@fam
-Original spelling preserved: YES
-Payment performed: NO
-
-=== FLAG CANDIDATE ===
-BYPASS_CTF{make.me.richh@fam}
-```
-
 ### Step 4: Apply the name clue.
 The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
-
-*Output (Step Output):*
-```text
-make.me.richh@fam
-```
 
 ### Step 5: Construct the flag candidate.
 Using the challenge's specified flag format:
@@ -159,11 +130,6 @@ elif mode == "solve":
 
 else:
     raise ValueError("Unknown mode")
-```
-
-*Output (Step Output):*
-```text
-BYPASS_CTF{make.me.richh@fam}
 ```
 
 ## Verified Flag

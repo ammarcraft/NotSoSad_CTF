@@ -117,12 +117,6 @@ if __name__ == "__main__":
     print(json.dumps(generate(os.environ["FLAG"].encode()), separators=(",", ":")))
 ```
 
-*Output (alignment.log):*
-```text
-Found on attempt 0: matches=64, m=(783500840, 85455626, 1331284604, 712215834)
-Found on attempt 0: matches=64, m=(1339979995, 1549491066, 139724000, 2079785344)
-```
-
 - Screenshot: Receipt Analysis (`./evidence/the-last-ration/02.1-receipt-analysis.png`)
 - Screenshot: Receipt Analysis (`./evidence/the-last-ration/02.2-receipt-analysis.png`)
 

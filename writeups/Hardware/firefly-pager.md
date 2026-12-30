@@ -9,7 +9,7 @@
 ## Challenge Description
 > A courier's pager was pulled off a body at a checkpoint. Its firmware still boots, still "transmits", and the Fireflies clearly trusted it with something. One routine inside produces the device's one-time code.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/firefly%20page)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Hardware/firefly%20page/handout.zip)
 
 ## Triage & Core Vulnerability Summary
 `firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side. The challenge tests static control-flow/data-flow analysis from the reset vector to distinguish between a decoy routine whose output is discarded on the stack and the real ARX-based stream cipher routine whose output is written byte-by-byte to the MMIO transmit register at `0x40000000`.
@@ -26,29 +26,6 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 
 ### Step 2: Challenge Overview
 `firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side.
-
-*Output (solver-output.txt):*
-```text
-=== SEED RECONSTRUCTION ===
-Seed bytes: de c0 ad 42
-Seed: 0xdec0ad42
-
-=== DECOY ROUTINE: 0x0078 ===
-XOR key: 0x18
-Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
-Destination: unused stack buffer
-
-=== REAL ARX ROUTINE: 0x0098 ===
-Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
-Rotation constants: 16, 12, 8, 7
-Initial quarter-rounds: 4
-Keystream bytes: 33
-Decrypted bytes: 33
-Firmware MMIO destination: 0x40000000
-
-=== FINAL FLAG ===
-BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
-```
 
 - Screenshot: Thumb Callgraph Mmio (`./evidence/firefly-pager/02-thumb-callgraph-mmio.png`)
 

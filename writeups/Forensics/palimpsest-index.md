@@ -9,7 +9,7 @@
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/palimpest%20index)
+File: Artifact required
 
 ## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for Palimpsest Index.

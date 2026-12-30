@@ -9,7 +9,7 @@
 ## Challenge Description
 > `Hollow_Automaton.cvm` is a custom `CVM3HEAD` container that embeds: 1. A primary 80-cell byte VM (`ASMB`, `TRCE`, `PROG`, `TERM`) whose initial state contains a CRC32-protected dispatch string. 2.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/hollow%20automation)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/hollow%20automation/Hollow_Automaton.cvm)
 
 ## Triage & Core Vulnerability Summary
 `Hollow_Automaton.cvm` is a custom `CVM3HEAD` container that embeds: 1. A primary 80-cell byte VM (`ASMB`, `TRCE`, `PROG`, `TERM`) whose initial state contains a CRC32-protected dispatch string. 2. A 55-record chained archive (`ARCI` manifest and `ARCV` ciphertext stream). Records 1–54 each decrypt to a `zlib`-compressed multi-TLV `CVM4` bundle containing two `SPEC`/`DATA` puzzle pairs; record 55 decrypts directly to the UTF-8 flag.
@@ -21,11 +21,6 @@ Parsing `Hollow_Automaton.cvm` yielded the following section layout: End offset 
 ## Chronological Investigation & Execution
 ### Step 1: Solve record 21 (`Feedback Cell` / `Mutual Preference`)
 - Verified `Feedback Cell` answer `43821` against `answer_sha256`. - Enumerated all stable bijections for the 9×9 `Mutual Preference` instance (`3` found), yielding unique minimum-cost vector:
-
-*Output (Step Output):*
-```text
-2203|2,1,7,3,6,4,8,5,0
-```
 
 - Screenshot: Cvm3 Container Inspection (`./evidence/hollow-automation/01-cvm3-container-inspection.png`)
 
@@ -44,12 +39,6 @@ def unwrap_record(seq, previous, arcv_list=None):
     raw = zlib.decompress(pt_comp)
     items = parse_cvm4(raw)
     return items
-```
-
-*Output (Step Output):*
-```text
-cost=6493 count=1 nodes=433
-     7,8,5,2,9,1,3,10,6,0,4
 ```
 
 - Screenshot: Recovered Solver And Answers (`./evidence/hollow-automation/02-recovered-solver-and-answers.png`)

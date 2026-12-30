@@ -27,59 +27,10 @@ The challenge provides a ZIP archive containing five vertical PNG image strips o
 ### Step 2: Challenge Overview
 The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines. Reconstructing the full image by ordering the strips according to the English sentence formed by their filenames (`i am a good boy`) and...
 
-*Output (inspection-output.txt):*
-```text
-=== PNG STRUCTURE AND INTEGRITY ===
-i.png     281x756 | 282991 bytes
-  CRC: OK | Trailing: 0 | Zlib: OK
-  Chunks: IHDR, IDAT, IEND
-am.png    246x756 | 238292 bytes
-  CRC: OK | Trailing: 0 | Zlib: OK
-  Chunks: IHDR, IDAT, IEND
-a.png     281x756 | 268101 bytes
-  CRC: OK | Trailing: 0 | Zlib: OK
-  Chunks: IHDR, IDAT, IEND
-good.png  234x756 | 231669 bytes
-  CRC: OK | Trailing: 0 | Zlib: OK
-  Chunks: IHDR, IDAT, IEND
-boy.png   302x756 | 300766 bytes
-  CRC: OK | Trailing: 0 | Zlib: OK
-  Chunks: IHDR, IDAT, IEND
-
-=== RECONSTRUCTION PARAMETERS ===
-Common height: 756
-Combined width: 1344
-Image order: i am a good boy
-```
-
 - Screenshot: Stitched Image (`./evidence/butter-fly/02-stitched-image.png`)
 
 ### Step 3: Initial Observations
 1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302...
-
-*Output (solver-output.txt):*
-```text
-=== RGB LSB EXTRACTION ===
-Traversal: row-major (xy)
-Channels: interleaved RGB
-Bit plane: 1 LSB
-Bit packing: MSB-first
-Stream size: 381024 bytes
-Matching flag strings: 1
-
-=== PAYLOAD LOCALIZATION ===
-Byte offset: 151302
-Bit offset: 1210416
-Pixel offset: 403472
-Start: row 300, column 272
-End:   row 300, column 338
-First image boundary: 281
-Crosses i/am seam: True
-Null terminator: VERIFIED
-
-=== FINAL FLAG ===
-BYPASS_CTF{YOu_GOt_FlaG}
-```
 
 - Screenshot: Lsb Extraction Final Flag (`./evidence/butter-fly/03-lsb-extraction-final-flag.png`)
 

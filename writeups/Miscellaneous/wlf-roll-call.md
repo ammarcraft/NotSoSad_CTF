@@ -9,7 +9,7 @@
 ## Challenge Description
 > 150 The remains of a WLF settlement contain a fragmented roll call that was never completed. Different districts preserved their own observations about residents, assignments and living arrangements, but much of the original register is missing. The surviving entries sometimes appear inconsistent when considered alone.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/wlf%20roll%20call)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/wlf%20roll%20call/WLF_Roll_Call.csv)
 
 ## Triage & Core Vulnerability Summary
 *WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`). Each solved record's canonical JSON output is hashed with SHA-256 to derive the BLAKE2b stream cipher key that decrypts the next sealed page. Page 36 decrypts to an ASCII token that unlocks an embedded base64 + HMAC-SHA256 + zlib archive containing `WLF Roll Call.csv` (315,421 bytes). 2. **Stage 2 (`WLF Roll Call.csv`):** An initial 9×9 Sudoku paired with 57 glyph lookup records yields a `DISPATCH-...` string.
@@ -27,118 +27,15 @@ Miscellaneous *(Category not explicitly stated in prompt)*
 ### Step 2: Challenge Overview
 *WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`).
 
-*Output (outer-output.txt):*
-```text
-=== C01: WATCHTOWER CENSUS ===
-Algorithm: permutation filtering + backtracking
-Independent solution:
-5 3 6 4 2 1
-2 5 1 6 3 4
-4 1 3 2 6 5
-6 4 5 3 1 2
-3 2 4 1 5 6
-1 6 2 5 4 3
-Cached solution comparison: PASSED
-
-=== BLAKE2b CHAIN REPLAY ===
-Page 02: SHA256 VERIFIED
-Page 03: SHA256 VERIFIED
-Page 04: SHA256 VERIFIED
-Page 05: SHA256 VERIFIED
-Page 06: SHA256 VERIFIED
-Page 07: SHA256 VERIFIED
-Page 08: SHA256 VERIFIED
-Page 09: SHA256 VERIFIED
-Page 10: SHA256 VERIFIED
-Page 11: SHA256 VERIFIED
-Page 12: SHA256 VERIFIED
-Page 13: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: SHA256 VERIFIED
-Page 16: SHA256 VERIFIED
-Page 17: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-Page 20: SHA256 VERIFIED
-Page 21: SHA256 VERIFIED
-Page 22: SHA256 VERIFIED
-Page 23: SHA256 VERIFIED
-Page 24: SHA256 VERIFIED
-... (output truncated; see full log in repo)
-```
-
 - Screenshot: Blake2B Archive Restoration (`./evidence/wlf-roll-call/02-blake2b-archive-restoration.png`)
 
 ### Step 3: Initial Observations
 Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
 
-*Output (solver-output.txt):*
-```text
-=== INNER ARCHIVE REPLAY ===
-Mode: recorded-answer cryptographic replay
-Domain: WC
-Keystream: SHAKE256
-Compression: zlib
-
-Sequence 01: DECRYPTED | 2 records
-Sequence 02: DECRYPTED | 2 records
-Sequence 03: DECRYPTED | 2 records
-Sequence 04: DECRYPTED | 2 records
-Sequence 05: DECRYPTED | 2 records
-Sequence 06: DECRYPTED | 2 records
-Sequence 07: DECRYPTED | 2 records
-Sequence 08: DECRYPTED | 2 records
-Sequence 09: DECRYPTED | 2 records
-Sequence 10: DECRYPTED | 2 records
-Sequence 11: DECRYPTED | 2 records
-Sequence 12: DECRYPTED | 2 records
-Sequence 13: DECRYPTED | 2 records
-Sequence 14: DECRYPTED | 2 records
-Sequence 15: DECRYPTED | 2 records
-Sequence 16: DECRYPTED | 2 records
-Sequence 17: DECRYPTED | 2 records
-Sequence 18: DECRYPTED | 2 records
-
-=== VERIFICATION SUMMARY ===
-Puzzle sequences decrypted: 18/18
-Computational records: 36
-Terminal sequence: VERIFIED
-Total sequences decrypted: 19/19
-
-=== FINAL FLAG ===
-BYPASS_CTF{3v3ry_m1551n9_f4c3_m4773r3d}
-```
-
 - Screenshot: Sudoku Dispatch Recovery (`./evidence/wlf-roll-call/03-sudoku-dispatch-recovery.png`)
 
 ### Step 4: Technical Analysis
 1. **Stage 1 Key Schedule:** - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` -...
-
-*Output (sudoku-output.txt):*
-```text
-=== SUDOKU DISPATCH RECOVERY ===
-Algorithm: bitmask MRV backtracking
-Unique solution:
-
-1 7 2 8 5 3 6 4 9
-3 5 8 6 9 4 2 1 7
-4 9 6 2 7 1 8 3 5
-5 2 1 3 8 9 4 7 6
-9 8 3 4 6 7 1 5 2
-7 6 4 1 2 5 3 9 8
-2 4 7 5 1 8 9 6 3
-8 1 5 9 3 6 7 2 4
-6 3 9 7 4 2 5 8 1
-
-Sudoku constraints: VERIFIED
-Glyph lookups: 57
-Dispatch: DISPATCH-401A2A1E84018525306FDEF2CA79570BDF68DC09BB695500
-
-=== FIRST INNER SEQUENCE ===
-SHAKE256 + zlib: SUCCESS
-Record: State Bus
-Record: Scarred Inscription
-```
 
 - Screenshot: Shake256 Final Flag (`./evidence/wlf-roll-call/04-shake256-final-flag.png`)
 

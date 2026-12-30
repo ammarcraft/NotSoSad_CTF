@@ -9,7 +9,7 @@
 ## Challenge Description
 > The quarantine ward was abandoned before its final patients could be evacuated. Four radiographs remained in the archive, alongside an unfamiliar transmission. The last researcher left behind a note: "The vocabulary is not on any single plate. Ignore what the eye can see.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Breath%20We%20Lost)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Steganography/Breath%20We%20Lost/The_Breath_We_Lost.zip)
 
 ## Triage & Core Vulnerability Summary
 This challenge combines multi-image LSB (least significant bit) steganography with a substitution cipher. Four seemingly ordinary radiograph PNG images hide a shared binary image across their combined LSB planes when combined via bitwise XOR. That hidden image provides a case-sensitive, 3-letter-token-to-character lexicon used to decode the given transmission into the flag.
@@ -24,20 +24,6 @@ The zip contents were listed and extracted into `extracted/` to examine the four
 
 ```bash
 unzip -l media_1798307069380_6f485163.zip && mkdir -p extracted && unzip -o media_1798307069380_6f485163.zip -d extracted && ls -la extracted
-```
-
-*Output (Step Output):*
-```text
-Archive:  media_1798307069380_6f485163.zip
-     Length      Date    Time    Name
-   ---------  ---------- -----   ----
-      800561  2026-12-24 19:13   Patient_01.png
-      794010  2026-12-24 19:13   Patient_02.png
-      802230  2026-12-24 19:13   Patient_03.png
-      799505  2026-12-24 19:13   Patient_04.png
-         405  2026-12-24 19:13   SHA256SUMS.txt
-   ---------                     -------
-     3196711                     5 files
 ```
 
 - Screenshot: Archive And Integrity (`./evidence/breath-we-lost/01-archive-and-integrity.png`)
@@ -58,18 +44,6 @@ python3 -c "
    for i, a in enumerate(arrs, 1):
        print(f'Patient_0{i} shape={a.shape}, dtype={a.dtype}, min={a.min()}, max={a.max()}')
    "
-```
-
-*Output (Step Output):*
-```text
-Patient_01: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_02: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_03: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_04: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_01 shape=(1024, 1024, 3), dtype=uint8, min=8, max=189
-   Patient_02 shape=(1024, 1024, 3), dtype=uint8, min=6, max=193
-   Patient_03 shape=(1024, 1024, 3), dtype=uint8, min=7, max=191
-   Patient_04 shape=(1024, 1024, 3), dtype=uint8, min=6, max=195
 ```
 
 - Screenshot: Xor Bit Plane Analysis (`./evidence/breath-we-lost/02-xor-bit-plane-analysis.png`)
@@ -103,41 +77,10 @@ python3 -c "
    "
 ```
 
-*Output (Step Output):*
-```text
-Patient_01: R!=G: 0, R!=B: 0, G!=B: 0
-   Patient_02: R!=G: 0, R!=B: 0, G!=B: 0
-   Patient_03: R!=G: 0, R!=B: 0, G!=B: 0
-   Patient_04: R!=G: 0, R!=B: 0, G!=B: 0
-   XOR bit 0: mean=0.034822, unique_per_channel=[[1012063, 36513], [1012063, 36513], [1012063, 36513]]
-   XOR bit 1: mean=0.500202, unique_per_channel=[[524076, 524500], [524076, 524500], [524076, 524500]]
-   XOR bit 2: mean=0.500975, unique_per_channel=[[523266, 525310], [523266, 525310], [523266, 525310]]
-   XOR bit 3: mean=0.498723, unique_per_channel=[[525627, 522949], [525627, 522949], [525627, 522949]]
-   XOR bit 4: mean=0.501333, unique_per_channel=[[522890, 525686], [522890, 525686], [522890, 525686]]
-   XOR bit 5: mean=0.480874, unique_per_channel=[[544343, 504233], [544343, 504233], [544343, 504233]]
-   XOR bit 6: mean=0.371066, unique_per_channel=[[659485, 389091], [659485, 389091], [659485, 389091]]
-   XOR bit 7: mean=0.194749, unique_per_channel=[[844367, 204209], [844367, 204209], [844367, 204209]]
-   Saved xor_lsb images
-```
-
 - Screenshot: Recovered Quarantine Lexicon (`./evidence/breath-we-lost/03-recovered-quarantine-lexicon.png`)
 
 ### Step 4: Read the recovered lexicon image
 Inspecting `xor_lsb_r.png` revealed the **Quarantine Field Lexicon** image (`CASE 04 | TOKEN = SYMBOL | CASE SENSITIVE`) containing the complete token-to-character mapping and the instruction: *"READ LEFT TO RIGHT. ONE TOKEN, ONE CHARACTER.
-
-*Output (Terminal Output 1):*
-```text
-Archive:  media_1798307069380_6f485163.zip
-     Length      Date    Time    Name
-   ---------  ---------- -----   ----
-      800561  2026-12-24 19:13   Patient_01.png
-      794010  2026-12-24 19:13   Patient_02.png
-      802230  2026-12-24 19:13   Patient_03.png
-      799505  2026-12-24 19:13   Patient_04.png
-         405  2026-12-24 19:13   SHA256SUMS.txt
-   ---------                     -------
-     3196711                     5 files
-```
 
 - Screenshot: Transmission Decoding And Flag (`./evidence/breath-we-lost/04-transmission-decoding-and-flag.png`)
 
@@ -166,38 +109,6 @@ python3 -c "
        print(f'{i+1:2d}: {t} -> {lexicon[t]}')
    print('\nFlag:', decoded)
    "
-```
-
-*Output (Step Output):*
-```text
-Token count: 30
-    1: bat -> B
-    2: yak -> Y
-    3: pin -> P
-    4: ape -> A
-    5: sun -> S
-    6: sun -> S
-    7: rut -> _
-    8: cup -> C
-    9: tin -> T
-   10: fin -> F
-   11: den -> {
-   12: elm -> e
-   13: net -> n
-   14: dew -> d
-   15: urn -> u
-   16: rag -> r
-   17: elm -> e
-   18: rut -> _
-   19: ash -> a
-   20: net -> n
-   21: dew -> d
-   22: rut -> _
-   23: sap -> s
-   24: urn -> u
-   25: rag -> r
-   26: vet -> v
-   27: ivy -> i
 ```
 
 ## Verified Flag

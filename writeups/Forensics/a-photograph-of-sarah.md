@@ -9,7 +9,7 @@
 ## Challenge Description
 > **A Photograph for Sarah** Among the belongings left behind in an abandoned house, Joel finds a contact sheet with paired photographs. Several of the exposures look distorted, while others have tiny differences that seem deliberate. Someone used the surviving image record to preserve a message that could not safely be written on paper.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/A%20Photograph%20of%20Sarah)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/A%20Photograph%20of%20Sarah/A_Photograph_for_Sarah.bmp)
 
 ## Triage & Core Vulnerability Summary
 The objective is to recover a hidden flag from a multi-stage forensic/steganographic BMP file. The image contains an embedded trailing payload (`PHOT4`) holding calibration metadata for 8 paired `19×19` grayscale image panels and a 21-page encrypted notebook (`sealed field notes`). Solving the BMP panels produces the initial 40-byte hex token, which decrypts page 1. Each subsequent page `1..20` is a self-contained algorithmic/forensic puzzle whose exact canonical answer decrypts the next page, culminating in page 21 containing the literal flag.
@@ -26,39 +26,6 @@ Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the
 
 ### Step 2: Page 2 — Star Plate Similarity Registration
 - *Evidence:* `catalog.json` (1,100 stars), `plate.json` (98 detections, 5 unlabeled fiducials, 60 candidate IDs, `genuine_stars: 42`, `scale_bounds: [0.8, 2.4]`, `matching_tolerance: 4.0`).
-
-*Output (notebook-output.txt):*
-```text
-Notebook pages: 21
-Recovered canonical answers: 20
-Mode: cached-answer replay
-
-Page 01:  526458 bytes | SHA256 VERIFIED
-Page 02:   24625 bytes | SHA256 VERIFIED
-Page 03:   15028 bytes | SHA256 VERIFIED
-Page 04:  117011 bytes | SHA256 VERIFIED
-Page 05:    2582 bytes | SHA256 VERIFIED
-Page 06:   10313 bytes | SHA256 VERIFIED
-Page 07:   11767 bytes | SHA256 VERIFIED
-Page 08:    7583 bytes | SHA256 VERIFIED
-Page 09:    3232 bytes | SHA256 VERIFIED
-Page 10:    4178 bytes | SHA256 VERIFIED
-Page 11:    1859 bytes | SHA256 VERIFIED
-Page 12:    5029 bytes | SHA256 VERIFIED
-Page 13:     989 bytes | SHA256 VERIFIED
-Page 14:    6266 bytes | SHA256 VERIFIED
-Page 15:   38459 bytes | SHA256 VERIFIED
-Page 16:    7325 bytes | SHA256 VERIFIED
-Page 17:   63344 bytes | SHA256 VERIFIED
-Page 18:    1634 bytes | SHA256 VERIFIED
-Page 19:   70087 bytes | SHA256 VERIFIED
-Page 20:    3885 bytes | SHA256 VERIFIED
-Page 21:      43 bytes | SHA256 VERIFIED
-
-Final SHA256: aedc7cff84167c710e65194061edc26d6794fb38c1f3ca672256e79596cd4c3c
-All 21 notebook pages verified.
-FLAG: BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}
-```
 
 - Screenshot: Native Token Recovery (`./evidence/a-photograph-of-sarah/02-native-token-recovery.png`)
 

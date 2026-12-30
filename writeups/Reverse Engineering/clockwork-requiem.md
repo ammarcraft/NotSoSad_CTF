@@ -9,7 +9,7 @@
 ## Challenge Description
 > A salvaged FEDRA terminal bears the remnants of a final evacuation order. Whatever happened afterward remains buried in history.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/clockwork%20requiem)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/clockwork%20requiem/Clockwork_Requiem.cvm)
 
 ## Triage & Core Vulnerability Summary
 `Clockwork_Requiem.cvm` is a custom `CVM3` binary container holding a reversible 80-cell byte virtual machine (`HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`) and a chained archive (`ARCI`, `ARCV`) of **61 encrypted records**. Solving the challenge requires two major phases: 1. **Reverse the CV3 VM and its export layer** to invert `PROG` (6,500 instructions) on `TERM` and recover the initial dispatch string (`DISPATCH-...`). 2. **Unlock all 61 `ARCV` records in sequence.** Each record decrypts via `SHAKE256("CR" || u32be(seq) || prev_answers_utf8)` followed by `zlib` decompression.
@@ -31,106 +31,23 @@ mkdir -p clockwork_requiem && cp media_1798365989296_c7b69e29.cvm clockwork_requ
 ### Step 2: Recover instruction packing from `ASMB`
 Verified `decoded = (p1 ^ 0x9e, p0 ^ 0x75, p2 ^ 0x03)` against all 48 pairs in `ASMB`, finding 5 intentionally corrupted pairs (`0, 11, 22, 33, 44`) and 43 exact matches. Verified `0` bad instructions across `PROG`.
 
-*Output (dispatch-output.txt):*
-```text
-=== REVERSE VM EXECUTION ===
-Inverted instructions: 6500
-Frame magic: CV
-Payload length: 57
-Stored CRC32:     9a13a7a7
-Calculated CRC32: 9a13a7a7
-CRC32 verification: PASSED
-
-=== RECOVERED DISPATCH ===
-DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667
-
-=== FIRST ARCHIVE RECORD ===
-SHAKE256 XOR: SUCCESS
-zlib decompression: SUCCESS
-Record magic: CVM4
-```
-
 - Screenshot: Vm Opcode Trace Verification (`./evidence/clockwork-requiem/02-vm-opcode-trace-verification.png`)
 
 ### Step 3: Recover export permutation, XOR mask, and opcode mapping from `TRCE`
 Computed the mode XOR `before[j] ^ export[k]` over all 100 traces to recover the bijective 80-cell export mapping, then tested isolated single-instruction effects on `unexport(export)` to obtain the exact 7-opcode bijection. Verified:
-
-*Output (Step Output):*
-```text
-TRCE exact match: 100/100
-   PROG op 3/4 with a==b: []
-```
 
 - Screenshot: Reverse Execution Dispatch (`./evidence/clockwork-requiem/03-reverse-execution-dispatch.png`)
 
 ### Step 4: Invert `PROG` on unexported `TERM` to recover initial dispatch
 Applied the inverse of all 6,500 instructions in reverse order:
 
-*Output (Step Output):*
-```text
-Initial frame repr: b'CV9DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667\x9a\x13\xa7\xa7\x11\x94\xcb U\x80\x9e\xe8\xad\xb5\x9b\xe6\xae\xe1\xfe\xc9'
-   Magic OK! len=57, payload=b'DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667'
-   CRC32 exp=9a13a7a7, got=9a13a7a7, match=True
-```
-
 - Screenshot: Terminal Archive Final Flag (`./evidence/clockwork-requiem/04-terminal-archive-final-flag.png`)
 
 ### Step 5: Build `ARCV` decryption helper (`arcv.py`)
 Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
 
-*Output (inspection-output.txt):*
-```text
-=== CLOCKWORK REQUIEM ===
-Magic: CVM3
-Size: 702333 bytes
-SHA256: a48dbf7198c211dc2ac7e5e0dde423b2548cd27104aecd218f4bb33dcd0923ff
-
-=== CVM3 CHUNK TABLE ===
-HEAD       383 bytes
-ASMB       288 bytes
-TRCE     17165 bytes
-PROG     19500 bytes
-TERM        80 bytes
-ARCI       418 bytes
-ARCV    664439 bytes
-Trailing bytes: 0
-
-=== VIRTUAL MACHINE ===
-Registers: 80 byte cells
-Instructions: 6500
-Arithmetic: modulo 256
-
-=== CHAINED ARCHIVE ===
-Encrypted records: 61
-Domain: CR
-Keystream: SHAKE256
-Compression: zlib
-```
-
 ### Step 6: Solve Records 1–41 individually and persist state
 Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
-
-*Output (solver-output.txt):*
-```text
-=== TERMINAL ARCHIVE DECRYPTION ===
-Mode: recorded-checkpoint-assisted
-Source: recovered Record 60 answers
-Encrypted records: 61
-Target record: 61
-Domain: CR
-Keystream: SHAKE256
-
-=== RECORD 60 CHECKPOINT ===
-593|0,1,5,9,7,3,12,6,11,10,8,13,2,4,14
-10459
-
-Decompression: SUCCESS
-Payload length: 62
-SHA256: cc81b2a313dbba3118aa84b7413083fbae3b4491f50b7dfcd540bfdd169c9227
-
-=== FINAL FLAG ===
-BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
-```
 
 ### Step 7: Automate Records 42–60 with `auto_solve.py`
 Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
@@ -438,29 +355,6 @@ elif mode == "final":
 
     print("\n=== FINAL FLAG ===")
     print(flag)
-```
-
-*Output (Step Output):*
-```text
-Record 42: ['Projective Alphabet', 'Cipher Cages'] -> SOLVED 42!
-   Record 43: ['State Bus', 'Postfix Scriptorium'] -> SOLVED 43!
-   Record 44: ['Numbered Shares', 'Threefold Budget'] -> SOLVED 44!
-   Record 45: ['Column Cipher', 'Circular Multiplication'] -> SOLVED 45!
-   Record 46: ['Blackout Timetable', 'Broken Telegraph: Lost Codebook'] -> SOLVED 46!
-   Record 47: ['Calibration Film', 'Root Register'] -> SOLVED 47!
-   Record 48: ['Prism Matrix', 'Overlapping Export'] -> SOLVED 48!
-   Record 49: ['Reversible Loom', 'Latent Channel'] -> SOLVED 49!
-   Record 50: ['Feedback Alphabet', 'Lane Permutation'] -> SOLVED 50!
-   Record 51: ['Coupled Placement', 'Ghost Instrument: Coupled Sensors'] -> SOLVED 51!
-   Record 52: ['Spectrum Card', 'Polyform Foundry'] -> SOLVED 52!
-   Record 53: ['Feedback Cell', 'Affine Transport'] -> SOLVED 53!
-   Record 54: ['Fractional Press', 'Congruence Matrix'] -> SOLVED 54!
-   Record 55: ['Unglossed Register', 'Field of Mirrors'] -> SOLVED 55!
-   Record 56: ['Frozen Recurrence', 'Clockwork Oracle: Scrambled Register Bus'] -> SOLVED 56!
-   Record 57: ['Resonance Kernel', 'Sable Grammar: Fractured Dialects'] -> SOLVED 57!
-   Record 58: ['Quiet Carrier: Overlapping Frames', 'Nonlinear Parity'] -> SOLVED 58!
-   Record 59: ['Projection Calc', 'Differential Stream'] -> SOLVED 59!
-   Record 60: ['Single-Pass Itinerary', 'Serial Operators'] -> SOLVED 60!
 ```
 
 ## Verified Flag

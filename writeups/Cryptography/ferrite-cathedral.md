@@ -26,20 +26,10 @@ Output:
 ls -la && mkdir -p "Ferrite_Cathedral" && unzip -l "uploaded_media_1798379781774.zip" && unzip -o "uploaded_media_1798379781774.zip" -d "Ferrite_Cathedral" && ls -la "Ferrite_Cathedral"
 ```
 
-*Output (Step Output):*
-```text
-inflating: Ferrite_Cathedral/Ferrite_Cathedral.json
-```
-
 - Screenshot: File Inspection (`./evidence/ferrite-cathedral/01-file-inspection.png`)
 
 ### Step 2: Inspect the JSON structure and `archive.control` metadata
 Confirmed 18 `bench` rows, `degree: 9`, 2 `streams`, and 61 hex-encoded `archive.entries`.
-
-*Output (Terminal Output 1):*
-```text
-inflating: Ferrite_Cathedral/Ferrite_Cathedral.json
-```
 
 - Screenshot: Archive Structure (`./evidence/ferrite-cathedral/02-archive-structure.png`)
 
@@ -157,11 +147,6 @@ with open("folio_01.json","w") as f:
     json.dump(folio,f,indent=2)
 
 print("[+] Saved folio_01.json")
-```
-
-*Output (Step Output):*
-```text
-FLAG: BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}
 ```
 
 - Screenshot: First Folio (`./evidence/ferrite-cathedral/06-first-folio.png`)

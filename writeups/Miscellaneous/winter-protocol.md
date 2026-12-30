@@ -9,7 +9,7 @@
 ## Challenge Description
 > An isolated settlement prepared a last evacuation plan before a brutal winter. Only a fragmented computational register survived.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/winter%20protocol)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/winter%20protocol/Winter_Protocol.txt)
 
 ## Triage & Core Vulnerability Summary
 `Winter_Protocol.txt` is a 56-line sequential cryptographic archive chain. Line 1 is a JSON header describing the archive protocol plus a 57-layer budget-constrained graph optimization problem (`budget = 228`). Solving that initial problem produces a `DISPATCH-...` string that unlocks Record 1. Each of Records 1 through 54 is a base85-encoded, zlib-compressed, SHAKE256-XOR-encrypted JSON object containing two independent computational puzzles (`cases` array) spanning 94 distinct record types across cryptography, finite-field algebra, robust regression/geometry, DSP/audio decoding,...
@@ -23,70 +23,9 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 - Screenshot: Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
 
 ### Step 2: Decrypt the next batch `seq`.
-*Output (dispatch-output.txt):*
-```text
-=== DISPATCH RECOVERY ===
-Algorithm: layered dynamic programming
-Layers traversed: 57
-Maximum reward: 9611
-Total cost: 228 / 228
-Tie-break: lexicographically smallest path
-Node sequence: 022012230203012212233012123030132321023113031033110130232
-
-Recovered dispatch:
-DISPATCH-F9079D285EC075D731C6DBD159CC7C484DFD95E70E09F47C
-
-=== FIRST BATCH DECRYPTION ===
-SHAKE256 XOR: SUCCESS
-Zlib inflation: SUCCESS
-Recovered bytes: 118464
-Case 1: Carry Cipher
-Case 2: Mosaic of Salt: Damaged Tesserae
-```
-
 - Screenshot: Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
 
 ### Step 3: If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
-*Output (solver-output.txt):*
-```text
-=== WINTER PROTOCOL ARCHIVE REPLAY ===
-Mode: recorded-answer cryptographic replay
-Original solver types: 94
-Cached answer batches: 54
-Dispatch verification: PASSED
-Keystream: SHAKE256 / WP
-Compression: zlib
-
-Batch 01/55: VERIFIED | 2 cases
-Batch 02/55: VERIFIED | 2 cases
-Batch 03/55: VERIFIED | 2 cases
-Batch 04/55: VERIFIED | 2 cases
-Batch 05/55: VERIFIED | 2 cases
-Batch 06/55: VERIFIED | 2 cases
-Batch 07/55: VERIFIED | 2 cases
-Batch 08/55: VERIFIED | 2 cases
-Batch 09/55: VERIFIED | 2 cases
-Batch 10/55: VERIFIED | 2 cases
-Batch 11/55: VERIFIED | 2 cases
-Batch 12/55: VERIFIED | 2 cases
-Batch 13/55: VERIFIED | 2 cases
-Batch 14/55: VERIFIED | 2 cases
-Batch 15/55: VERIFIED | 2 cases
-Batch 16/55: VERIFIED | 2 cases
-Batch 17/55: VERIFIED | 2 cases
-Batch 18/55: VERIFIED | 2 cases
-Batch 19/55: VERIFIED | 2 cases
-Batch 20/55: VERIFIED | 2 cases
-Batch 21/55: VERIFIED | 2 cases
-Batch 22/55: VERIFIED | 2 cases
-Batch 23/55: VERIFIED | 2 cases
-Batch 24/55: VERIFIED | 2 cases
-Batch 25/55: VERIFIED | 2 cases
-Batch 26/55: VERIFIED | 2 cases
-Batch 27/55: VERIFIED | 2 cases
-... (output truncated; see full log in repo)
-```
-
 - Screenshot: Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
 
 ### Step 4: Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.
