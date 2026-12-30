@@ -11,24 +11,80 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/wlf%20roll%20call)
 
-## Challenge Overview & Triage
-WLF Roll Call is a two-stage chained puzzle-and-decryption archive: 1. Stage 1 (`WLF_Roll_Call.csv`): 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`). Each solved record's canonical JSON output is hashed with SHA-256 to derive the BLAKE2b stream cipher key that decrypts the next sealed page. Page 36 decrypts to an ASCII token that unlocks an embedded base64 + HMAC-SHA256 + zlib archive containing `WLF Roll Call.csv` (315,421 bytes). 2. Stage 2 (`WLF Roll Call.csv`): An initial 9×9 Sudoku paired with 57 glyph lookup records yields a `DISPATCH-...` string.
+## Triage & Core Vulnerability Summary
+*WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`). Each solved record's canonical JSON output is hashed with SHA-256 to derive the BLAKE2b stream cipher key that decrypts the next sealed page. Page 36 decrypts to an ASCII token that unlocks an embedded base64 + HMAC-SHA256 + zlib archive containing `WLF Roll Call.csv` (315,421 bytes). 2. **Stage 2 (`WLF Roll Call.csv`):** An initial 9×9 Sudoku paired with 57 glyph lookup records yields a `DISPATCH-...` string.
 
 Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
 
-## Core Mechanism / Vulnerability / Math
-1. Stage 1 Key Schedule: - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` - `plaintext = ciphertext XOR stream[:len(ciphertext)]` - Verified against each page's `digest` (SHA-256 hex). 2. Embedded Archive Extraction: - Concatenated the 7 `archive_data` rows in ascending `number` order and base64-decoded. - `key = SHA256(token_ascii)` with fixed nonce `7cb3d697e41ee27af82521b82f991761`.
+**Core Mechanism:** 1. **Stage 1 Key Schedule:** - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` - `plaintext = ciphertext XOR stream[:len(ciphertext)]` - Verified against each page's `digest` (SHA-256 hex). 2. **Embedded Archive Extraction:** - Concatenated the 7 `archive_data` rows in ascending `number` order and base64-decoded. - `key = SHA256(token_ascii)` with fixed nonce `7cb3d697e41ee27af82521b82f991761`.
 
-## Step-by-Step Execution
-1. B. Category-wise Technical Writeups: Miscellaneous (Category not explicitly stated in prompt)
-2. Challenge Overview: WLF Roll Call is a two-stage chained puzzle-and-decryption archive: 1. Stage 1 (`WLF_Roll_Call.csv`): 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`).
-3. Initial Observations: Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
-4. Technical Analysis: 1. Stage 1 Key Schedule: - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1),...
-5. Solution Walkthrough: Step 1 — Solve Stage 1 (`C01`–`C35`) and Recover Archive Token All 35 sealed records were exported to `sealed_data.py` and solved sequentially using `solve.py` / `solve_all.py`, caching verified canonical results in...
-6. Solution Script / Proof of Concept: Core Stage 1 decryption helper (`solve.py` / `solve_all.py`): Core Stage 2 decryption helper (`stage2_init.py` / `stage2_solve.py`): All complete solver scripts and verified intermediate caches are preserved in the...
+## Chronological Investigation & Execution
+### Step 1: B. Category-wise Technical Writeups
+Miscellaneous *(Category not explicitly stated in prompt)*
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`inspect_artifact.py`):*
+```python
+import csv
+import json
+import hashlib
+from collections import Counter
+from pathlib import Path
+
+csv.field_size_limit(10000000)
+
+p = Path("WLF_Roll_Call.csv")
+raw = p.read_bytes()
+
+with p.open(newline="") as f:
+    rows = list(csv.DictReader(f))
+
+counts = Counter(r["type"] for r in rows)
+
+register = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "register"
+)
+
+first = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "district"
+)
+
+archive = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "archive"
+)
+
+print("=== CHALLENGE ARTIFACT ===")
+print("File:",p.name)
+print("Size:",len(raw),"bytes")
+print("SHA256:",hashlib.sha256(raw).hexdigest())
+print("CSV rows:",len(rows))
+
+print("\n=== RECORD DISTRIBUTION ===")
+for name,count in counts.items():
+    print(f"{name:15s}: {count}")
+
+print("\n=== STAGE 1 ===")
+print("First puzzle:",first["district"])
+print("Logic puzzles:",counts["sealed"])
+print("Key: SHA256(canonical JSON)")
+print("Stream: keyed BLAKE2b")
+print("Integrity: SHA256")
+
+print("\n=== EMBEDDED ARCHIVE ===")
+print("Filename:",archive["filename"])
+print("Expected bytes:",archive["bytes"])
+print("Stream: HMAC-SHA256")
+print("Compression: zlib")
+```
+
+- Screenshot: Csv Encryption Inspection (`./evidence/wlf-roll-call/01-csv-encryption-inspection.png`)
+
+### Step 2: Challenge Overview
+*WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`).
+
+*Script (`solve.py`):*
 ```python
 import hashlib
 import json
@@ -136,64 +192,52 @@ if __name__ == '__main__':
     print("Page 2:", json.dumps(p2, indent=2))
 ```
 
-### `inspect_artifact.py`
-```python
-import csv
-import json
-import hashlib
-from collections import Counter
-from pathlib import Path
+*Output (outer-output.txt):*
+```text
+=== C01: WATCHTOWER CENSUS ===
+Algorithm: permutation filtering + backtracking
+Independent solution:
+5 3 6 4 2 1
+2 5 1 6 3 4
+4 1 3 2 6 5
+6 4 5 3 1 2
+3 2 4 1 5 6
+1 6 2 5 4 3
+Cached solution comparison: PASSED
 
-csv.field_size_limit(10000000)
-
-p = Path("WLF_Roll_Call.csv")
-raw = p.read_bytes()
-
-with p.open(newline="") as f:
-    rows = list(csv.DictReader(f))
-
-counts = Counter(r["type"] for r in rows)
-
-register = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "register"
-)
-
-first = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "district"
-)
-
-archive = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "archive"
-)
-
-print("=== CHALLENGE ARTIFACT ===")
-print("File:",p.name)
-print("Size:",len(raw),"bytes")
-print("SHA256:",hashlib.sha256(raw).hexdigest())
-print("CSV rows:",len(rows))
-
-print("\n=== RECORD DISTRIBUTION ===")
-for name,count in counts.items():
-    print(f"{name:15s}: {count}")
-
-print("\n=== STAGE 1 ===")
-print("First puzzle:",first["district"])
-print("Logic puzzles:",counts["sealed"])
-print("Key: SHA256(canonical JSON)")
-print("Stream: keyed BLAKE2b")
-print("Integrity: SHA256")
-
-print("\n=== EMBEDDED ARCHIVE ===")
-print("Filename:",archive["filename"])
-print("Expected bytes:",archive["bytes"])
-print("Stream: HMAC-SHA256")
-print("Compression: zlib")
+=== BLAKE2b CHAIN REPLAY ===
+Page 02: SHA256 VERIFIED
+Page 03: SHA256 VERIFIED
+Page 04: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 06: SHA256 VERIFIED
+Page 07: SHA256 VERIFIED
+Page 08: SHA256 VERIFIED
+Page 09: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 11: SHA256 VERIFIED
+Page 12: SHA256 VERIFIED
+Page 13: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 16: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+Page 21: SHA256 VERIFIED
+Page 22: SHA256 VERIFIED
+Page 23: SHA256 VERIFIED
+Page 24: SHA256 VERIFIED
+... (output truncated; see full log in repo)
 ```
 
-### `replay_all.py`
+- Screenshot: Blake2B Archive Restoration (`./evidence/wlf-roll-call/02-blake2b-archive-restoration.png`)
+
+### Step 3: Initial Observations
+Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
+
+*Script (`replay_all.py`):*
 ```python
 import sys
 import csv
@@ -477,47 +521,7 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### outer-output.txt
-```text
-=== C01: WATCHTOWER CENSUS ===
-Algorithm: permutation filtering + backtracking
-Independent solution:
-5 3 6 4 2 1
-2 5 1 6 3 4
-4 1 3 2 6 5
-6 4 5 3 1 2
-3 2 4 1 5 6
-1 6 2 5 4 3
-Cached solution comparison: PASSED
-
-=== BLAKE2b CHAIN REPLAY ===
-Page 02: SHA256 VERIFIED
-Page 03: SHA256 VERIFIED
-Page 04: SHA256 VERIFIED
-Page 05: SHA256 VERIFIED
-Page 06: SHA256 VERIFIED
-Page 07: SHA256 VERIFIED
-Page 08: SHA256 VERIFIED
-Page 09: SHA256 VERIFIED
-Page 10: SHA256 VERIFIED
-Page 11: SHA256 VERIFIED
-Page 12: SHA256 VERIFIED
-Page 13: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: SHA256 VERIFIED
-Page 16: SHA256 VERIFIED
-Page 17: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-Page 20: SHA256 VERIFIED
-Page 21: SHA256 VERIFIED
-Page 22: SHA256 VERIFIED
-Page 23: SHA256 VERIFIED
-Page 24: SHA256 VERIFIED
-... (output truncated; see full log in repo)
-```
-
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 === INNER ARCHIVE REPLAY ===
 Mode: recorded-answer cryptographic replay
@@ -554,11 +558,417 @@ Total sequences decrypted: 19/19
 BYPASS_CTF{3v3ry_m1551n9_f4c3_m4773r3d}
 ```
 
-## Evidence & Screenshots
-- Csv Encryption Inspection (`./evidence/wlf-roll-call/01-csv-encryption-inspection.png`)
-- Blake2B Archive Restoration (`./evidence/wlf-roll-call/02-blake2b-archive-restoration.png`)
-- Sudoku Dispatch Recovery (`./evidence/wlf-roll-call/03-sudoku-dispatch-recovery.png`)
-- Shake256 Final Flag (`./evidence/wlf-roll-call/04-shake256-final-flag.png`)
+- Screenshot: Sudoku Dispatch Recovery (`./evidence/wlf-roll-call/03-sudoku-dispatch-recovery.png`)
+
+### Step 4: Technical Analysis
+1. **Stage 1 Key Schedule:** - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` -...
+
+*Script (`test_ivory.py`):*
+```python
+import json
+import sys
+import time
+sys.path.insert(0, '/mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/wlf_roll_call')
+import stage2_solve as s
+
+def expand_run_options(runs, total, n):
+    null_idxs = [i for i, v in enumerate(runs) if v is None]
+    if not null_idxs:
+        return [tuple(runs)]
+    known_sum = sum(v for v in runs if v is not None)
+    missing = total - known_sum
+    k = len(runs)
+    # Check min space required: total + k - 1 <= n
+    if total + k - 1 > n or missing < len(null_idxs):
+        return []
+    if len(null_idxs) == 1:
+        r = list(runs)
+        r[null_idxs[0]] = missing
+        return [tuple(r)]
+    if len(null_idxs) == 2:
+        i0, i1 = null_idxs
+        opts = []
+        for x in range(1, missing):
+            y = missing - x
+            r = list(runs)
+            r[i0] = x
+            r[i1] = y
+            opts.append(tuple(r))
+        return opts
+    raise NotImplementedError(f"{len(null_idxs)} nulls")
+
+def propagate_line_dp(runs, n, k1, k0):
+    """Return (possible, can1_mask, can0_mask) for a single concrete run tuple."""
+    k = len(runs)
+    # pref[i] = bitmask of positions p in [0..n] where runs[0..i-1] can end (with a gap after unless p==n and i==k)
+    # Better: use pref[i][p] meaning runs[0..i-1] are placed completely within cells [0..p-1],
+    # and if i < k, cell p is NOT forced inside run i-1 (so gap already handled).
+    # Actually simplest exact formulation:
+    # start_ok[i][s] = run i can start at s (0..n-run_i) AND runs 0..i-1 fit in 0..s-2 AND no known_1 in gap.
+    pref = [0] * (k + 1)
+    # pref[0] bit p: no known_1 in [0..p-1]
+    m = 1  # bit 0 always valid
+    ok = True
+    for p in range(n):
+        if ok and not ((k1 >> p) & 1):
+            m |= (1 << (p + 1))
+        else:
+            ok = False
+    pref[0] = m
+
+    # Actually let's use simple boolean arrays of length n+2; n=24 is tiny!
+    # fwd[i][p]: runs 0..i-1 placed strictly inside [0..p-1]
+    # Transition:
+    #   cell p is 0 (not in k1): fwd[i][p+1] |= fwd[i][p]
+    #   run i placed at [p, p+L) (no k0 in [p, p+L)):
+    #     if i+1 < k and p+L < n and cell p+L not in k1: fwd[i+1][p+L+1] |= fwd[i][p]
+    #     if i+1 == k: fwd[i+1][p+L] |= fwd[i][p]
+    fwd = [[False] * (n + 1) for _ in range(k + 1)]
+    fwd[0][0] = True
+    for i in range(k + 1):
+        fi = fwd[i]
+        for p in range(n):
+            if not fi[p]:
+                continue
+            if not ((k1 >> p) & 1):
+                fi[p + 1] = True
+            if i < k:
+                L = runs[i]
+                end = p + L
+                if end <= n:
+                    rmask = ((1 << L) - 1) << p
+                    if (k0 & rmask) == 0:
+                        if i + 1 < k:
+                            if end < n and not ((k1 >> end) & 1):
+                                fwd[i + 1][end + 1] = True
+                        else:
+                            fwd[i + 1][end] = True
+    if not fwd[k][n]:
+        return False, 0, 0
+
+    # Backward DP: bwd[i][p]: runs i..k-1 placed strictly inside [p..n-1]
+    bwd = [[False] * (n + 1) for _ in range(k + 1)]
+    bwd[k][n] = True
+    for i in range(k, -1, -1):
+        bi = bwd[i]
+        for p in range(n, 0, -1):
+            if not bi[p]:
+                continue
+            if not ((k1 >> (p - 1)) & 1):
+                bi[p - 1] = True
+        if i > 0:
+            L = runs[i - 1]
+            bi_prev = bwd[i - 1]
+            for p in range(n - L, -1, -1):
+                rmask = ((1 << L) - 1) << p
+                if (k0 & rmask) != 0:
+                    continue
+                if i < k:
+                    end = p + L
+                    if end < n and not ((k1 >> end) & 1) and bi[end + 1]:
+                        bi_prev[p] = True
+                else:
+                    if bi[p + L]:
+                        bi_prev[p] = True
+
+    can0 = 0
+    can1 = 0
+    # Cell p can be 0 iff there is some i in 0..k with fwd[i][p] and bwd[i][p+1]
+    for p in range(n):
+        if not ((k1 >> p) & 1):
+            for i in range(k + 1):
+                if fwd[i][p] and bwd[i][p + 1]:
+                    can0 |= (1 << p)
+                    break
+    # Run i can occupy [p, p+L) iff fwd[i][p] and (no k0 in [p,p+L)) and gap/end matches bwd[i+1]
+    for i in range(k):
+        L = runs[i]
+        fi = fwd[i]
+        bi1 = bwd[i + 1]
+        for p in range(n - L + 1):
+            if not fi[p]:
+                continue
+            rmask = ((1 << L) - 1) << p
+            if (k0 & rmask) != 0:
+                continue
+            if i + 1 < k:
+                end = p + L
+                if end < n and not ((k1 >> end) & 1) and bi1[end + 1]:
+                    can1 |= rmask
+                    can0 |= (1 << end)
+            else:
+                if bi1[p + L]:
+                    can1 |= rmask
+    return True, can1, can0
+
+def solve_ivory(data):
+    n = data['size']
+    row_opts = [expand_run_options(r['runs'], r['total'], n) for r in data['rows']]
+    col_opts = [expand_run_options(c['runs'], c['total'], n) for c in data['columns']]
+    row_tot = [r['total'] for r in data['rows']]
+    col_tot = [c['total'] for c in data['columns']]
+    quads = data['quadrants']
+    diag_main, diag_anti = data['diagonals']
+    half = n // 2
+
+    # Grid stored as row bitmasks (r_k1, r_k0) and col bitmasks (c_k1, c_k0)
+    def set_cell(rk1, rk0, ck1, ck0, r, c, val):
+        if val == 1:
+            if (rk0[r] >> c) & 1:
+                return False
+            rk1[r] |= (1 << c)
+            ck1[c] |= (1 << r)
+        else:
+            if (rk1[r] >> c) & 1:
+                return False
+            rk0[r] |= (1 << c)
+            ck0[c] |= (1 << r)
+        return True
+
+    def check_global_counts(rk1, rk0, ck1, ck0):
+        changed = False
+        # Quadrants: TL, TR, BL, BR
+        q_ranges = [
+            (0, half, 0, half, quads[0]),
+            (0, half, half, n, quads[1]),
+            (half, n, 0, half, quads[2]),
+            (half, n, half, n, quads[3]),
+        ]
+        for r0, r1, c0, c1, target in q_ranges:
+            cmask = ((1 << (c1 - c0)) - 1) << c0
+            ones = 0
+            unk = []
+            for r in range(r0, r1):
+                o = rk1[r] & cmask
+                z = rk0[r] & cmask
+                ones += o.bit_count()
+                u = cmask & ~(o | z)
+                while u:
+                    lsb = u & -u
+                    unk.append((r, lsb.bit_length() - 1))
+                    u ^= lsb
+            rem = target - ones
+            if rem < 0 or rem > len(unk):
+                return False, False
+            if unk:
+                if rem == 0:
+                    for r, c in unk:
+                        set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                    changed = True
+                elif rem == len(unk):
+                    for r, c in unk:
+                        set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                    changed = True
+        # Main diag
+        ones = 0
+        unk = []
+        for i in range(n):
+            if (rk1[i] >> i) & 1:
+                ones += 1
+            elif not ((rk0[i] >> i) & 1):
+                unk.append((i, i))
+        rem = diag_main - ones
+        if rem < 0 or rem > len(unk):
+            return False, False
+        if unk:
+            if rem == 0:
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                changed = True
+            elif rem == len(unk):
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                changed = True
+        # Anti diag
+        ones = 0
+        unk = []
+        for i in range(n):
+            j = n - 1 - i
+            if (rk1[i] >> j) & 1:
+                ones += 1
+            elif not ((rk0[i] >> j) & 1):
+                unk.append((i, j))
+        rem = diag_anti - ones
+        if rem < 0 or rem > len(unk):
+            return False, False
+        if unk:
+            if rem == 0:
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                changed = True
+            elif rem == len(unk):
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                changed = True
+        return True, changed
+
+    def propagate(rk1, rk0, ck1, ck0, ropts, copts):
+        changed = True
+        full = (1 << n) - 1
+        while changed:
+            changed = False
+            for r in range(n):
+                k1, k0 = rk1[r], rk0[r]
+                if k1 & k0:
+                    return False
+                new_opts = []
+                u1 = 0
+                u0 = 0
+                for opt in ropts[r]:
+                    ok, c1, c0 = propagate_line_dp(opt, n, k1, k0)
+                    if ok:
+                        new_opts.append(opt)
+                        u1 |= c1
+                        u0 |= c0
+                if not new_opts:
+                    return False
+                ropts[r] = new_opts
+                f1 = u1 & ~u0 & ~k1
+                f0 = u0 & ~u1 & ~k0
+                if f1 | f0:
+                    changed = True
+                    m = f1
+                    while m:
+                        lsb = m & -m
+                        c = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 1):
+                            return False
+                        m ^= lsb
+                    m = f0
+                    while m:
+                        lsb = m & -m
+                        c = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 0):
+                            return False
+                        m ^= lsb
+            for c in range(n):
+                k1, k0 = ck1[c], ck0[c]
+                if k1 & k0:
+                    return False
+                new_opts = []
+                u1 = 0
+                u0 = 0
+                for opt in copts[c]:
+                    ok, c1, c0 = propagate_line_dp(opt, n, k1, k0)
+                    if ok:
+                        new_opts.append(opt)
+                        u1 |= c1
+                        u0 |= c0
+                if not new_opts:
+                    return False
+                copts[c] = new_opts
+                f1 = u1 & ~u0 & ~k1
+                f0 = u0 & ~u1 & ~k0
+                if f1 | f0:
+                    changed = True
+                    m = f1
+                    while m:
+                        lsb = m & -m
+                        r = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 1):
+                            return False
+                        m ^= lsb
+                    m = f0
+                    while m:
+                        lsb = m & -m
+                        r = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 0):
+                            return False
+                        m ^= lsb
+            ok, ch2 = check_global_counts(rk1, rk0, ck1, ck0)
+            if not ok:
+                return False
+            if ch2:
+                changed = True
+        return True
+
+    sols = set()
+
+    def bt(rk1, rk0, ck1, ck0, ropts, copts):
+        rk1, rk0, ck1, ck0 = rk1[:], rk0[:], ck1[:], ck0[:]
+        ropts = [x[:] for x in ropts]
+        copts = [x[:] for x in copts]
+        if not propagate(rk1, rk0, ck1, ck0, ropts, copts):
+            return
+        full = (1 << n) - 1
+        # Check if solved
+        unk = None
+        for r in range(n):
+            u = full & ~(rk1[r] | rk0[r])
+            if u:
+                c = (u & -u).bit_length() - 1
+                unk = (r, c)
+                break
+        if unk is None:
+            sols.add(''.join(str((rk1[r] >> c) & 1) for r in range(n) for c in range(n)))
+            return
+        # Branch on an unknown cell inside a row/col with fewest unknowns
+        best_pos = unk
+        best_cnt = 100
+        for r in range(n):
+            u = full & ~(rk1[r] | rk0[r])
+            if u and u.bit_count() < best_cnt:
+                best_cnt = u.bit_count()
+                best_pos = (r, (u & -u).bit_length() - 1)
+        for c in range(n):
+            u = full & ~(ck1[c] | ck0[c])
+            if u and u.bit_count() < best_cnt:
+                best_cnt = u.bit_count()
+                best_pos = ((u & -u).bit_length() - 1, c)
+        r, c = best_pos
+        for val in (1, 0):
+            nrk1, nrk0, nck1, nck0 = rk1[:], rk0[:], ck1[:], ck0[:]
+            set_cell(nrk1, nrk0, nck1, nck0, r, c, val)
+            bt(nrk1, nrk0, nck1, nck0, ropts, copts)
+
+    t0 = time.time()
+    bt([0] * n, [0] * n, [0] * n, [0] * n, row_opts, col_opts)
+    print(f"Solved in {time.time() - t0:.2f}s, {len(sols)} sols")
+    assert len(sols) == 1
+    return next(iter(sols))
+
+if __name__ == '__main__':
+    cache = json.load(open('/mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/wlf_roll_call/stage2_cache.json'))
+    ar = s.load_archives()
+    txt = s.decrypt_stage('WC', 8, cache['7']['joined'], ar[8])
+    recs = s.parse_records(txt)
+    ans = solve_ivory(recs[0]['observations'][0]['json'])
+    print("ANS len:", len(ans), "preview:", ans[:48])
+```
+
+*Output (sudoku-output.txt):*
+```text
+=== SUDOKU DISPATCH RECOVERY ===
+Algorithm: bitmask MRV backtracking
+Unique solution:
+
+1 7 2 8 5 3 6 4 9
+3 5 8 6 9 4 2 1 7
+4 9 6 2 7 1 8 3 5
+5 2 1 3 8 9 4 7 6
+9 8 3 4 6 7 1 5 2
+7 6 4 1 2 5 3 9 8
+2 4 7 5 1 8 9 6 3
+8 1 5 9 3 6 7 2 4
+6 3 9 7 4 2 5 8 1
+
+Sudoku constraints: VERIFIED
+Glyph lookups: 57
+Dispatch: DISPATCH-401A2A1E84018525306FDEF2CA79570BDF68DC09BB695500
+
+=== FIRST INNER SEQUENCE ===
+SHAKE256 + zlib: SUCCESS
+Record: State Bus
+Record: Scarred Inscription
+```
+
+- Screenshot: Shake256 Final Flag (`./evidence/wlf-roll-call/04-shake256-final-flag.png`)
+
+### Step 5: Solution Walkthrough
+Step 1 — Solve Stage 1 (`C01`–`C35`) and Recover Archive Token All 35 sealed records were exported to `sealed_data.py` and solved sequentially using `solve.py` / `solve_all.py`, caching verified canonical results in `solved.json`: *Notable fix during Stage...
+
+### Step 6: Solution Script / Proof of Concept
+Core Stage 1 decryption helper (`solve.py` / `solve_all.py`): Core Stage 2 decryption helper (`stage2_init.py` / `stage2_solve.py`): All complete solver scripts and verified intermediate caches are preserved in the workspace (originally created in...
 
 ## Verified Flag
 ```text
@@ -566,4 +976,4 @@ BYPASS_CTF{3v3ry_m1551n9_f4c3_m4773r3d}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered WLF Roll Call.
+Deterministic verification across all Miscellaneous stages recovered WLF Roll Call.

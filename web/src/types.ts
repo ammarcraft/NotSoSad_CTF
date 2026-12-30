@@ -21,6 +21,14 @@ export interface ScreenshotEntry {
   caption: string;
 }
 
+export interface StepItem {
+  title: string;
+  explanation: string;
+  script?: ScriptEntry;
+  output?: TerminalOutputEntry;
+  screenshots?: ScreenshotEntry[];
+}
+
 export interface ChallengeWriteup {
   id: string;
   slug: string;
@@ -33,10 +41,7 @@ export interface ChallengeWriteup {
   description: string;
   overview: string;
   mechanism: string;
-  steps: string[];
-  scripts: ScriptEntry[];
-  terminalOutputs: TerminalOutputEntry[];
-  screenshots: ScreenshotEntry[];
+  steps: StepItem[];
   takeaway: string;
   artifactUrl?: string;
   artifactLabel?: string;

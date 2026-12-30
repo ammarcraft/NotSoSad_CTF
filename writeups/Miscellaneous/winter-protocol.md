@@ -11,22 +11,16 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/winter%20protocol)
 
-## Challenge Overview & Triage
-`Winter_Protocol.txt` is a 56-line sequential cryptographic archive chain. Line 1 is a JSON header describing the archive protocol plus a 57-layer budget-constrained graph optimization problem (`budget = 228`). Solving that initial problem produces a `DISPATCH-...` string that unlocks Record 1. Each of Records 1 through 54 is a base85-encoded, zlib-compressed, SHAKE256-XOR-encrypted JSON object containing two independent computational puzzles (`cases` array) spanning 94 distinct record types across cryptography, finite-field algebra, robust regression/geometry, DSP/audio decoding, image/nonogram reconstruction, DNA assembly, constraint...
+## Triage & Core Vulnerability Summary
+`Winter_Protocol.txt` is a 56-line sequential cryptographic archive chain. Line 1 is a JSON header describing the archive protocol plus a 57-layer budget-constrained graph optimization problem (`budget = 228`). Solving that initial problem produces a `DISPATCH-...` string that unlocks Record 1. Each of Records 1 through 54 is a base85-encoded, zlib-compressed, SHAKE256-XOR-encrypted JSON object containing two independent computational puzzles (`cases` array) spanning 94 distinct record types across cryptography, finite-field algebra, robust regression/geometry, DSP/audio decoding,...
 
 1. Extracting `Winter_Protocol.zip` yielded a single ASCII text file `Winter_Protocol.txt` with 56 lines (1,552,463 bytes). 2. Line 1 (12,224 bytes) parsed as JSON with top-level keys `['archive-record', 'budget', 'layers', 'glyphs']`: 3. Lines 2–56 follow the format `<decimal_seq>|<base85_ciphertext>`, where `seq` runs from `1` to `55`: - `seq=1`: `110,767` base85 chars - `seq=2`: `8,455` base85 chars - `seq=3`: `75,637` base85 chars - `seq=4`: `1,654` base85 chars - `seq=5`: `10,877` base85 chars - `seq=54`: `93,468` base85 chars - `seq=55`: `85` base85 chars
 
-## Core Mechanism / Vulnerability / Math
-Every archive record `seq` (1-based) is encrypted with a deterministic stream cipher chained on the exact canonical solution of the previous batch: 1. Decode the base85 ciphertext: `ct = base64.b85decode(ct_b85)`. 2. Derive the keystream of length `len(ct)`: `ks = SHAKE256(b"WP" || struct.pack(">I", seq) || previous.encode("utf-8"))`. 3. XOR and decompress: `plaintext = zlib.decompress(ct XOR ks).decode("utf-8")`. Because `zlib.decompress` fails immediately with `incorrect header check` if even a single character of `previous` is wrong, the archive itself strictly validates every batch answer before unlocking the next record.
+**Core Mechanism:** Every archive record `seq` (1-based) is encrypted with a deterministic stream cipher chained on the exact canonical solution of the previous batch: 1. Decode the base85 ciphertext: `ct = base64.b85decode(ct_b85)`. 2. Derive the keystream of length `len(ct)`: `ks = SHAKE256(b"WP" || struct.pack(">I", seq) || previous.encode("utf-8"))`. 3. XOR and decompress: `plaintext = zlib.decompress(ct XOR ks).decode("utf-8")`.
 
-## Step-by-Step Execution
-1. Load cached answers and `previous` strings from `state.json`.
-2. Decrypt the next batch `seq`.
-3. If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
-4. Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.: In total, 94 unique record types were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
-
-## Scripts & Terminal Output Proof
-### `solve_dispatch.py`
+## Chronological Investigation & Execution
+### Step 1: Load cached answers and `previous` strings from `state.json`.
+*Script (`solve_dispatch.py`):*
 ```python
 import sys
 import json
@@ -142,7 +136,10 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### `replay_all.py`
+- Screenshot: Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
+
+### Step 2: Decrypt the next batch `seq`.
+*Script (`replay_all.py`):*
 ```python
 import json
 import hashlib
@@ -215,7 +212,7 @@ print("\n=== FINAL FLAG ===")
 print(flag)
 ```
 
-### dispatch-output.txt
+*Output (dispatch-output.txt):*
 ```text
 === DISPATCH RECOVERY ===
 Algorithm: layered dynamic programming
@@ -236,7 +233,10 @@ Case 1: Carry Cipher
 Case 2: Mosaic of Salt: Damaged Tesserae
 ```
 
-### solver-output.txt
+- Screenshot: Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
+
+### Step 3: If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
+*Output (solver-output.txt):*
 ```text
 === WINTER PROTOCOL ARCHIVE REPLAY ===
 Mode: recorded-answer cryptographic replay
@@ -276,10 +276,10 @@ Batch 27/55: VERIFIED | 2 cases
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
-- Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
-- Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
+- Screenshot: Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
+
+### Step 4: Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.
+In total, **94 unique record types** were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
 
 ## Verified Flag
 ```text
@@ -287,4 +287,4 @@ BYPASS_CTF{winter_protocol_ab5a310c75cfd31b3c68c296e79018fb}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Winter Protocol.
+Deterministic verification across all Miscellaneous stages recovered Winter Protocol.

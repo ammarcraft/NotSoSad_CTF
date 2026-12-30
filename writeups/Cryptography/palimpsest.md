@@ -11,25 +11,16 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/palimpsest)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 PALIMPSEST is a stateful wheel-cipher reconstruction challenge. The machine's public wiring was supplied, but its wheel-stepping algorithm was missing. The objective was to recover the stepping mechanism from known traffic, decrypt the target message, and recover the AES-256 key needed to decrypt the flag. The recovered mechanism uses ten wheels, persistent movement directions, a selector that carries state between keypresses, and conditional propagation between related wheels.
 
 - The public machine and wiring were supplied; the missing component was the rule for advancing wheels. - Calibration records and sample traffic provided constraints for reconstructing and checking the missing state transitions. - The recovered rule depended not only on wheel positions but also on persistent movement directions and the last wheel moved. - Successful decryption of the target alone was not the final validation: the encrypted flag also required AES-GCM authentication.
 
-## Core Mechanism / Vulnerability / Math
-The challenge exposes a partially specified deterministic cipher. Known traffic constrains the missing state-update rule. In the recovered implementation, movement is stateful: each wheel retains a direction, and the previous keypress influences the starting wheel of the next press. The initial direction of every wheel is `+1`, and the initial selector is wheel `7`. For a plaintext character represented by `plaintext_value`, the recorded starting-wheel expression is: Each visited wheel advances in its stored direction.
+**Core Mechanism:** The challenge exposes a partially specified deterministic cipher. Known traffic constrains the missing state-update rule. In the recovered implementation, movement is stateful: each wheel retains a direction, and the previous keypress influences the starting wheel of the next press. The initial direction of every wheel is `+1`, and the initial selector is wheel `7`. For a plaintext character represented by `plaintext_value`, the recorded starting-wheel expression is: Each visited wheel advances in its stored direction.
 
-## Step-by-Step Execution
-1. Initialize all wheel directions to `+1`.
-2. Initialize the selector to wheel `7`.
-3. Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
-4. Advance each visited wheel in its stored direction.
-5. Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
-6. If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
-7. Stop on an already visited wheel or when no next wheel exists.
-
-## Scripts & Terminal Output Proof
-### `palimpsest_replay.py`
+## Chronological Investigation & Execution
+### Step 1: Initialize all wheel directions to `+1`.
+*Script (`palimpsest_replay.py`):*
 ```python
 import json,itertools
 m=json.load(open('machine.json')); records=json.load(open('short_records.json'))['records']; samples=json.load(open('samples.json'))['messages']
@@ -77,7 +68,10 @@ print('GCM authentication: verified')
 print(flag.decode())
 ```
 
-### solver-output.txt
+- Screenshot: Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
+
+### Step 2: Initialize the selector to wheel `7`.
+*Output (solver-output.txt):*
 ```text
 R1 ciphertext and per-press windows OK
 R2 ciphertext and per-press windows OK
@@ -108,15 +102,19 @@ GCM authentication: verified
 BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
-- Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
-- Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
+- Screenshot: Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
 
+### Step 3: Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
+- Screenshot: Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
+
+### Step 4: Advance each visited wheel in its stored direction.
+### Step 5: Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
+### Step 6: If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
+### Step 7: Stop on an already visited wheel or when no next wheel exists.
 ## Verified Flag
 ```text
 BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Palimpsest.
+Deterministic verification across all Cryptography stages recovered Palimpsest.

@@ -11,22 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/firefly%20archive)
 
-## Challenge Overview & Triage
-The challenge publishes two moment archives (`vellum` and `glass`) derived from a Galois-invariant configuration of 21 2-jets over $K = \mathbb{F}_p[i]$, where $p = 2^{31} - 1 = 2147483647$. Both archives share the same underlying 21 intersection points and first-order slopes, but differ in their second-order curvatures (`curve_a` vs. `curve_b`). Before encoding `glass`, a secret $\mathbb{F}_p$-rational quadratic Cremona transformation $T = L \circ Q \circ R$ is applied to its 2-jets. The objective is to: 1. Recover all 21 2-jets $(x, y, \text{slope}, \text{curve})$ from both `vellum` and `glass`. 2.
+## Triage & Core Vulnerability Summary
+The challenge publishes two moment archives (`vellum` and `glass`) derived from a Galois-invariant configuration of 21 2-jets over K = F_p[i], where p = 2^31 - 1 = 2147483647. Both archives share the same underlying 21 intersection points and first-order slopes, but differ in their second-order curvatures (`curve_a` vs. `curve_b`). Before encoding `glass`, a secret F_p-rational quadratic Cremona transformation T = L circ Q circ R is applied to its 2-jets. The objective is to: 1. Recover all 21 2-jets (x, y, textslope, textcurve) from both `vellum` and `glass`. 2.
 
-Inspection of `firefly-archive.zip` and its extracted files revealed: 1. Field and parameters (`jet_spec.py`): - Prime $p = 2147483647 = 2^{31} - 1 \equiv 3 \pmod 4$, so $K = \mathbb{F}_p[i]$ with $i^2 = -1$ is the quadratic extension field $\mathbb{F}_{p^2}$. - `DEGREE = 25`, `LINES = 7`, `POINTS = 7 6 // 2 = 21`. - Note: The docstring of `key_for` mentions `"all 15 intersections"`, whereas the actual constant in `jet_spec.py` is `POINTS = 21`. 2. Underlying geometry (`challenge.py:geometry`): - 7 lines in the plane: 3 complex-conjugate pairs over $K$ and 1 rational line over $\mathbb{F}_p$.
+Inspection of `firefly-archive.zip` and its extracted files revealed: 1. **Field and parameters (`jet_spec.py`):** - Prime p = 2147483647 = 2^31 - 1 ≡ 3 pmod 4, so K = F_p[i] with i^2 = -1 is the quadratic extension field F_p^2. - `DEGREE = 25`, `LINES = 7`, `POINTS = 7 * 6 // 2 = 21`. - Note: The docstring of `key_for` mentions `"all 15 intersections"`, whereas the actual constant in `jet_spec.py` is `POINTS = 21`. 2. **Underlying geometry (`challenge.py:geometry`):** - 7 lines in the plane: 3 complex-conjugate pairs over K and 1 rational line over F_p.
 
-## Core Mechanism / Vulnerability / Math
-1. Jet recovery via Catalecticant (Hankel) matrices: Because $\Lambda$ vanishes on the ideal $I_Z$ of the length-$63$ fat-jet scheme $Z = \bigcup_{j=1}^{21} \mathcal{J}_j$, the Catalecticant matrix $H_{d_1, d_2}[m_1, m_2] = \Lambda(m_1 m_2)$ for $d_1 + d_2 \le 25$ has rank at most $63$. Choosing $d_1 = 11$ ($\binom{13}{2} = 78$ rows) and $d_2 = 12$ ($\binom{14}{2} = 91$ columns) gives $d_1 + d_2 + 1 = 24 \le 25$ and yields exact rank $63$ for both archives.
+**Core Mechanism:** 1. **Jet recovery via Catalecticant (Hankel) matrices:** Because Lambda vanishes on the ideal I_Z of the length-63 fat-jet scheme Z = bigcup_j=1^21 mathcalJ_j, the Catalecticant matrix H_d_1, d_2[m_1, m_2] = Lambda(m_1 m_2) for d_1 + d_2 ≤ 25 has rank at most 63. Choosing d_1 = 11 (binom132 = 78 rows) and d_2 = 12 (binom142 = 91 columns) gives d_1 + d_2 + 1 = 24 ≤ 25 and yields exact rank 63 for both archives.
 
-## Step-by-Step Execution
-1. Inspect workspace and extract the archive: Output confirmed the three files (`challenge.py`, `jet_spec.py`, `instance.json`), which were extracted to `scratch/firefly/`:
-2. Check available Python environment: Output:
-3. Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`): We built `extract_jets.py` to unscale the moments, form the $78 \times 91$ Catalecticant matrix $H_{11,12}$, compute $M_x$ and $M_y$, factor the square-free characteristic polynomial of $M_x$ via Cantor-Zassenhaus, and extract $(y_j, s_j, c_j)$ from each 3D...
-4. Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`): We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 conics in `glass`. - Intersect the real and imaginary parts of a non-rational conic using the cubic discriminant polynomial $\det(M_1 + t M_2) = 0$ and verify the 3 common rational...
+## Chronological Investigation & Execution
+### Step 1: Inspect workspace and extract the archive
+Output confirmed the three files (`challenge.py`, `jet_spec.py`, `instance.json`), which were extracted to `scratch/firefly/`:
 
-## Scripts & Terminal Output Proof
-### `jet_spec.py`
+*Script (`jet_spec.py`):*
 ```python
 """Public arithmetic and flag serialization for Palimpsest: The Jet Switch."""
 
@@ -124,199 +120,27 @@ def seal(flag, records):
     return {'ciphertext': ciphertext.hex(), 'mac': mac.hex()}
 ```
 
-### `challenge.py`
-```python
-import itertools
-import math
+- Screenshot: Archive Inspection (`./evidence/firefly-archive/01-archive-inspection.png`)
 
-from jet_spec import K, P, DEGREE, LINES, POINTS, seal
+### Step 2: Check available Python environment
+Output:
 
-ZERO, ONE = K(0), K(1)
-
-def transpose(matrix):
-    return [list(col) for col in zip(*matrix)]
-
-
-def mv(matrix, vector):
-    return [sum((a*b for a, b in zip(row, vector)), ZERO) for row in matrix]
-
-
-def cross(a, b):
-    return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
-
-
-def normalize(vector):
-    scale = next(a for a in vector if a).inverse()
-    return tuple(a*scale for a in vector)
-
-
-def intersect(a, b):
-    x, y, z = cross(a, b)
-    return x/z, y/z
-
-
-def line_through(a, b):
-    return normalize(cross((*a, ONE), (*b, ONE)))
-
-
-def series_product(a, b):
-    return (a[0]*b[0], a[0]*b[1]+a[1]*b[0], a[0]*b[2]+a[1]*b[1]+a[2]*b[0])
-
-
-def series_divide(n, d):
-    a = n[0]/d[0]
-    b = (n[1]-a*d[1])/d[0]
-    c = (n[2]-a*d[2]-b*d[1])/d[0]
-    return a, b, c
-
-
-def transform_jet(jet, matrix):
-    x, y, slope, curve = jet
-    vectors = ((x, y, ONE), (ONE, slope, ZERO), (ZERO, curve, ZERO))
-    u, v, w = transpose([mv(matrix, direction) for direction in vectors])
-    x0, x1, x2 = series_divide(u, w)
-    y0, y1, y2 = series_divide(v, w)
-    new_slope = y1/x1
-    new_curve = (y2-new_slope*x2)/(x1*x1)
-    return x0, y0, new_slope, new_curve
-
-
-def transform_quadratic_jet(jet, matrix):
-    x, y, slope, curve = jet
-    u = (x, ONE, ZERO)
-    v = (y, slope, curve)
-    terms = (series_product(u, u), series_product(u, v), series_product(v, v),
-             u, v, (ONE, ZERO, ZERO))
-    numerator_x, numerator_y, denominator = [
-        tuple(sum((a*term[d] for a, term in zip(row, terms)), ZERO) for d in range(3))
-        for row in matrix
-    ]
-    x0, x1, x2 = series_divide(numerator_x, denominator)
-    y0, y1, y2 = series_divide(numerator_y, denominator)
-    new_slope = y1/x1
-    return x0, y0, new_slope, (y2-new_slope*x2)/(x1*x1)
-
-
-def determinant(matrix):
-    return sum(a*b for a,b in zip(matrix[0], cross(matrix[1], matrix[2])))
-
-
-def random_k(rng, rational=False):
-    return K(rng.randrange(P), 0 if rational else rng.randrange(P))
-
-
-def geometry(rng):
-    while True:
-        lines = []
-        for _ in range(LINES//2):
-            line = (ONE, random_k(rng), random_k(rng))
-            lines.extend((line, tuple(x.conjugate() for x in line)))
-        lines.append((ONE, random_k(rng, True), random_k(rng, True)))
-        if len(set(lines)) != LINES:
-            continue
-        try:
-            points = [intersect(a, b) for a, b in itertools.combinations(lines, 2)]
-        except ValueError:
-            continue
-        if len(set(points)) != POINTS or len({x for x, _ in points}) != POINTS:
-            continue
-        by_line = {}
-        for a, b in itertools.combinations(points, 2):
-            by_line.setdefault(line_through(a, b), set()).update((a, b))
-        recovered = {line for line, pts in by_line.items() if len(pts) >= LINES-1}
-        if recovered == {normalize(line) for line in lines}:
-            return points
-
-
-def make_jets(points, rng):
-    a, b = {}, {}
-    for point in points:
-        if point in a:
-            continue
-        partner = tuple(x.conjugate() for x in point)
-        fixed = partner == point
-        slope = random_k(rng, fixed)
-        curve_a, curve_b = random_k(rng, fixed), random_k(rng, fixed)
-        a[point] = (*point, slope, curve_a)
-        b[point] = (*point, slope, curve_b)
-        a[partner] = tuple(x.conjugate() for x in a[point])
-        b[partner] = tuple(x.conjugate() for x in b[point])
-    return a, b
-
-
-def change_chart(jets, rng):
-    cremona = [[ZERO, ZERO, ZERO, ZERO, ONE, ZERO],
-               [ZERO, ZERO, ZERO, ONE, ZERO, ZERO],
-               [ZERO, ONE, ZERO, ZERO, ZERO, ZERO]]
-    while True:
-        left = [[random_k(rng, True) for _ in range(3)] for _ in range(3)]
-        right = [[random_k(rng, True) for _ in range(3)] for _ in range(3)]
-        try:
-            if not determinant(left) or not determinant(right):
-                continue
-            switched = [transform_jet(transform_quadratic_jet(transform_jet(jet, right), cremona), left)
-                        for jet in jets]
-        except ValueError:
-            continue
-        if len({jet[0] for jet in switched}) == POINTS:
-            return switched
-
-
-def random_weights(jets, rng):
-    by_point = {}
-    for jet in jets:
-        point = jet[:2]
-        if point in by_point:
-            continue
-        partner = tuple(x.conjugate() for x in point)
-        fixed = partner == point
-        top = ZERO
-        while not top:
-            top = random_k(rng, fixed)
-        weights = (random_k(rng, fixed), random_k(rng, fixed), top)
-        by_point[point] = weights
-        by_point[partner] = tuple(w.conjugate() for w in weights)
-    return by_point
-
-
-def powers(series):
-    result = [(ONE, ZERO, ZERO)]
-    for _ in range(DEGREE):
-        result.append(series_product(result[-1], series))
-    return result
-
-
-def encode(jets, rng):
-    weights = random_weights(jets, rng)
-    coordinates = [(a, b) for a in range(DEGREE+1) for b in range(DEGREE+1-a)]
-    moments = {ab: ZERO for ab in coordinates}
-    for x, y, slope, curve in jets:
-        x_powers = powers((x, ONE, ZERO))
-        y_powers = powers((y, slope, curve))
-        for a, b in coordinates:
-            value = series_product(x_powers[a], y_powers[b])
-            moments[a, b] += sum((w*s for w, s in zip(weights[x, y], value)), ZERO)
-    coefficients = []
-    for a, b in coordinates:
-        if moments[a, b].b:
-            raise ValueError('archive failed Galois descent')
-        coefficient = math.comb(DEGREE, a)*math.comb(DEGREE-a, b)*moments[a, b].a % P
-        coefficients.append([a, b, coefficient])
-    rng.shuffle(coefficients)
-    return coefficients
-
-
-def generate(flag, rng):
-    points = geometry(rng)
-    a, b = make_jets(points, rng)
-    records = [(x, y, b[x, y][3]-a[x, y][3]) for x, y in points]
-    return {'format': 'jet-switch-1',
-            'vellum': encode(list(a.values()), rng),
-            'glass': encode(change_chart(list(b.values()), rng), rng),
-            'seal': seal(flag, records)}
+```bash
+python3 --version && python3 -c "import numpy; print('numpy', numpy.__version__)" && which sage || true
 ```
 
-### `extract_jets.py`
+*Output (Step Output):*
+```text
+Python 3.14.10
+   numpy 2.4.6
+```
+
+- Screenshot: Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
+
+### Step 3: Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`)
+We built `extract_jets.py` to unscale the moments, form the 78 × 91 Catalecticant matrix H_11,12, compute M_x and M_y, factor the square-free characteristic polynomial of M_x via Cantor-Zassenhaus, and extract (y_j, s_j, c_j) from each 3D generalized eigenspace (asserting exact agreement on tv and t^2 v). Output (duration: 30s):
+
+*Script (`extract_jets.py`):*
 ```python
 import json
 import math
@@ -741,51 +565,58 @@ if __name__ == "__main__":
     main()
 ```
 
-### cremona_recovery.log
-```text
-Finding lines in A...
-  found 7 lines in A
-Finding conics in B...
-  rational points: 3, conjugate pairs: 9
-  rational conics found: 1
-  total conics found: 7
-  rational conics: 1, non-rational: 6
-  cubic roots in F_p: 3
-  conic intersection points (4): [(1, 0, 2032020621, 0, 1567643502, 0), (1, 0, 1665910151, 0, 1995725407, 0), (1, 0, 921527817, 0, 102000969, 0), (1, 0, 1521305260, 0, 1591444399, 0)]
-  verified base points on all 7 conics: 3
-Applying Q o L0^{-1} to jets_b...
-  found 7 lines in B' = Q(L0^-1(B))
-Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...
-Found S in PGL_3(F_p)!
-All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!
-MAC match: True
-FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
-```
-
-### jet_extraction.log
+*Output (Step Output):*
 ```text
 Processing vellum (A)...
-  d1=11, d2=12: shape=(78, 91), rank=63
-  charpoly degree = 63
-  square-free degree = 21
-  irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-  Successfully extracted and verified all 21 jets!
-Processing glass (B)...
-  d1=11, d2=12: shape=(78, 91), rank=63
-  charpoly degree = 63
-  square-free degree = 21
-  irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-  Successfully extracted and verified all 21 jets!
-Saved jets.json
+     d1=11, d2=12: shape=(78, 91), rank=63
+     charpoly degree = 63
+     square-free degree = 21
+     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+     Successfully extracted and verified all 21 jets!
+   Processing glass (B)...
+     d1=11, d2=12: shape=(78, 91), rank=63
+     charpoly degree = 63
+     square-free degree = 21
+     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+     Successfully extracted and verified all 21 jets!
+   Saved jets.json
 ```
 
-## Evidence & Screenshots
-- Archive Inspection (`./evidence/firefly-archive/01-archive-inspection.png`)
-- Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
-- Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
-- Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
-- Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
-- Jet Verification (`./evidence/firefly-archive/06.1-jet-verification.png`)
+- Screenshot: Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
+
+### Step 4: Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`)
+We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 conics in `glass`. - Intersect the real and imaginary parts of a non-rational conic using the cubic discriminant polynomial det(M_1 + t M_2) = 0 and verify the 3 common rational base points on all 7 conics.
+
+```bash
+python3 firefly/solve_cremona.py
+```
+
+*Output (Step Output):*
+```text
+Finding lines in A...
+     found 7 lines in A
+   Finding conics in B...
+     rational points: 3, conjugate pairs: 9
+     rational conics found: 1
+     total conics found: 7
+     rational conics: 1, non-rational: 6
+     cubic roots in F_p: 3
+     conic intersection points (4): [(1, 0, 2032020621, 0, 1567643502, 0), (1, 0, 1665910151, 0, 1995725407, 0), (1, 0, 921527817, 0, 102000969, 0), (1, 0, 1521305260, 0, 1591444399, 0)]
+     verified base points on all 7 conics: 3
+   Applying Q o L0^{-1} to jets_b...
+     found 7 lines in B' = Q(L0^-1(B))
+   Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...
+   Found S in PGL_3(F_p)!
+   All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!
+   MAC match: True
+   FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
+```
+
+- Screenshot: Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
+- Screenshot: Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
+- Screenshot: Jet Verification (`./evidence/firefly-archive/06.1-jet-verification.png`)
+- Screenshot: Jet Verification (`./evidence/firefly-archive/06.2-jet-verification.png`)
+- Screenshot: Cremona Recovery (`./evidence/firefly-archive/07-cremona-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -793,4 +624,4 @@ BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Firefly Archive.
+Deterministic verification across all Cryptography stages recovered Firefly Archive.

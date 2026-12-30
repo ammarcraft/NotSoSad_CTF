@@ -11,24 +11,67 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/seattle%20subway)
 
-## Challenge Overview & Triage
-Seattle Subway Echo is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1. Stage 1 (Outer WAV): Deconvolve 14 stereo PCM segments across an unknown causal integer 2×2 MIMO impulse response using isolated calibration impulses to recover a 392-character hex token, then decrypt and inflate the `bDAT` chunk. 2. Stage 2 (Inner WAV): Demodulate a dual-tone FSK signal using a 32-symbol Base32 pilot to recover a dispatch string (`DISPATCH-...`) verified by CRC32. 3.
+## Triage & Core Vulnerability Summary
+**Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1. **Stage 1 (Outer WAV):** Deconvolve 14 stereo PCM segments across an unknown causal integer 2×2 MIMO impulse response using isolated calibration impulses to recover a 392-character hex token, then decrypt and inflate the `bDAT` chunk. 2. **Stage 2 (Inner WAV):** Demodulate a dual-tone FSK signal using a 32-symbol Base32 pilot to recover a dispatch string (`DISPATCH-...`) verified by CRC32. 3.
 
 Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes. `scipy.io.wavfile.read` also emitted: Manual RIFF chunk parsing revealed two custom chunks after `fmt ` and `data`:
 
-## Core Mechanism / Vulnerability / Math
-1. Outer WAV (`bCFG` / `bDAT`): - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames). - Within each segment, `y[t] = sum_d H[d] x[t-d]` with exact integer arithmetic, causal `2×2` impulse response `H[d]` (max delay ≤ 13), and zero initial history. - Calibration impulses: `x[0] = (100, 0)` and `x[20] = (0, 100)`, isolated before the next impulse, so columns 0 and 1 of `H[d]` are read directly from `y[d] // 100` and `y[20 + d] // 100`.
+**Core Mechanism:** 1. **Outer WAV (`bCFG` / `bDAT`):** - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames). - Within each segment, `y[t] = sum_d H[d] x[t-d]` with exact integer arithmetic, causal `2×2` impulse response `H[d]` (max delay ≤ 13), and zero initial history. - Calibration impulses: `x[0] = (100, 0)` and `x[20] = (0, 100)`, isolated before the next impulse, so columns 0 and 1 of `H[d]` are read directly from `y[d] // 100` and `y[20 + d] // 100`.
 
-## Step-by-Step Execution
-1. 1. Seattle Subway Echo: - Points: 150 - Author: `jasuskixd` - Flag Format: `BYPASS_CTF{...}`
-2. Challenge Overview: Seattle Subway Echo is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1.
-3. Initial Observations: Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes.
-4. Technical Analysis: 1. Outer WAV (`bCFG` / `bDAT`): - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames).
-5. Solution Walkthrough: Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`,...
-6. Solution Script / Proof of Concept: Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
+## Chronological Investigation & Execution
+### Step 1: 1. Seattle Subway Echo
+- **Points:** 150 - **Author:** `jasuskixd` - **Flag Format:** `BYPASS_CTF{...}`
 
-## Scripts & Terminal Output Proof
-### `recover_inner.py`
+*Script (`inspect_audio.py`):*
+```python
+import wave
+import struct
+import json
+import hashlib
+from pathlib import Path
+
+p = Path("Seattle_Subway_Echo.wav")
+raw = p.read_bytes()
+
+print("=== ORIGINAL WAV ===")
+print("Filename:", p.name)
+print("Size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+
+with wave.open(str(p), "rb") as w:
+    print("Channels:", w.getnchannels())
+    print("Sample rate:", w.getframerate())
+    print("Bit depth:", w.getsampwidth()*8)
+    print("Frames:", w.getnframes())
+    print("Duration:", w.getnframes()/w.getframerate())
+
+print("\n=== RIFF CHUNKS ===")
+
+pos = 12
+while pos+8 <= len(raw):
+    tag,n = struct.unpack_from("<4sI",raw,pos)
+    print(f"{tag.decode():5s} Offset={pos:6d} Size={n}")
+
+    if tag == b"bCFG":
+        cfg = json.loads(raw[pos+8:pos+8+n])
+        Path("replay/bCFG.json").write_text(json.dumps(cfg,indent=2))
+
+    pos += 8+n+(n%2)
+
+print("\n=== HIDDEN CAPTURE CONFIGURATION ===")
+print("Segments:",len(cfg["capture"]["segments"]))
+print("Frames per segment:",cfg["capture"]["segments"][0]["frames"])
+print("Archive chunk:",cfg["archive_chunk"])
+print("Expected inner WAV size:",cfg["archive"]["bytes"])
+print("Metadata extraction: PASSED")
+```
+
+- Screenshot: Wav Hidden Chunks (`./evidence/seattle-subway-echo/01-wav-hidden-chunks.png`)
+
+### Step 2: Challenge Overview
+**Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1.
+
+*Script (`recover_inner.py`):*
 ```python
 import struct
 import json
@@ -131,7 +174,30 @@ print("SHA256:",digest)
 print("Archive integrity: VERIFIED")
 ```
 
-### `recover_dispatch.py`
+*Output (dispatch-output.txt):*
+```text
+=== DUAL-TONE FSK DEMODULATION ===
+Audio samples: 47616
+Symbol blocks: 124
+Unique pilot mappings: 32
+Base32 symbols: 92
+Dispatch CRC32: 2144538797
+CRC32 verification: PASSED
+
+=== ENCRYPTED ARCHIVE ===
+Encrypted layers: 19
+Encrypted payload bytes: 331627
+
+=== RECOVERED DISPATCH ===
+DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6
+```
+
+- Screenshot: Mimo Inner Wav Recovery (`./evidence/seattle-subway-echo/02-mimo-inner-wav-recovery.png`)
+
+### Step 3: Initial Observations
+Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes. `scipy.io.wavfile.read` also emitted: Manual RIFF chunk parsing revealed two custom chunks after `fmt ` and `data`:
+
+*Script (`recover_dispatch.py`):*
 ```python
 import wave
 import base64
@@ -207,69 +273,7 @@ print(dispatch.decode())
 Path("replay/dispatch.txt").write_bytes(dispatch)
 ```
 
-### `inspect_audio.py`
-```python
-import wave
-import struct
-import json
-import hashlib
-from pathlib import Path
-
-p = Path("Seattle_Subway_Echo.wav")
-raw = p.read_bytes()
-
-print("=== ORIGINAL WAV ===")
-print("Filename:", p.name)
-print("Size:", len(raw), "bytes")
-print("SHA256:", hashlib.sha256(raw).hexdigest())
-
-with wave.open(str(p), "rb") as w:
-    print("Channels:", w.getnchannels())
-    print("Sample rate:", w.getframerate())
-    print("Bit depth:", w.getsampwidth()*8)
-    print("Frames:", w.getnframes())
-    print("Duration:", w.getnframes()/w.getframerate())
-
-print("\n=== RIFF CHUNKS ===")
-
-pos = 12
-while pos+8 <= len(raw):
-    tag,n = struct.unpack_from("<4sI",raw,pos)
-    print(f"{tag.decode():5s} Offset={pos:6d} Size={n}")
-
-    if tag == b"bCFG":
-        cfg = json.loads(raw[pos+8:pos+8+n])
-        Path("replay/bCFG.json").write_text(json.dumps(cfg,indent=2))
-
-    pos += 8+n+(n%2)
-
-print("\n=== HIDDEN CAPTURE CONFIGURATION ===")
-print("Segments:",len(cfg["capture"]["segments"]))
-print("Frames per segment:",cfg["capture"]["segments"][0]["frames"])
-print("Archive chunk:",cfg["archive_chunk"])
-print("Expected inner WAV size:",cfg["archive"]["bytes"])
-print("Metadata extraction: PASSED")
-```
-
-### dispatch-output.txt
-```text
-=== DUAL-TONE FSK DEMODULATION ===
-Audio samples: 47616
-Symbol blocks: 124
-Unique pilot mappings: 32
-Base32 symbols: 92
-Dispatch CRC32: 2144538797
-CRC32 verification: PASSED
-
-=== ENCRYPTED ARCHIVE ===
-Encrypted layers: 19
-Encrypted payload bytes: 331627
-
-=== RECOVERED DISPATCH ===
-DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6
-```
-
-### mimo-output.txt
+*Output (mimo-output.txt):*
 ```text
 === INTEGER MIMO DECONVOLUTION ===
 Seg 00: delay=11 det=31 bytes=4dc8799bf5e18b0102a6f523c4eb
@@ -294,11 +298,92 @@ SHA256: 9df08e898addb6499b80a567375f9656dfa08002516e3be275ea3f88a6ed2a62
 Archive integrity: VERIFIED
 ```
 
-## Evidence & Screenshots
-- Wav Hidden Chunks (`./evidence/seattle-subway-echo/01-wav-hidden-chunks.png`)
-- Mimo Inner Wav Recovery (`./evidence/seattle-subway-echo/02-mimo-inner-wav-recovery.png`)
-- Fsk Dispatch Recovery (`./evidence/seattle-subway-echo/03-fsk-dispatch-recovery.png`)
-- Archive Flag Recovery (`./evidence/seattle-subway-echo/04-archive-flag-recovery.png`)
+- Screenshot: Fsk Dispatch Recovery (`./evidence/seattle-subway-echo/03-fsk-dispatch-recovery.png`)
+
+### Step 4: Technical Analysis
+1. **Outer WAV (`bCFG` / `bDAT`):** - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames).
+
+*Script (`lib.py`):*
+```python
+import struct, json, zlib, hashlib
+import numpy as np
+
+WAV_PATH = 'Seattle_Subway_Echo_recovered.wav'
+DISPATCH = 'DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6'
+
+def load_cts():
+    with open(WAV_PATH, 'rb') as f:
+        raw = f.read()
+    chunks = {}
+    pos = 12
+    while pos + 8 <= len(raw):
+        cid = raw[pos:pos+4]
+        csize = struct.unpack('<I', raw[pos+4:pos+8])[0]
+        chunks[cid] = raw[pos+8:pos+8+csize]
+        pos += 8 + csize + (csize & 1)
+    ecar = chunks[b'ecAR']
+    cts = []
+    p = 0
+    while p < len(ecar):
+        ln = struct.unpack('>I', ecar[p:p+4])[0]
+        p += 4
+        cts.append(ecar[p:p+ln])
+        p += ln
+    return cts
+
+def decrypt_layer(ct, seq, prev):
+    seed = b'EC' + struct.pack('>I', seq) + prev.encode('utf-8')
+    ks = hashlib.shake_256(seed).digest(len(ct))
+    comp = bytes(a ^ b for a, b in zip(ct, ks))
+    return zlib.decompress(comp)
+
+def parse_lnp3(data):
+    assert data[:4] == b'LNP3', f'Bad magic: {data[:4]!r}'
+    p = 4
+    recs = []
+    while p < len(data):
+        ln = struct.unpack('<I', data[p:p+4])[0]
+        p += 4
+        recs.append(json.loads(data[p:p+ln].decode('utf-8')))
+        p += ln
+    return recs
+
+def get_layer_records(seq, prev):
+    cts = load_cts()
+    pt = decrypt_layer(cts[seq - 1], seq, prev)
+    if seq == len(cts):
+        return pt
+    return parse_lnp3(pt)
+```
+
+*Output (solver-output.txt):*
+```text
+=== ENCRYPTED ARCHIVE REPLAY ===
+Encrypted layers: 19
+Mode: cached canonical answers
+
+Layers 1-01: DECRYPTED | Records: 2
+Layers 1-03: DECRYPTED | Records: 6
+Layers 1-06: DECRYPTED | Records: 12
+Layers 1-09: DECRYPTED | Records: 18
+Layers 1-12: DECRYPTED | Records: 24
+Layers 1-15: DECRYPTED | Records: 30
+Layers 1-18: DECRYPTED | Records: 36
+
+Technical records recovered: 36
+Layers decrypted: 19/19
+
+=== FINAL FLAG ===
+BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
+```
+
+- Screenshot: Archive Flag Recovery (`./evidence/seattle-subway-echo/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`, verified divisibility by 70, and decrypted...
+
+### Step 6: Solution Script / Proof of Concept
+Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
 
 ## Verified Flag
 ```text
@@ -306,4 +391,4 @@ BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Seattle Subway Echo.
+Deterministic verification across all Forensics stages recovered Seattle Subway Echo.

@@ -11,24 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Fedra%20blackout%20logs)
 
-## Challenge Overview & Triage
-`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. `BLKCAP7` outer disk image: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205 RAID-5-style XOR-parity extents (`kind 1` data / `kind 2` parity). Reconstructing the extents and zlib-inflating yields a 1,062,912-byte `BLKT2` image. 2. `BLKT2` sector log: 2,076 big-endian 512-byte sectors containing `CLK2` clock-sync records, `HIX2` hash-chained headers, `PLF2` split/XOR-masked payload fragments across two storage media, and 435 `PLX4` transport sectors.
+## Triage & Core Vulnerability Summary
+`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. **`BLKCAP7` outer disk image**: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205 RAID-5-style XOR-parity extents (`kind 1` data / `kind 2` parity). Reconstructing the extents and zlib-inflating yields a 1,062,912-byte `BLKT2` image. 2.
 
 1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record layout, calibration pairs, root pointer, extent parity scheme, and expected archive digest. 2. Verifying sizes confirmed zero padding between records: - `1997 + 1383 * 1040 = 1440317` bytes (exact match to file size). 3.
 
-## Core Mechanism / Vulnerability / Math
-- Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents): Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`. Logical-to-physical tag mapping is a fixed 16-bit permutation followed by XOR with `mask = cal[0] = 0x20e4`. Inverting this mapping across all 57 calibration pairs recovers logical tags. Traversing `kind 5` (`[7095, 19]`) → `kind 4` → 41 `kind 3` records yields 205 extents (`0..204`).
+**Core Mechanism:** - **Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents):** Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`. Logical-to-physical tag mapping is a fixed 16-bit permutation followed by XOR with `mask = cal[0] = 0x20e4`. Inverting this mapping across all 57 calibration pairs recovers logical tags. Traversing `kind 5` (`[7095, 19]`) → `kind 4` → 41 `kind 3` records yields 205 extents (`0..204`).
 
-## Step-by-Step Execution
-1. 1. FEDRA Blackout Logs: Points: 150 Author: `jasuskixd`
-2. Challenge Overview: `FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. `BLKCAP7` outer disk image: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5`...
-3. Initial Observations: 1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record...
-4. Technical Analysis: - Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents): Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) |...
-5. Solution Walkthrough: Step 1: Inspect the `BLKCAP7` header Parsed header summary: - `Magic: b'BLKCAP7\x00'` - `Header len: 1981`, `Record count: 1383` - `root: [[7095, 19, "eb2ee2ddc1531d388ac4b11a8ac2af28a252abecefd937086bbac0395d839331"]]`...
-6. Solution Script / Proof of Concept: Core helper library (`plx4_lib.py`) used to unlock all 17 `PLX4` sequences: All complete layer and sequence scripts are preserved in ``: - `reconstruct.py` (Layer 1: `BLKCAP7` → `archive.bin`) - `solve_blkt2_v2.py`...
+## Chronological Investigation & Execution
+### Step 1: 1. FEDRA Blackout Logs
+**Points:** 150 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `inspect_image.py`
+*Script (`inspect_image.py`):*
 ```python
 import struct
 import json
@@ -66,7 +60,12 @@ print(header["archive_sha256"])
 print("Extent scheme: Five data lanes + XOR parity")
 ```
 
-### `parse_plx4.py`
+- Screenshot: Disk Image Inspection (`./evidence/fedra-blackout-logs/01-disk-image-inspection.png`)
+
+### Step 2: Challenge Overview
+`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. **`BLKCAP7` outer disk image**: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205...
+
+*Script (`parse_plx4.py`):*
 ```python
 import struct, zlib, hashlib, json
 from collections import defaultdict
@@ -136,7 +135,49 @@ for n, b in files1:
     print(b[:1000].decode("utf-8", "replace"))
 ```
 
-### `parse_blkt2.py`
+*Output (dispatch-output.txt):*
+```text
+Offsets: {0: 7935, 1: 13065}
+Total matched HIX2 records: 120 (unique seqs: 24)
+Starts (prev not in all_shas): [(0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000')]
+Root sha: 3221ea29d868297cddec15cd376686cda5a641b91a19a1df991cfb64d50f91c7
+Starts match root_sha? [False, False, False, False, False]
+Chain length: 24
+  seq 23: tag=b':' payload=b':U\xb8\xc6\xcc6\xde\xa0\xda (\xe7\xe1\x85\x91\xc7\x1b\xb6\xd29\xee\xf9\xd6|\x16\x86\xd9\xa4Z\xff\xcb\x84'
+Data chunks: 3 (keys: [0, 1, 2])
+Notations (20):
+  seq 0: '\x00\x0fs*uY\x0br���c�~�������o�\x08�B��\x01�5'
+  seq 1: 'ix��\x1a�O��!\x08\x08��b�\x103�\x1f}��\x1f\x13�ĵ�Y�'
+  seq 2: '��G\x19\x130�n�E�\x00�\nO\x1f�ȿ^�`d��hx�\x0b7j'
+  seq 4: '����\x1a\x1a�\x11���[��U*��g͏��oX�70�%'
+  seq 5: '�ȩ\x1a\U0005e0b96\x07r�c\x04�T7]��Ƨ\x05�ނ�W_\x7f8'
+  seq 6: '��\x06Ex %��RL��qF\x0c�\x07��_�`{��z�?>�'
+  seq 7: '�\x08f\x02v��3\x1c\x116j���:�-�&�t�\\]k��S�~'
+  seq 8: '��\x0c\x12�*\x01=��rX�2��4���`\x1c]#���i�\x1a'
+  seq 10: '\x16�i�!�ߥ��\x12�ad��ʱ�Ǒ|��y @��h�'
+  seq 11: "'`�78MD'�Y\x03Tơ�@�������|�y�:K'�"
+  seq 12: '6x����mB�G?x�\x14�Ö[�\x18��Gjȿ�4B\x10'
+  seq 13: '�\x0c�(p8��\x1f�U�)n�R\x01�A!�H�r�v��!6'
+  seq 14: '̀�dV\x13J�bh��\x05��]<\x14�\t��\n�`���\x03��'
+  seq 15: '�j\x06q�V�\x086����\x18\x03Ҙ�@m\x07�B5=��=m��'
+  seq 16: '&��\x1c\n��w\x0e\x05��(\x1d�\x15�DI<�`���p>\x175�\x16'
+  seq 18: 'J�/ќ\x11"&\n�t�Q����%�ހ����b\x08��0�'
+  seq 19: '\x0eO\x01\x0fXY�"��\x1b��+*� wI��������P�?\x0e'
+  seq 20: '��۬\x0e�8��"j���7��ʷL\x7f\x1e�z�\x1d���-�'
+  seq 21: '�<��w� {�:#j\x02�u���r��щ�>���\\�'
+  seq 22: '��5U���n�\x14��4k���Wo\x16]soк�\x173l7'
+Compressed len: 62
+
+=== Decompressed BLKT2 stream (57 bytes) ===
+DISPATCH-6B135D94C2FF86ABE173F6AAD456048318C448D4A7F0D180
+```
+
+- Screenshot: Parity Archive Reconstruction (`./evidence/fedra-blackout-logs/02-parity-archive-reconstruction.png`)
+
+### Step 3: Initial Observations
+1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record layout, calibration pairs, root...
+
+*Script (`parse_blkt2.py`):*
 ```python
 import struct, zlib, hashlib
 from collections import Counter, defaultdict
@@ -193,55 +234,57 @@ print("PLF2 count:", len(plf2), "sample:", [(x[0], x[1], x[2], x[4], x[5]) for x
 print("PLX4 count:", len(other))
 ```
 
-### dispatch-output.txt
-```text
-Offsets: {0: 7935, 1: 13065}
-Total matched HIX2 records: 120 (unique seqs: 24)
-Starts (prev not in all_shas): [(0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000')]
-Root sha: 3221ea29d868297cddec15cd376686cda5a641b91a19a1df991cfb64d50f91c7
-Starts match root_sha? [False, False, False, False, False]
-Chain length: 24
-  seq 23: tag=b':' payload=b':U\xb8\xc6\xcc6\xde\xa0\xda (\xe7\xe1\x85\x91\xc7\x1b\xb6\xd29\xee\xf9\xd6|\x16\x86\xd9\xa4Z\xff\xcb\x84'
-Data chunks: 3 (keys: [0, 1, 2])
-Notations (20):
-  seq 0: '\x00\x0fs*uY\x0br���c�~�������o�\x08�B��\x01�5'
-  seq 1: 'ix��\x1a�O��!\x08\x08��b�\x103�\x1f}��\x1f\x13�ĵ�Y�'
-  seq 2: '��G\x19\x130�n�E�\x00�\nO\x1f�ȿ^�`d��hx�\x0b7j'
-  seq 4: '����\x1a\x1a�\x11���[��U*��g͏��oX�70�%'
-  seq 5: '�ȩ\x1a\U0005e0b96\x07r�c\x04�T7]��Ƨ\x05�ނ�W_\x7f8'
-  seq 6: '��\x06Ex %��RL��qF\x0c�\x07��_�`{��z�?>�'
-  seq 7: '�\x08f\x02v��3\x1c\x116j���:�-�&�t�\\]k��S�~'
-  seq 8: '��\x0c\x12�*\x01=��rX�2��4���`\x1c]#���i�\x1a'
-  seq 10: '\x16�i�!�ߥ��\x12�ad��ʱ�Ǒ|��y @��h�'
-  seq 11: "'`�78MD'�Y\x03Tơ�@�������|�y�:K'�"
-  seq 12: '6x����mB�G?x�\x14�Ö[�\x18��Gjȿ�4B\x10'
-  seq 13: '�\x0c�(p8��\x1f�U�)n�R\x01�A!�H�r�v��!6'
-  seq 14: '̀�dV\x13J�bh��\x05��]<\x14�\t��\n�`���\x03��'
-  seq 15: '�j\x06q�V�\x086����\x18\x03Ҙ�@m\x07�B5=��=m��'
-  seq 16: '&��\x1c\n��w\x0e\x05��(\x1d�\x15�DI<�`���p>\x175�\x16'
-  seq 18: 'J�/ќ\x11"&\n�t�Q����%�ހ����b\x08��0�'
-  seq 19: '\x0eO\x01\x0fXY�"��\x1b��+*� wI��������P�?\x0e'
-  seq 20: '��۬\x0e�8��"j���7��ʷL\x7f\x1e�z�\x1d���-�'
-  seq 21: '�<��w� {�:#j\x02�u���r��щ�>���\\�'
-  seq 22: '��5U���n�\x14��4k���Wo\x16]soк�\x173l7'
-Compressed len: 62
-
-=== Decompressed BLKT2 stream (57 bytes) ===
-DISPATCH-6B135D94C2FF86ABE173F6AAD456048318C448D4A7F0D180
-```
-
-### reconstruction-output.txt
+*Output (reconstruction-output.txt):*
 ```text
 All 205 extents verified! (205 reconstructed via XOR parity)
 Decompressed size: 1062912, SHA256: e112673d77a2b61c21d073b6b7a22013b4f11441e722356f6b087df7a8518fc9
 Archive SHA256 MATCHED!
 ```
 
-## Evidence & Screenshots
-- Disk Image Inspection (`./evidence/fedra-blackout-logs/01-disk-image-inspection.png`)
-- Parity Archive Reconstruction (`./evidence/fedra-blackout-logs/02-parity-archive-reconstruction.png`)
-- Clock Chain Dispatch (`./evidence/fedra-blackout-logs/03-clock-chain-dispatch.png`)
-- Archive Flag Recovery (`./evidence/fedra-blackout-logs/04-archive-flag-recovery.png`)
+- Screenshot: Clock Chain Dispatch (`./evidence/fedra-blackout-logs/03-clock-chain-dispatch.png`)
+
+### Step 4: Technical Analysis
+- **Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents):** Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`.
+
+*Output (solver-output.txt):*
+```text
+=== PLX4 ARCHIVE ===
+Complete sequences: 17
+Valid unique parts: 400
+Mode: cached-answer replay
+
+Sequence 01: 2 records | DECRYPTED
+Sequence 02: 2 records | DECRYPTED
+Sequence 03: 2 records | DECRYPTED
+Sequence 04: 2 records | DECRYPTED
+Sequence 05: 2 records | DECRYPTED
+Sequence 06: 2 records | DECRYPTED
+Sequence 07: 2 records | DECRYPTED
+Sequence 08: 2 records | DECRYPTED
+Sequence 09: 2 records | DECRYPTED
+Sequence 10: 2 records | DECRYPTED
+Sequence 11: 2 records | DECRYPTED
+Sequence 12: 2 records | DECRYPTED
+Sequence 13: 2 records | DECRYPTED
+Sequence 14: 2 records | DECRYPTED
+Sequence 15: 2 records | DECRYPTED
+Sequence 16: 2 records | DECRYPTED
+
+Technical records decrypted: 32
+Rec 0 VERIFIED: XAYQFMDN5V677LJHENZ3JUNXVXZ6NRW5ETE4II7MPW4BX2OL
+Rec 1 VERIFIED: VT24CKBJ2LNPJBWCO7JPXGWTBYCG4XTKSSUTZ3KA42BAKB3I
+
+=== UNLOCKING SEQ 17 (FINAL FLAG!) ===
+BYPASS_CTF{7h3_c17y_n3v3r_w0k3}
+```
+
+- Screenshot: Archive Flag Recovery (`./evidence/fedra-blackout-logs/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Inspect the `BLKCAP7` header Parsed header summary: - `Magic: b'BLKCAP7\x00'` - `Header len: 1981`, `Record count: 1383` - `root: [[7095, 19, "eb2ee2ddc1531d388ac4b11a8ac2af28a252abecefd937086bbac0395d839331"]]` - `compressed_length: 1045182` -...
+
+### Step 6: Solution Script / Proof of Concept
+Core helper library (`plx4_lib.py`) used to unlock all 17 `PLX4` sequences: All complete layer and sequence scripts are preserved in ``: - `reconstruct.py` (Layer 1: `BLKCAP7` → `archive.bin`) - `solve_blkt2_v2.py` (Layer 2: `BLKT2` → `DISPATCH-...`) -...
 
 ## Verified Flag
 ```text
@@ -249,4 +292,4 @@ BYPASS_CTF{7h3_c17y_n3v3r_w0k3}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered FEDRA Blackout Logs.
+Deterministic verification across all Forensics stages recovered FEDRA Blackout Logs.

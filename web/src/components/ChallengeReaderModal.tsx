@@ -12,9 +12,11 @@ import {
   Globe,
   Terminal,
   X,
+  ZoomIn,
 } from 'lucide-react';
-import { ChallengeWriteup, ScriptEntry } from '../types';
+import { ChallengeWriteup, ScreenshotEntry, ScriptEntry } from '../types';
 import { CartographyPipeline } from './CartographyPipeline';
+import { RichText } from './RichText';
 import { exportChallengeMarkdown, exportChallengePdf } from '../utils/pdfExport';
 
 interface Props {
@@ -54,7 +56,7 @@ const ScriptBlock: React.FC<{ script: ScriptEntry }> = ({ script }) => {
   return (
     <div
       style={{
-        marginTop: '0.65rem',
+        marginTop: '0.6rem',
         border: '1px solid #8a6730',
         borderRadius: '5px',
         background: 'rgba(38, 27, 20, 0.06)',
@@ -165,14 +167,22 @@ const ScriptBlock: React.FC<{ script: ScriptEntry }> = ({ script }) => {
 };
 
 export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) => {
+  const [lightboxShot, setLightboxShot] = useState<ScreenshotEntry | null>(null);
+
   useEffect(() => {
     if (!challenge) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (lightboxShot) {
+          setLightboxShot(null);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [challenge, onClose]);
+  }, [challenge, lightboxShot, onClose]);
 
   if (!challenge) return null;
 
@@ -240,7 +250,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
             color: '#3b2b1d',
           }}
         >
-          {challenge.description}
+          <RichText text={challenge.description} />
         </blockquote>
 
         <div
@@ -297,109 +307,157 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
           )}
         </div>
 
-        {/* Challenge Overview & Triage */}
-        <h3 className="reader-section-title">Challenge Overview &amp; Triage</h3>
-        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>{challenge.overview}</p>
+        {/* Triage & Core Vulnerability Summary */}
+        <h3 className="reader-section-title">Triage &amp; Core Vulnerability Summary</h3>
+        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>
+          <RichText text={challenge.overview} />
+        </p>
+        {challenge.mechanism && (
+          <p style={{ margin: '0.55rem 0 0 0', whiteSpace: 'pre-line', color: '#2c1e13' }}>
+            <strong>Core Mechanism: </strong>
+            <RichText text={challenge.mechanism} />
+          </p>
+        )}
 
-        {/* Core Mechanism / Vulnerability / Math */}
-        <h3 className="reader-section-title">Core Mechanism / Vulnerability / Math</h3>
-        <p style={{ margin: '0.3rem 0', whiteSpace: 'pre-line' }}>{challenge.mechanism}</p>
-
-        {/* Step-by-Step Execution */}
+        {/* Chronological Step-by-Step Progression (Step -> Script -> Output -> Screenshot) */}
         {challenge.steps.length > 0 && (
           <>
-            <h3 className="reader-section-title">Step-by-Step Execution</h3>
-            <ol style={{ margin: '0.4rem 0', paddingLeft: '1.35rem' }}>
-              {challenge.steps.map((step, i) => (
-                <li key={i} style={{ marginBottom: '0.45rem' }}>
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-
-        {/* Scripts & Terminal Output Proof */}
-        {(challenge.scripts.length > 0 || challenge.terminalOutputs.length > 0) && (
-          <>
-            <h3 className="reader-section-title">Scripts &amp; Terminal Output Proof</h3>
-            {challenge.scripts.map((scr, idx) => (
-              <ScriptBlock key={idx} script={scr} />
-            ))}
-            {challenge.terminalOutputs.map((out, idx) => (
-              <div key={idx} style={{ marginTop: '0.75rem' }}>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    color: '#4c3928',
-                    marginBottom: '0.25rem',
-                  }}
-                >
-                  <Terminal size={13} />
-                  {out.title}
-                </div>
-                <pre className="code-scroll" style={{ margin: 0 }}>
-                  {out.content}
-                </pre>
-              </div>
-            ))}
-          </>
-        )}
-
-        {/* Evidence & Screenshots */}
-        {challenge.screenshots.length > 0 && (
-          <>
-            <h3 className="reader-section-title">Evidence &amp; Screenshots</h3>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: '0.85rem',
-                marginTop: '0.5rem',
-              }}
-            >
-              {challenge.screenshots.map((shot, idx) => (
-                <figure
+            <h3 className="reader-section-title">Chronological Investigation &amp; Execution</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '0.65rem' }}>
+              {challenge.steps.map((step, idx) => (
+                <section
                   key={idx}
                   style={{
-                    margin: 0,
-                    padding: '0.5rem',
-                    background: 'rgba(235, 217, 184, 0.5)',
-                    border: '1px solid #b59259',
-                    borderRadius: '5px',
+                    padding: '0.9rem 1.05rem',
+                    background: 'rgba(255, 249, 236, 0.55)',
+                    border: '1px solid rgba(168, 126, 52, 0.5)',
+                    borderRadius: '6px',
                   }}
                 >
-                  <a href={shot.src} target="_blank" rel="noreferrer">
-                    <img
-                      src={shot.src}
-                      alt={shot.caption}
-                      loading="lazy"
-                      style={{
-                        width: '100%',
-                        height: 'auto',
-                        maxHeight: '240px',
-                        objectFit: 'contain',
-                        borderRadius: '3px',
-                        display: 'block',
-                        background: '#1c140e',
-                      }}
-                    />
-                  </a>
-                  <figcaption
+                  <div
+                    className="font-display"
                     style={{
-                      marginTop: '0.35rem',
-                      fontSize: '0.78rem',
-                      color: '#4c3928',
-                      textAlign: 'center',
+                      fontSize: '0.96rem',
+                      fontWeight: 700,
+                      color: '#22170f',
+                      marginBottom: '0.35rem',
                     }}
                   >
-                    {shot.caption}
-                  </figcaption>
-                </figure>
+                    Step {idx + 1}: <RichText text={step.title} />
+                  </div>
+
+                  {step.explanation && (
+                    <p style={{ margin: '0 0 0.5rem 0', lineHeight: 1.5 }}>
+                      <RichText text={step.explanation} />
+                    </p>
+                  )}
+
+                  {step.script && <ScriptBlock script={step.script} />}
+
+                  {step.output && (
+                    <div style={{ marginTop: '0.65rem' }}>
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          color: '#4c3928',
+                          marginBottom: '0.25rem',
+                        }}
+                      >
+                        <Terminal size={13} />
+                        {step.output.title}
+                      </div>
+                      <pre className="code-scroll" style={{ margin: 0 }}>
+                        {step.output.content}
+                      </pre>
+                    </div>
+                  )}
+
+                  {/* Full-width 1-column screenshots directly under the step */}
+                  {step.screenshots && step.screenshots.length > 0 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.85rem',
+                        marginTop: '0.75rem',
+                      }}
+                    >
+                      {step.screenshots.map((shot, sIdx) => (
+                        <figure
+                          key={sIdx}
+                          style={{
+                            margin: 0,
+                            padding: '0.55rem',
+                            background: 'rgba(235, 217, 184, 0.6)',
+                            border: '1px solid #b59259',
+                            borderRadius: '5px',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setLightboxShot(shot)}
+                            style={{
+                              position: 'relative',
+                              display: 'block',
+                              width: '100%',
+                              padding: 0,
+                              border: 'none',
+                              background: '#1c140e',
+                              borderRadius: '4px',
+                              cursor: 'zoom-in',
+                              overflow: 'hidden',
+                            }}
+                            title="Click to zoom screenshot"
+                          >
+                            <img
+                              src={shot.src}
+                              alt={shot.caption}
+                              loading="lazy"
+                              style={{
+                                width: '100%',
+                                height: 'auto',
+                                maxHeight: '460px',
+                                objectFit: 'contain',
+                                display: 'block',
+                              }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                right: 8,
+                                bottom: 8,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.25rem',
+                                padding: '0.2rem 0.45rem',
+                                borderRadius: '4px',
+                                background: 'rgba(28, 20, 14, 0.82)',
+                                color: '#f6ecd7',
+                                fontSize: '0.72rem',
+                              }}
+                            >
+                              <ZoomIn size={12} /> Zoom
+                            </span>
+                          </button>
+                          <figcaption
+                            style={{
+                              marginTop: '0.4rem',
+                              fontSize: '0.82rem',
+                              color: '#4c3928',
+                              textAlign: 'center',
+                            }}
+                          >
+                            {shot.caption}
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  )}
+                </section>
               ))}
             </div>
           </>
@@ -411,7 +469,9 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
 
         {/* Takeaway */}
         <h3 className="reader-section-title">Takeaway</h3>
-        <p style={{ margin: '0.3rem 0 1.5rem 0' }}>{challenge.takeaway}</p>
+        <p style={{ margin: '0.3rem 0 1.5rem 0' }}>
+          <RichText text={challenge.takeaway} />
+        </p>
 
         {/* Per-challenge Clipping Control */}
         <div
@@ -475,6 +535,63 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
           </div>
         </div>
       </article>
+
+      {/* Lightbox Overlay */}
+      {lightboxShot && (
+        <div
+          className="reader-backdrop"
+          style={{ zIndex: 80, background: 'rgba(12, 8, 5, 0.9)' }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxShot(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '94vw',
+              maxHeight: '92vh',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '0.65rem',
+            }}
+          >
+            <img
+              src={lightboxShot.src}
+              alt={lightboxShot.caption}
+              style={{
+                maxWidth: '92vw',
+                maxHeight: '82vh',
+                objectFit: 'contain',
+                border: '2px solid #c69b48',
+                borderRadius: '6px',
+                background: '#1c140e',
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', color: '#f6ecd7' }}>
+              <span style={{ fontSize: '0.92rem' }}>{lightboxShot.caption}</span>
+              <button
+                type="button"
+                onClick={() => setLightboxShot(null)}
+                style={{
+                  padding: '0.3rem 0.75rem',
+                  fontFamily: 'Cinzel, serif',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  background: '#7f2920',
+                  color: '#faf0da',
+                  border: '1px solid #c69b48',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

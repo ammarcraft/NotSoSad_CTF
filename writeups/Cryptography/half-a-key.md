@@ -11,24 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/Half%20a%20key)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique. After the modulus was factored, the flag ciphertext was decrypted by identifying the symmetric key derivation. The successful construction was AES-128-CTR using the first 16 bytes of the recovered prime's big-endian representation and an initial counter of zero.
 
 The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits. The known value is already shifted into its original position: its lowest 200 bits are zero. Consequently, no additional shifting of the provided value is needed. Let `a = p_high_bits_known` and `X = 2^200`. The unknown prime is therefore The supplied `flag_ciphertext` is 45 bytes. The JSON does not contain a separately identified RSA-wrapped key, cipher mode, or key-derivation specification.
 
-## Core Mechanism / Vulnerability / Math
-The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about 256 bits in this instance). The 200 unknown bits are sufficiently small for the lattice attack. The successful implementation used parameters `m = 4` and `t = 4`, resulting in an eight-dimensional lattice. Its rows represented the coefficients of - `N^(m-i) f(x)^i`, for `i = 0, ..., m-1`; - `x^k f(x)^m`, for `k = 0, ..., t-1`. The coefficient of each degree `j` was scaled by `X^j`.
+**Core Mechanism:** The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about 256 bits in this instance). The 200 unknown bits are sufficiently small for the lattice attack. The successful implementation used parameters `m = 4` and `t = 4`, resulting in an eight-dimensional lattice. Its rows represented the coefficients of - `N^(m-i) * f(x)^i`, for `i = 0, ..., m-1`; - `x^k * f(x)^m`, for `k = 0, ..., t-1`.
 
-## Step-by-Step Execution
-1. 1. Half a key: Points: 150 Author: Jack Sparrow
-2. Challenge Overview: The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using...
-3. Initial Observations: The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits.
-4. Technical Analysis: The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`.
-5. Solution Walkthrough: Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation:...
-6. Solution Script / Proof of Concept: RSA factorization — `/tmp/half.py` The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
+## Chronological Investigation & Execution
+### Step 1: 1. Half a key
+**Points:** 150 **Author:** Jack Sparrow
 
-## Scripts & Terminal Output Proof
-### `recover_rsa.py`
+*Script (`recover_rsa.py`):*
 ```python
 import json
 from math import comb
@@ -126,7 +120,12 @@ for row in B.tolist():
 raise SystemExit("[-] No valid root recovered")
 ```
 
-### `verify_rsa.py`
+- Screenshot: Challenge Inspection (`./evidence/half-a-key/01-challenge-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique.
+
+*Script (`verify_rsa.py`):*
 ```python
 import json
 from sympy import isprime
@@ -177,7 +176,33 @@ print("\n[+] RSA encryption/decryption test: PASS")
 print("[+] All private parameters verified")
 ```
 
-### `identify_cipher.py`
+*Output (cipher_search.log):*
+```text
+[+] Ciphertext length: 45
+[+] Known-prefix XOR: 966604e37a43c1f9478929
+[+] Unique candidate AES keys: 24946
+[+] Testing AES-CTR, CFB and OFB
+[+] Testing initial counters 0 and 1
+
+[+] Prefix match: CTR
+[+] Complete plaintext recovered
+[+] Mode: CTR
+[+] Counter: 0
+[+] Key: 89b6cd5edabddfc89a675210862ad7dd
+[+] Plaintext: BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
+[+] Prefix match: CFB
+[+] Prefix match: OFB
+
+[+] Key source: first 16 big-endian bytes of p
+[+] Saved cipher_recovered.json
+```
+
+- Screenshot: Partial Prime Analysis (`./evidence/half-a-key/02-partial-prime-analysis.png`)
+
+### Step 3: Initial Observations
+The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits.
+
+*Script (`identify_cipher.py`):*
 ```python
 import json
 import hashlib
@@ -309,28 +334,7 @@ with open("cipher_recovered.json","w") as f:
 print("[+] Saved cipher_recovered.json")
 ```
 
-### cipher_search.log
-```text
-[+] Ciphertext length: 45
-[+] Known-prefix XOR: 966604e37a43c1f9478929
-[+] Unique candidate AES keys: 24946
-[+] Testing AES-CTR, CFB and OFB
-[+] Testing initial counters 0 and 1
-
-[+] Prefix match: CTR
-[+] Complete plaintext recovered
-[+] Mode: CTR
-[+] Counter: 0
-[+] Key: 89b6cd5edabddfc89a675210862ad7dd
-[+] Plaintext: BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
-[+] Prefix match: CFB
-[+] Prefix match: OFB
-
-[+] Key source: first 16 big-endian bytes of p
-[+] Saved cipher_recovered.json
-```
-
-### rsa_recovery.log
+*Output (rsa_recovery.log):*
 ```text
 [+] Coppersmith small-root attack
 [+] Lattice parameters: m=4, t=4
@@ -349,12 +353,20 @@ print("[+] Saved cipher_recovered.json")
 [+] Saved rsa_recovered.json
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/half-a-key/01-challenge-inspection.png`)
-- Partial Prime Analysis (`./evidence/half-a-key/02-partial-prime-analysis.png`)
-- Coppersmith Factorization (`./evidence/half-a-key/03-coppersmith-factorization.png`)
-- Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
-- Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
+- Screenshot: Coppersmith Factorization (`./evidence/half-a-key/03-coppersmith-factorization.png`)
+
+### Step 4: Technical Analysis
+The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about...
+
+- Screenshot: Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
+
+### Step 5: Solution Walkthrough
+Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
+
+- Screenshot: Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
+
+### Step 6: Solution Script / Proof of Concept
+**RSA factorization — `/tmp/half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
 
 ## Verified Flag
 ```text
@@ -362,4 +374,4 @@ BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Half a Key.
+Deterministic verification across all Cryptography stages recovered Half a Key.

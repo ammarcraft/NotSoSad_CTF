@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { ChallengeWriteup } from '../types';
+import { normalizeInlineText } from '../components/RichText';
 
 export function exportChallengeMarkdown(challenge: ChallengeWriteup): void {
   const blob = new Blob([challenge.markdown], { type: 'text/markdown;charset=utf-8' });
@@ -11,6 +12,12 @@ export function exportChallengeMarkdown(challenge: ChallengeWriteup): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function cleanPdfProse(text: string): string {
+  return normalizeInlineText(text || '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1');
 }
 
 function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: boolean): void {
@@ -37,10 +44,11 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     color: [number, number, number] = [34, 23, 15],
     mono = false
   ) => {
+    const prepared = mono ? text || '' : cleanPdfProse(text || '');
     doc.setFont(mono ? 'courier' : 'times', style);
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
-    const lines = doc.splitTextToSize(text || '', maxW) as string[];
+    const lines = doc.splitTextToSize(prepared, maxW) as string[];
     const lineH = fontSize * 0.44 + 1.1;
     for (const line of lines) {
       ensureSpace(lineH);
@@ -88,35 +96,32 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
   }
   y += 6.5;
 
-  writeWrapped('Challenge Overview & Triage', 12, 'bold', [45, 92, 88]);
+  writeWrapped('Triage & Core Vulnerability Summary', 12, 'bold', [45, 92, 88]);
   writeWrapped(ch.overview, 10.5);
-
-  writeWrapped('Core Mechanism / Vulnerability / Math', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.mechanism, 10.5);
+  if (ch.mechanism) {
+    writeWrapped(`Core Mechanism: ${ch.mechanism}`, 10);
+  }
 
   if (ch.steps.length > 0) {
-    writeWrapped('Step-by-Step Execution', 12, 'bold', [45, 92, 88]);
+    writeWrapped('Chronological Investigation & Execution', 12, 'bold', [45, 92, 88]);
     ch.steps.forEach((step, idx) => {
-      writeWrapped(`${idx + 1}. ${step}`, 10);
-    });
-  }
-
-  if (ch.scripts.length > 0 || ch.terminalOutputs.length > 0) {
-    writeWrapped('Scripts & Terminal Output Proof', 12, 'bold', [45, 92, 88]);
-    ch.scripts.forEach((scr) => {
-      writeWrapped(scr.filename ? `[Script: ${scr.filename}]` : '[Command]', 9.5, 'bold', [76, 57, 40]);
-      writeWrapped(scr.content, 8, 'normal', [34, 23, 15], true);
-    });
-    ch.terminalOutputs.forEach((out) => {
-      writeWrapped(`[Output: ${out.title}]`, 9.5, 'bold', [76, 57, 40]);
-      writeWrapped(out.content, 8, 'normal', [34, 23, 15], true);
-    });
-  }
-
-  if (ch.screenshots.length > 0) {
-    writeWrapped('Evidence & Screenshots', 12, 'bold', [45, 92, 88]);
-    ch.screenshots.forEach((shot) => {
-      writeWrapped(`• ${shot.caption} (${shot.src})`, 9.5, 'normal', [76, 57, 40]);
+      writeWrapped(`Step ${idx + 1}: ${step.title}`, 10.5, 'bold', [34, 23, 15]);
+      if (step.explanation) {
+        writeWrapped(step.explanation, 10);
+      }
+      if (step.script) {
+        writeWrapped(step.script.filename ? `[Script: ${step.script.filename}]` : '[Command]', 9, 'bold', [76, 57, 40]);
+        writeWrapped(step.script.content, 8, 'normal', [34, 23, 15], true);
+      }
+      if (step.output) {
+        writeWrapped(`[Output: ${step.output.title}]`, 9, 'bold', [76, 57, 40]);
+        writeWrapped(step.output.content, 8, 'normal', [34, 23, 15], true);
+      }
+      if (step.screenshots && step.screenshots.length > 0) {
+        step.screenshots.forEach((shot) => {
+          writeWrapped(`[Screenshot: ${shot.caption}] (${shot.src})`, 9, 'normal', [45, 92, 88]);
+        });
+      }
     });
   }
 

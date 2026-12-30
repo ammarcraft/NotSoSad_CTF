@@ -11,23 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/the%20machine%20that%20never%20ran)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each visited gear. After 7 turns, the user must supply the final 5×6 orientation grid (digits `0`–`3` and `.` for empty cells) to receive the flag.
 
-Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes). Running it directly with empty input printed the starting tray and prompt: Inspecting strings in `.rodata` immediately revealed five 6-character row strings containing only `X`, `L`, `B`, `F`, and `.`: - `XLBBXX` - `XBLLBX` - `FXBBFL` - `XFFX.B` - `XLXXF.` A critical detail observed during disassembly was that these rows are not ordered sequentially in the string table; the program references them through a pointer table at `0x10003b0`.
+Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes). Running it directly with empty input printed the starting tray and prompt: Inspecting strings in `.rodata` immediately revealed five 6-character row strings containing only `X`, `L`, `B`, `F`, and `.`: - `XLBBXX` - `XBLLBX` - `FXBBFL` - `XFFX.B` - `XLXXF.` A critical detail observed during disassembly was that these rows are **not** ordered sequentially in the string table; the program references them through a pointer table at `0x10003b0`.
 
-## Core Mechanism / Vulnerability / Math
-1. Entry point and `main` (`0x1002d90` / `0x1002dd0`): - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed. - The board row pointer table at `0x10003b0` maps row indices `0..4` to: - Row 0 (`0x1000459`): `XLBBXX` - Row 1 (`0x1000460`): `XBLLBX` - Row 2 (`0x100047d`): `XLXXF.` - Row 3 (`0x100046b`): `FXBBFL` - Row 4 (`0x1000476`): `XFFX.B` - After printing the starting tray and prompt, `main` runs a loop (unrolled) of 7 turns.
+**Core Mechanism:** 1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed. - The board row pointer table at `0x10003b0` maps row indices `0..4` to: - Row 0 (`0x1000459`): `XLBBXX` - Row 1 (`0x1000460`): `XBLLBX` - Row 2 (`0x100047d`): `XLXXF.` - Row 3 (`0x100046b`): `FXBBFL` - Row 4 (`0x1000476`): `XFFX.B` - After printing the starting tray and prompt, `main` runs a loop (unrolled) of **7 turns**.
 
-## Step-by-Step Execution
-1. Challenge Overview: The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells).
-2. Initial Observations: Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
-3. Technical Analysis: 1. Entry point and `main` (`0x1002d90` / `0x1002dd0`): - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
-4. Solution Walkthrough: 1. Inspect binary format and initial behavior: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
-5. Result: After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: Flag: `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
+## Chronological Investigation & Execution
+### Step 1: 1. The Machine That Never Ran
+**Points:** 250 **Author:** devjr
 
-## Scripts & Terminal Output Proof
-### `solve_machine.py`
+*Script (`solve_machine.py`):*
 ```python
 import subprocess
 
@@ -115,7 +110,12 @@ print("\nBinary output:")
 print(proc.stdout.decode())
 ```
 
-### Terminal Output 1
+- Screenshot: Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
+
+### Step 2: Challenge Overview
+The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each...
+
+*Output (Terminal Output 1):*
 ```text
 THE MACHINE THAT NEVER RAN
 
@@ -134,7 +134,12 @@ Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
 incorrect
 ```
 
-### Terminal Output 2
+- Screenshot: Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
+
+### Step 3: Initial Observations
+Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
+
+*Output (Terminal Output 2):*
 ```text
 100331
 301132
@@ -143,10 +148,35 @@ incorrect
 3010.0
 ```
 
-## Evidence & Screenshots
-- Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
-- Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
-- Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
+- Screenshot: Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
+
+### Step 4: Technical Analysis
+1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
+
+*Output (Terminal Output 3):*
+```text
+THE MACHINE THAT NEVER RAN
+
+The tray was set up and never wound. Starting positions:
+
+000231
+223222
+12032.
+223123
+3033.0
+
+The plunger strikes cell (2,0) on its marked face, once per turn.
+Wind the spring 7 turns and let it run down.
+Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
+
+BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
+```
+
+### Step 5: Solution Walkthrough
+1. **Inspect binary format and initial behavior**: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
+
+### Step 6: Result
+After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: **Flag:** `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
 
 ## Verified Flag
 ```text
@@ -154,4 +184,4 @@ BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered The Machine That Never Ran.
+Deterministic verification across all Reverse Engineering stages recovered The Machine That Never Ran.

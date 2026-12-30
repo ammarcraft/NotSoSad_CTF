@@ -7,28 +7,22 @@
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> Last Light Dispatch — 200 The final exchange between two quarantine-zone relay stations was recovered from a damaged field recorder. Neither station answered again.
+> **Last Light Dispatch** — **200** The final exchange between two quarantine-zone relay stations was recovered from a damaged field recorder. Neither station answered again.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/last%20light%20dispatch)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence. The first stage is controlled by a plaintext JSON descriptor (`LDC3`) and a CRC-protected anchor dispatch (`LDP3`). Archives 1 through 54 each contain two `LNP3`-wrapped JSON puzzle records drawn from 94 distinct problem types (combinatorial optimization, signal processing, DSP/audio decoding, finite-field algebra, binary/image forensics, graph theory, grammar induction, and reversible VM reversal).
 
-1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing 4,104 Ethernet frames. 2. Every frame carries IPv4 (`0x0800`) and UDP (`proto=17`) traffic strictly in one direction: `192.0.2.11` → `198.51.100.31`. 3. Only 2 IPv4 packets are unfragmented; the remaining 4,102 packets form 2,051 two-fragment IPv4 datagrams (grouped by IPv4 Identification field). 4.
+1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing **4,104** Ethernet frames. 2. Every frame carries IPv4 (`0x0800`) and UDP (`proto=17`) traffic strictly in one direction: `192.0.2.11` → `198.51.100.31`. 3. Only **2** IPv4 packets are unfragmented; the remaining **4,102** packets form **2,051** two-fragment IPv4 datagrams (grouped by IPv4 Identification field). 4.
 
-## Core Mechanism / Vulnerability / Math
-The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - IPv4 Fragment Reassembly: Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often arriving out of order. Sorting fragments by `(frag_offset 8)` and copying them into a buffer reconstructs the complete UDP header and payload. - Integrity Filtering: For `LDA3` records, CRC-32 over `[magic .. payload]` uniquely isolates the 1,901 genuine chunks (0 parts have multiple CRC-valid variants) and discards all 108 corrupted duplicates.
+**Core Mechanism:** The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - **IPv4 Fragment Reassembly:** Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often arriving out of order. Sorting fragments by `(frag_offset * 8)` and copying them into a buffer reconstructs the complete UDP header and payload. - **Integrity Filtering:** For `LDA3` records, CRC-32 over `[magic ..
 
-## Step-by-Step Execution
-1. Challenge Overview: The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence.
-2. Initial Observations: 1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing 4,104 Ethernet frames. 2.
-3. Technical Analysis: The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - IPv4 Fragment Reassembly: Each fragmented UDP datagram is split across two...
-4. Solution Walkthrough: Step 1: Identify file format and inspect packet distribution `file` confirmed a standard PCAP file. Because `tcpdump` returned `Permission denied` on the uploaded file path, a direct Python PCAP parser was used to...
-5. Solution Script / Proof of Concept: Core extraction and reassembly (`extract.py`, 111 lines): Decryption and `LNP3` parser (`solver.py`, 6,356 lines total containing all 94 solvers): Full solver script location: `solver.py` Key solver techniques used...
-6. Result: Running `solver.py` verified all 54 chained archives and decrypted archive 55 directly to the flag: Flag: `BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}`
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence. The first stage is controlled by a plaintext JSON descriptor (`LDC3`) and a CRC-protected anchor dispatch (`LDP3`).
 
-## Scripts & Terminal Output Proof
-### `inspect_pcap.py`
+*Script (`inspect_pcap.py`):*
 ```python
 import struct
 import socket
@@ -96,7 +90,12 @@ assert pos == len(raw)
 print("Capture parsing: PASSED")
 ```
 
-### `extract.py`
+- Screenshot: Pcap Fragmentation Analysis (`./evidence/last-light-dispatch/01-pcap-fragmentation-analysis.png`)
+
+### Step 2: Initial Observations
+1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing **4,104** Ethernet frames. 2.
+
+*Script (`extract.py`):*
 ```python
 import struct, zlib, hashlib, json
 from collections import defaultdict
@@ -211,7 +210,7 @@ for r in recs1:
     print(json.dumps(r, indent=2))
 ```
 
-### extraction-output.txt
+*Output (extraction-output.txt):*
 ```text
 Verified LDP3 anchor: DISPATCH-D8CB3FBE116CBED3C87543FE3C9C0D44580C54298F89AC54
 LDA3 archives: 55 (1..55), multi-valid-crc parts: 0
@@ -251,7 +250,12 @@ Archive 1: 2 records
 ... (output truncated; see full log in repo)
 ```
 
-### solver-output.txt
+- Screenshot: Udp Reassembly Dispatch (`./evidence/last-light-dispatch/02-udp-reassembly-dispatch.png`)
+
+### Step 3: Technical Analysis
+The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - **IPv4 Fragment Reassembly:** Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often...
+
+*Output (solver-output.txt):*
 ```text
 seq= 1 CACHED: ['Latent Channel', 'Masked Parity Volume']
 seq= 2 CACHED: ['Fragmented Seating', 'Interference Spectrum']
@@ -291,10 +295,16 @@ seq=35 CACHED: ['Residue Mirror', 'Sable Grammar: Fractured Dialects']
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Pcap Fragmentation Analysis (`./evidence/last-light-dispatch/01-pcap-fragmentation-analysis.png`)
-- Udp Reassembly Dispatch (`./evidence/last-light-dispatch/02-udp-reassembly-dispatch.png`)
-- Archive Flag Recovery (`./evidence/last-light-dispatch/03-archive-flag-recovery.png`)
+- Screenshot: Archive Flag Recovery (`./evidence/last-light-dispatch/03-archive-flag-recovery.png`)
+
+### Step 4: Solution Walkthrough
+Step 1: Identify file format and inspect packet distribution `file` confirmed a standard PCAP file. Because `tcpdump` returned `Permission denied` on the uploaded file path, a direct Python PCAP parser was used to inspect headers and flows.
+
+### Step 5: Solution Script / Proof of Concept
+Core extraction and reassembly (`extract.py`, 111 lines): Decryption and `LNP3` parser (`solver.py`, 6,356 lines total containing all 94 solvers): *Full solver script location:* `solver.py` *Key solver techniques used across the 94 record types:* - **MILP...
+
+### Step 6: Result
+Running `solver.py` verified all 54 chained archives and decrypted archive 55 directly to the flag: **Flag:** `BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}`
 
 ## Verified Flag
 ```text
@@ -302,4 +312,4 @@ BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Last Light Dispatch.
+Deterministic verification across all Forensics stages recovered Last Light Dispatch.

@@ -7,28 +7,22 @@
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted...
+> `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and...
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Ashen%20Testament)
 
-## Challenge Overview & Triage
-`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that hides a zlib-compressed dispatch token (`DISPATCH-...`). 2. Layer 2 (`PLV4` / `PLX4` / `PLR4`): A 55-stage chained archive where each `PLX4` stream is encrypted by XORing with `SHAKE256("AT" || u32be(sequence) || previous)` and zlib-compressed.
+## Triage & Core Vulnerability Summary
+`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that hides a zlib-compressed dispatch token (`DISPATCH-...`). 2. **Layer 2 (`PLV4` / `PLX4` / `PLR4`):** A 55-stage chained archive where each `PLX4` stream is encrypted by XORing with `SHAKE256("AT" || u32be(sequence) || previous)` and zlib-compressed.
 
-Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector prefixes across all `4,530` sectors revealed: - `ASHN`: 1 sector (sector `0`) - `CLK2`: 30 sectors (sectors `22`–`1223`, 15 per medium, all CRC32-valid) - `HIX2`: 120 sectors (sectors `7`–`1332`, 5 entries per sequence `0..23`, all CRC32-valid) - `PLF2`: 288 sectors (sectors `5`–`1335`, 240 CRC32-valid = 120 per medium, 48 bad CRC) - `PLV4`: 1 descriptor spanning sectors `1339`–`1340` -...
+Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector prefixes across all `4,530` sectors revealed: - `ASHN`: 1 sector (sector `0`) - `CLK2`: 30 sectors (sectors `22`–`1223`, 15 per medium, all CRC32-valid) - `HIX2`: 120 sectors (sectors `7`–`1332`, 5 entries per sequence `0..23`, all CRC32-valid) - `PLF2`: 288 sectors (sectors `5`–`1335`, 240 CRC32-valid = 120 per medium, 48 bad CRC) - `PLV4`:...
 
-## Core Mechanism / Vulnerability / Math
-1. Layer 1 (`ASHN2` Chain): - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium. - `PLF2` timestamps exhibited uniform integer jitter in `[-3, +3]` around `tick + offset` (with `HIX2` ticks spaced by `1200` from `190000` to `217600`). - Testing `SHA256(struct.pack('>HI', seq, tick) + id + prev + ((A + B) XOR prev))` matched 5 complete length-24 chains; only chain 2 ended with the header digest `d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88` and had `'N'` at sequence `23`.
+**Core Mechanism:** 1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium. - `PLF2` timestamps exhibited uniform integer jitter in `[-3, +3]` around `tick + offset` (with `HIX2` ticks spaced by `1200` from `190000` to `217600`).
 
-## Step-by-Step Execution
-1. Challenge Overview: `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy...
-2. Initial Observations: Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format...
-3. Technical Analysis: 1. Layer 1 (`ASHN2` Chain): - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
-4. Solution Walkthrough: Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats...
-5. Solution Script / Proof of Concept: Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): (Note: Individual stage-solving scripts were executed inline via `python3...
-6. Result: Every one of the 55 stages (`1`–`55`) unlocked and verified cleanly end-to-end against `Ashen_Testament.img`. Stage 55 returned the terminal UTF-8 flag: - `Stage 55` verification output: `=== STAGE 55 TERMINAL ===`...
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that...
 
-## Scripts & Terminal Output Proof
-### `recover_dispatch.py`
+*Script (`recover_dispatch.py`):*
 ```python
 import struct, zlib, hashlib
 from pathlib import Path
@@ -112,7 +106,12 @@ print("Zlib decompression: PASSED")
 print("\nRecovered dispatch:", dispatch)
 ```
 
-### `driver.py`
+- Screenshot: Disk Image Inspection (`./evidence/ashen-testament/01-disk-image-inspection.png`)
+
+### Step 2: Initial Observations
+Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector...
+
+*Script (`driver.py`):*
 ```python
 #!/usr/bin/env python3
 import struct, zlib, hashlib, json, sys, os
@@ -212,7 +211,26 @@ if __name__ == '__main__':
     inspect(int(sys.argv[1]))
 ```
 
-### `replay_all.py`
+*Output (dispatch-output.txt):*
+```text
+=== HASH-CHAIN RECONSTRUCTION ===
+Recovered clock offsets: {0: 4311, 1: 6340}
+SHA256-verified records: 120
+Trusted chain length: 24
+Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
+Data sequences: [3, 9, 17]
+Data chunks: 3
+Zlib decompression: PASSED
+
+Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
+```
+
+- Screenshot: Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
+
+### Step 3: Technical Analysis
+1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
+
+*Script (`replay_all.py`):*
 ```python
 import json
 from pathlib import Path
@@ -257,21 +275,7 @@ for seq in range(1,56):
 assert total == 108
 ```
 
-### dispatch-output.txt
-```text
-=== HASH-CHAIN RECONSTRUCTION ===
-Recovered clock offsets: {0: 4311, 1: 6340}
-SHA256-verified records: 120
-Trusted chain length: 24
-Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
-Data sequences: [3, 9, 17]
-Data chunks: 3
-Zlib decompression: PASSED
-
-Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
-```
-
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 === PLX4 ARCHIVE REASSEMBLY ===
 Complete streams: 55
@@ -311,11 +315,18 @@ Stage 29: 2 records | DECRYPTED
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Disk Image Inspection (`./evidence/ashen-testament/01-disk-image-inspection.png`)
-- Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
-- Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
-- Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
+- Screenshot: Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
+
+### Step 4: Solution Walkthrough
+Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats for `CLK2`, `HIX2`, and `PLF2`.
+
+- Screenshot: Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Script / Proof of Concept
+Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): *(Note: Individual stage-solving scripts were executed inline via `python3 - <<'EOF'` heredocs against `driver.py`...
+
+### Step 6: Result
+Every one of the 55 stages (`1`–`55`) unlocked and verified cleanly end-to-end against `Ashen_Testament.img`. Stage 55 returned the terminal UTF-8 flag: - `Stage 55` verification output: `=== STAGE 55 TERMINAL ===`...
 
 ## Verified Flag
 ```text
@@ -323,4 +334,4 @@ BYPASS_CTF{ashen_testament_f2bb92ca22d2d6683f745cf3da6b7e86}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Ashen Testament.
+Deterministic verification across all Forensics stages recovered Ashen Testament.

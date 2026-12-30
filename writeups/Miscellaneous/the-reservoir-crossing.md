@@ -11,24 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/reservoir%20crossing)
 
-## Challenge Overview & Triage
-The challenge consists of two stages: 1. Stage 0 (`register`): Solve three exact combinatorial optimization problems (Fuel route, Dispatch jobs, and Relief assignment). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the native token. 2. Stage 1 (`notebook`): Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page. Page 21 decrypts to the literal flag.
+## Triage & Core Vulnerability Summary
+The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the **native token**. 2. **Stage 1 (`notebook`):** Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page.
 
-1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline. 3.
+1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline.
 
-## Core Mechanism / Vulnerability / Math
-Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - Register tasks: - Fuel route (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time, fuel, portal_used]`. The direct edge `0 → 13` gave `[17, 5, 0]`. - Dispatch jobs (12 jobs): By earliest-deadline-first (EDF) exchange argument, any feasible subset can be scheduled in non-decreasing deadline order. Exhaustive enumeration over all `2^12 = 4,096` masks gave unique maximum profit `250`, finishing time `30`, mask `3821`.
+**Core Mechanism:** Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time, fuel, portal_used]`. The direct edge `0 → 13` gave `[17, 5, 0]`. - *Dispatch jobs* (12 jobs): By earliest-deadline-first (EDF) exchange argument, any feasible subset can be scheduled in non-decreasing deadline order. Exhaustive enumeration over all `2^12 = 4,096` masks gave unique maximum profit `250`, finishing time `30`, mask `3821`.
 
-## Step-by-Step Execution
-1. 1. The Reservoir Crossing: Points: 100 Author: `jasuskixd`
-2. Challenge Overview: The challenge consists of two stages: 1. Stage 0 (`register`): Solve three exact combinatorial optimization problems (Fuel route, Dispatch jobs, and Relief assignment).
-3. Initial Observations: 1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream =...
-4. Technical Analysis: Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - Register tasks: - Fuel route (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel,...
-5. Solution Walkthrough: Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `scratch/data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`,...
-6. Solution Script / Proof of Concept: Reusable notebook decryption helper saved at `scratch/helper.py`:
+## Chronological Investigation & Execution
+### Step 1: 1. The Reservoir Crossing
+**Points:** 100 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `solve_register.py`
+*Script (`solve_register.py`):*
 ```python
 import sys
 import json
@@ -173,7 +167,12 @@ print("SHA256:",token)
 Path("replay/native_token.txt").write_text(token)
 ```
 
-### `verify_notebook.py`
+- Screenshot: Register Notebook Inspection (`./evidence/the-reservoir-crossing/01-register-notebook-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*).
+
+*Script (`verify_notebook.py`):*
 ```python
 import sys
 import json
@@ -321,7 +320,7 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### register-output.txt
+*Output (register-output.txt):*
 ```text
 === TASK 1: FUEL ROUTE ===
 Algorithm: constrained Dijkstra
@@ -341,7 +340,12 @@ Canonical JSON: [[17,5,0],[250,30,3821],[72,[3,0,4,6,7,2,5,1]]]
 SHA256: 118b96c7e5f9b1decd189f4e6955a19baffb89e48e04ab35275c3614cf02c3ab
 ```
 
-### repair-output.txt
+- Screenshot: Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
+
+### Step 3: Initial Observations
+1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key,...
+
+*Output (repair-output.txt):*
 ```text
 === PAGE 1 CORRUPTION ANALYSIS ===
 Zlib header: 78da
@@ -360,11 +364,42 @@ Uploaded digest matches: True
 Scratch digest matches: True
 ```
 
-## Evidence & Screenshots
-- Register Notebook Inspection (`./evidence/the-reservoir-crossing/01-register-notebook-inspection.png`)
-- Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
-- Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
-- Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
+- Screenshot: Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
+
+### Step 4: Technical Analysis
+Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time,...
+
+*Output (solver-output.txt):*
+```text
+=== RECOVERED NOTEBOOK VERIFICATION ===
+Mode: saved plaintext integrity checks
+Page 01: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+Page 21: SHA256 VERIFIED
+Verified plaintexts: 21 / 21
+
+=== FINAL PAGE DECRYPTION ===
+Key source: recorded Note 20 answer
+HMAC-SHA256 stream: SUCCESS
+Zlib inflation: SUCCESS
+Final SHA256: 215fde207844064d430383937e2e25eca792f19c62529795ad0fb95ab77dca00
+Integrity: VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
+```
+
+- Screenshot: Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `scratch/data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`, total profit `250`) was verified: Step 2:...
+
+### Step 6: Solution Script / Proof of Concept
+Reusable notebook decryption helper saved at `scratch/helper.py`:
 
 ## Verified Flag
 ```text
@@ -372,4 +407,4 @@ BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered The Reservoir Crossing.
+Deterministic verification across all Miscellaneous stages recovered The Reservoir Crossing.

@@ -11,21 +11,16 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/dead%20air)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge provides a Value Change Dump (`.vcd`) logic-analyzer capture with two 1-bit wire channels (`DATA` and `NOISE`). The objective is to isolate the meaningful channel, infer the baud rate and framing parameters from raw transition timings, filter out corrupted/decoy packets, de-scramble the ordered payload bytes, and recover the flag.
 
-1. Extracting `handout_(1).zip` produced `handout/capture.vcd` (72 KB). 2. The VCD header defines a `1ps` timescale and two signals: - `d` (`DATA`), initialized to `1` (idle high) - `n` (`NOISE`), initialized to `0` 3. Parsing all transitions yielded: - `DATA` events: 783 - `NOISE` events: 3,851 4. Transition intervals on `NOISE` ranged randomly between `8,528,314 ps` and `84,145,005 ps` (average `18,777,035.7 ps`), with 0 intervals divisible by the `DATA` bit period. 5. Transition intervals on `DATA` ranged from `42,633,015 ps` to `511,596,180 ps`, with the smallest 25+ intervals all identically equal to `42,633,015 ps`.
+1. Extracting `handout_(1).zip` produced `handout/capture.vcd` (72 KB). 2. The VCD header defines a `1ps` timescale and two signals: - `d` (`DATA`), initialized to `1` (idle high) - `n` (`NOISE`), initialized to `0` 3. Parsing all transitions yielded: - `DATA` events: **783** - `NOISE` events: **3,851** 4. Transition intervals on `NOISE` ranged randomly between `8,528,314 ps` and `84,145,005 ps` (average `18,777,035.7 ps`), with **0** intervals divisible by the `DATA` bit period. 5.
 
-## Core Mechanism / Vulnerability / Math
-1. Bit Rate Recovery: Every single transition interval on `DATA` is an exact integer multiple of `42,633,015 ps` (`42.633015 µs`). The corresponding baud rate is: $$\frac{10^{12}\text{ ps/s}}{42{,}633{,}015\text{ ps/bit}} \approx 23{,}456\text{ baud}$$ Converting the entire `DATA` wire duration up to its final transition (`71,836,630,275 ps`) yields `1,685` bit intervals with remainder `0` (plus the final sampled bit state). 2.
+**Core Mechanism:** 1. **Bit Rate Recovery:** Every single transition interval on `DATA` is an exact integer multiple of `42,633,015 ps` (`42.633015 µs`). The corresponding baud rate is: $frac10^12text ps/s42,633,015text ps/bit ≈ 23,456text baudConverting the entire `DATA` wire duration up to its final transition (`71,836,630,275 ps`) yields `1,685` bit intervals with remainder `0` (plus the final sampled bit state). 2.
 
-## Step-by-Step Execution
-1. Direct XOR against `BYPASS_CTF{` yielded an unstructured byte sequence (`51 f4 6c 6f 5d 5a 97 49 2e 62 8d`). Testing 8-bit LCG and Galois LFSR keystreams found no match.
-2. Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
-3. Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
-
-## Scripts & Terminal Output Proof
-### `solve.py`
+## Chronological Investigation & Execution
+### Step 1: Direct XOR against `BYPASS_CTF{` yielded an unstructured byte sequence (`51 f4 6c 6f 5d 5a 97 49 2e 62 8d`). Testing 8-bit LCG and Galois LFSR keystreams found no match.
+*Script (`solve.py`):*
 ```python
 import sys
 import math
@@ -212,48 +207,23 @@ print("\n=== FINAL FLAG ===")
 print(flag.decode())
 ```
 
-### solver-output.txt
-```text
-=== SCRAMBLING SCHEME RECOVERY ===
-Rotation candidates tested: 8
-Seed candidates tested: 256
-Matching schemes: 1
-Recovered rotation: 4 bits
-Recovered XOR seed: 0x37
-Keystream: (seed + index) mod 256
-Decoded payload length: 34
-Known prefix verification: PASSED
+- Screenshot: Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
 
-=== FINAL FLAG ===
-BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
+### Step 2: Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
+*Output (Step Output):*
+```text
+ROL 4 match: ks=[115, 131, 147, 163, 179, 195, 211, 227, 243, 4, 20]
 ```
 
-### uart-output.txt
-```text
-=== UART FRAMING RECOVERY ===
-Sampled bits: 1686
-Valid framing candidates: 8N1
-Selected framing: 8N1 / LSB-first
-Decoded byte frames: 144
-Trailing idle bits: 0
-First 32 bytes: 20 b3 93 07 0a 0d 03 2e 2d 1d 47 5a 19 68 ba 0d 11 1c 17 bb ac 09 24 2d 04 0e 0a 11 0b 1a 16 78
-Initial idle gaps: [3, 0, 0, 4, 0, 0, 6, 0, 0, 7, 0, 0, 5, 0, 0]
+- Screenshot: Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
 
-=== PACKET CHECKSUM VALIDATION ===
-Packet structure: index | payload | checksum
-Checksum rule: index XOR payload
-Total packets: 48
-Valid packets: 34
-Invalid packets: 14
-Valid index range: 0 - 33
-Missing indices: 0
-Ordered payload: 13 ad 3c 2e 0e 09 c8 0a 7a 24 f6 66 00 11 01 b3 62 0b 0c 79 be 5f 78 bb ab a4 14 a7 27 47 30 65 b3 8f
+### Step 3: Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
+*Output (Step Output):*
+```text
+data[i] ^ (0x37 + i): BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 ```
 
-## Evidence & Screenshots
-- Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
-- Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
-- Descrambling Flag Recovery (`./evidence/dead-air/03-descrambling-flag-recovery.png`)
+- Screenshot: Descrambling Flag Recovery (`./evidence/dead-air/03-descrambling-flag-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -261,4 +231,4 @@ BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 ```
 
 ## Takeaway
-Deterministic verification across all Hardware layers recovered Dead Air.
+Deterministic verification across all Hardware stages recovered Dead Air.

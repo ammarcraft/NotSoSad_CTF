@@ -11,23 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Greedy%20Admins)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge presents a payment QR code and a set of clues directing attention to the information already visible in the challenge artwork. The QR code contains a UPI payment URI. The name-removal clue indicates that the family name should be removed from the username while preserving the rest of the handle exactly. The challenge explicitly warns that money is non-refundable. The investigation did not require or involve making a payment.
 
 The image contains a visible UPI handle above the QR code: Decoding the QR code produced: The QR payload therefore confirms the payment handle displayed in the artwork. The recorded image inspection reported these properties: The exact original filename and complete command output were not preserved in the supplied notes.
 
-## Core Mechanism / Vulnerability / Math
-The challenge contains two relevant directions. 1. Inspect what is already present The clue: A screen is not only a window. Ask what it is made of. suggests inspecting the challenge's displayed content and potentially its underlying webpage/source, rather than treating the QR image as the only source of information. The available investigation inspected the supplied image and checked its metadata and embedded content. No hidden payload was found through the reported metadata, trailing-data, `binwalk`, or empty-passphrase `steghide` checks.
+**Core Mechanism:** The challenge contains two relevant directions. **1. Inspect what is already present** The clue: A screen is not only a window. Ask what it is made of. suggests inspecting the challenge's displayed content and potentially its underlying webpage/source, rather than treating the QR image as the only source of information. The available investigation inspected the supplied image and checked its metadata and embedded content. No hidden payload was found through the reported metadata, trailing-data, `binwalk`, or empty-passphrase `steghide` checks.
 
-## Step-by-Step Execution
-1. Inspect the challenge artwork.: The QR code and the handle printed above it were identified as the primary visible artefacts.
-2. Decode the QR code.: After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
-3. Inspect the image for additional embedded information.: The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
-4. Apply the name clue.: The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
-5. Construct the flag candidate.: Using the challenge's specified flag format:
+## Chronological Investigation & Execution
+### Step 1: Inspect the challenge artwork.
+The QR code and the handle printed above it were identified as the primary visible artefacts.
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sys
 import cv2
@@ -121,7 +116,22 @@ else:
     raise ValueError("Unknown mode")
 ```
 
-### solver-output.txt
+- Screenshot: Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
+
+### Step 2: Decode the QR code.
+After handling its white-on-black presentation, the QR payload was recovered as: This established the exact payment handle encoded in the QR code.
+
+*Output (Step Output):*
+```text
+upi://pay?pa=singh.make.me.richh@fam
+```
+
+- Screenshot: Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
+
+### Step 3: Inspect the image for additional embedded information.
+The recorded checks included metadata inspection, a `binwalk` scan, and an empty-passphrase `steghide` attempt. No additional embedded content was reported. The image analysis also reported no data after the JPEG end-of-image marker.
+
+*Output (solver-output.txt):*
 ```text
 === QR CODE ANALYSIS ===
 Decoder: OpenCV QRCodeDetector
@@ -140,9 +150,21 @@ Payment performed: NO
 BYPASS_CTF{make.me.richh@fam}
 ```
 
-## Evidence & Screenshots
-- Image Metadata Inspection (`./evidence/greedy-admins/01-image-metadata-inspection.png`)
-- Qr Decoding Flag (`./evidence/greedy-admins/02-qr-decoding-flag.png`)
+### Step 4: Apply the name clue.
+The family-name component `singh` and its following separator were removed. The remaining handle was preserved without other changes:
+
+*Output (Step Output):*
+```text
+make.me.richh@fam
+```
+
+### Step 5: Construct the flag candidate.
+Using the challenge's specified flag format:
+
+*Output (Step Output):*
+```text
+BYPASS_CTF{make.me.richh@fam}
+```
 
 ## Verified Flag
 ```text
@@ -150,4 +172,4 @@ BYPASS_CTF{make.me.richh@fam}
 ```
 
 ## Takeaway
-Deterministic verification across all OSINT layers recovered Greedy Admins.
+Deterministic verification across all OSINT stages recovered Greedy Admins.

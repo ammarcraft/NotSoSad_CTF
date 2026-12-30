@@ -11,23 +11,94 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Joels%20tuning%20fork)
 
-## Challenge Overview & Triage
-The challenge provides a mono 16-bit PCM WAV file whose `RIFF` container hides a custom `qCFG` metadata chunk (371,097 bytes). Recovering the flag requires two stages: 1. Audio calibration and deconvolution: Extract the 5-tap causal FIR filter impulse response from the first 32 calibration samples, deconvolve 6 modulated bursts (`two-tone`, `phase`, `chirp`, `position`, `amplitude`, `parallel`), invert each burst's affine nibble mapping, and assemble a 48-byte lowercase-hex native token. 2. Chained sealed notebook: Use the native token to unlock Page 1 of a 19-page HMAC-SHA256 + zlib-sealed notebook embedded in `qCFG`.
+## Triage & Core Vulnerability Summary
+The challenge provides a mono 16-bit PCM WAV file whose `RIFF` container hides a custom `qCFG` metadata chunk (371,097 bytes). Recovering the flag requires two stages: 1. **Audio calibration and deconvolution:** Extract the 5-tap causal FIR filter impulse response from the first 32 calibration samples, deconvolve 6 modulated bursts (`two-tone`, `phase`, `chirp`, `position`, `amplitude`, `parallel`), invert each burst's affine nibble mapping, and assemble a 48-byte lowercase-hex native token. 2.
 
 - `file` identified the uploaded file as `RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 16000 Hz`. - The audio metadata reported `nframes: 13104` (duration `0.819 s`, `data` chunk size `26,208` bytes), leaving ~371 KB unaccounted for compared to the total file size of `397,358` bytes. - Parsing RIFF chunks revealed an undocumented chunk: - The `qCFG` chunk contained valid JSON with top-level keys: `format`, `calibration`, `bursts`, `symbols`, `templates`, `token`, and `notebook`.
 
-## Core Mechanism / Vulnerability / Math
-1. Filter calibration and burst demodulation (`qCFG`) - Calibration rule: the first 32 frames contain a single source impulse of amplitude `100` at frame `0`. Each burst resets prior source history to zero and passes through a fixed causal FIR filter: `y[t] = sum_{d=0..4} h[d] x[t-d]`. - The first 16 PCM samples were `[400, 0, -100, 0, 200, 0, ...]`, yielding exact integer impulse response `h = [4.0, 0.0, -1.0, 0.0, 2.0]` with `0.0` residual across samples `5..31`.
+**Core Mechanism:** 1. **Filter calibration and burst demodulation (`qCFG`)** - Calibration rule: the first 32 frames contain a single source impulse of amplitude `100` at frame `0`. Each burst resets prior source history to zero and passes through a fixed causal FIR filter: `y[t] = sum_{d=0..4} h[d] * x[t-d]`. - The first 16 PCM samples were `[400, 0, -100, 0, 200, 0, ...]`, yielding exact integer impulse response `h = [4.0, 0.0, -1.0, 0.0, 2.0]` with `0.0` residual across samples `5..31`.
 
-## Step-by-Step Execution
-1. Inspect the uploaded WAV file and extract `qCFG`.: Command executed: Output: RIFF chunk enumeration revealed `qCFG` at offset `26252` (payload at bytes `26260..397357`).
-2. Parse `qCFG` JSON.: Confirmed 6 bursts:
-3. Deconvolve all 6 bursts and recover the native token.: Output: Using `TOKEN` as `previous_answer` decrypted Page 1 and passed its SHA-256 check.
-4. Solve Pages 1–18 sequentially to reach Page 19.: Each decrypted page passed `common.decrypt_page`'s SHA-256 integrity check. Summary of recovered parameters and canonical answers: - Page 1 — Spread-spectrum frame with irregular chip timing & Hamming(7,4) - From `pilot.i16` run lengths: `base = 3`, extra...
-5. Decrypt Page 19 (final flag).: Passing Page 18's answer to `decrypt_page(cfg, 19, ans)` produced the SHA-256-verified plaintext flag.
+## Chronological Investigation & Execution
+### Step 1: Inspect the uploaded WAV file and extract `qCFG`.
+Command executed: Output: RIFF chunk enumeration revealed `qCFG` at offset `26252` (payload at bytes `26260..397357`).
 
-## Scripts & Terminal Output Proof
-### `recover_token.py`
+```bash
+ls -la .user_uploaded && file *
+```
+
+*Output (Step Output):*
+```text
+-rw-r--r-- 1 gulshan gulshan 397358 Dec 27 03:02 uploaded_media_1798320723993.wav
+   uploaded_media_1798320723993.wav: RIFF (little-endian) data, WAVE audio, Microsoft PCM, 16 bit, mono 16000 Hz
+```
+
+- Screenshot: Wav Hidden Metadata (`./evidence/joel-s-tuning-fork/01-wav-hidden-metadata.png`)
+
+### Step 2: Parse `qCFG` JSON.
+Confirmed 6 bursts:
+
+*Script (`inspect_audio.py`):*
+```python
+import wave, struct, json, hashlib
+from pathlib import Path
+
+p = Path("Joels_Tuning_Fork.wav")
+raw = p.read_bytes()
+
+print("=== ORIGINAL AUDIO ===")
+print("Filename:", p.name)
+print("File size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+
+with wave.open(str(p), "rb") as w:
+    print("Channels:", w.getnchannels())
+    print("Sample rate:", w.getframerate(), "Hz")
+    print("Bit depth:", w.getsampwidth()*8)
+    print("Frames:", w.getnframes())
+    print("Duration:", w.getnframes()/w.getframerate(), "seconds")
+
+print("\n=== RIFF CHUNK ANALYSIS ===")
+pos = 12
+
+while pos+8 <= len(raw):
+    tag, size = struct.unpack_from("<4sI", raw, pos)
+    print(f"Offset {pos:6d}: {tag.decode()} | {size} bytes")
+
+    if tag == b"qCFG":
+        payload = raw[pos+8:pos+8+size]
+        cfg = json.loads(payload)
+        Path("replay/qCFG.json").write_bytes(payload)
+
+    pos += 8+size+(size%2)
+
+print("\n=== HIDDEN METADATA ===")
+print("JSON keys:", list(cfg))
+print("Modulated bursts:", len(cfg["bursts"]))
+print("Sealed notebook pages:", len(cfg["notebook"]["pages"]))
+print("Extracted: replay/qCFG.json")
+```
+
+*Output (solver-output.txt):*
+```text
+=== NOTEBOOK REPLAY ===
+Page 01: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: 93 CRC-valid decodings; 29 blocks; archive SHA256 MATCHED
+Page 16: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{qu137_57r1n95_571ll_51n9}
+All 19 page digests verified.
+```
+
+- Screenshot: Audio Token Recovery (`./evidence/joel-s-tuning-fork/02-audio-token-recovery.png`)
+
+### Step 3: Deconvolve all 6 bursts and recover the native token.
+Output: Using `TOKEN` as `previous_answer` decrypted Page 1 and passed its SHA-256 check.
+
+*Script (`recover_token.py`):*
 ```python
 import json
 import wave
@@ -146,48 +217,27 @@ print("Token length:", len(bytes.fromhex(token)), "bytes")
 print(token)
 ```
 
-### `inspect_audio.py`
-```python
-import wave, struct, json, hashlib
-from pathlib import Path
-
-p = Path("Joels_Tuning_Fork.wav")
-raw = p.read_bytes()
-
-print("=== ORIGINAL AUDIO ===")
-print("Filename:", p.name)
-print("File size:", len(raw), "bytes")
-print("SHA256:", hashlib.sha256(raw).hexdigest())
-
-with wave.open(str(p), "rb") as w:
-    print("Channels:", w.getnchannels())
-    print("Sample rate:", w.getframerate(), "Hz")
-    print("Bit depth:", w.getsampwidth()*8)
-    print("Frames:", w.getnframes())
-    print("Duration:", w.getnframes()/w.getframerate(), "seconds")
-
-print("\n=== RIFF CHUNK ANALYSIS ===")
-pos = 12
-
-while pos+8 <= len(raw):
-    tag, size = struct.unpack_from("<4sI", raw, pos)
-    print(f"Offset {pos:6d}: {tag.decode()} | {size} bytes")
-
-    if tag == b"qCFG":
-        payload = raw[pos+8:pos+8+size]
-        cfg = json.loads(payload)
-        Path("replay/qCFG.json").write_bytes(payload)
-
-    pos += 8+size+(size%2)
-
-print("\n=== HIDDEN METADATA ===")
-print("JSON keys:", list(cfg))
-print("Modulated bursts:", len(cfg["bursts"]))
-print("Sealed notebook pages:", len(cfg["notebook"]["pages"]))
-print("Extracted: replay/qCFG.json")
+*Output (Step Output):*
+```text
+First 16 samples: [ 400.    0. -100.    0.  200.    0.    0.    0.    0.    0.    0.    0.
+       0.    0.    0.    0.]
+   Estimated h: [ 4.  0. -1.  0.  2.]
+   Remaining cal samples (5..32) max abs: 0.0
+   Burst 0 (two-tone ): a= 3 b= 8 worst_rmse=0.31 min_gap=599.64 ks=[11, 4, 6] bytes=320f4b2765286139
+   Burst 1 (phase    ): a= 5 b=10 worst_rmse=0.29 min_gap=330.79 ks=[15, 14, 12] bytes=53d8a6f4e8dd1b69
+   Burst 2 (chirp    ): a= 7 b= 0 worst_rmse=0.30 min_gap=949.15 ks=[7, 12, 6] bytes=a866d29fc01c840e
+   Burst 3 (position ): a= 9 b= 1 worst_rmse=0.00 min_gap=487.90 ks=[10, 5, 11] bytes=24f1b6bacaeefd10
+   Burst 4 (amplitude): a= 7 b=14 worst_rmse=0.32 min_gap=105.56 ks=[5, 10, 4] bytes=cf3a8e4231bdbe26
+   Burst 5 (parallel ): a= 7 b= 6 worst_rmse=0.29 min_gap=423.90 ks=[13, 2, 12] bytes=2bddca1a0f8779b3
+   TOKEN: 320f4b276528613953d8a6f4e8dd1b69a866d29fc01c840e24f1b6bacaeefd10cf3a8e4231bdbe262bddca1a0f8779b3
 ```
 
-### `joel_notebook_replay.py`
+- Screenshot: Notebook Flag Recovery (`./evidence/joel-s-tuning-fork/03-notebook-flag-recovery.png`)
+
+### Step 4: Solve Pages 1–18 sequentially to reach Page 19.
+Each decrypted page passed `common.decrypt_page`'s SHA-256 integrity check. Summary of recovered parameters and canonical answers: - **Page 1 — Spread-spectrum frame with irregular chip timing & Hamming(7,4)** - From `pilot.i16` run lengths: `base = 3`, extra sample period `p = 19`.
+
+*Script (`joel_notebook_replay.py`):*
 ```python
 import json, re, struct, base64, hashlib, zlib, hmac
 from pathlib import Path
@@ -239,25 +289,8 @@ if __name__=='__main__':
     print('All 19 page digests verified.')
 ```
 
-### solver-output.txt
-```text
-=== NOTEBOOK REPLAY ===
-Page 01: SHA256 VERIFIED
-Page 14: SHA256 VERIFIED
-Page 15: 93 CRC-valid decodings; 29 blocks; archive SHA256 MATCHED
-Page 16: SHA256 VERIFIED
-Page 18: SHA256 VERIFIED
-Page 19: SHA256 VERIFIED
-
-=== FINAL FLAG ===
-BYPASS_CTF{qu137_57r1n95_571ll_51n9}
-All 19 page digests verified.
-```
-
-## Evidence & Screenshots
-- Wav Hidden Metadata (`./evidence/joel-s-tuning-fork/01-wav-hidden-metadata.png`)
-- Audio Token Recovery (`./evidence/joel-s-tuning-fork/02-audio-token-recovery.png`)
-- Notebook Flag Recovery (`./evidence/joel-s-tuning-fork/03-notebook-flag-recovery.png`)
+### Step 5: Decrypt Page 19 (final flag).
+Passing Page 18's answer to `decrypt_page(cfg, 19, ans)` produced the SHA-256-verified plaintext flag.
 
 ## Verified Flag
 ```text
@@ -265,4 +298,4 @@ BYPASS_CTF{qu137_57r1n95_571ll_51n9}
 ```
 
 ## Takeaway
-Deterministic verification across all Forensics layers recovered Joel's Tuning Fork.
+Deterministic verification across all Forensics stages recovered Joel's Tuning Fork.

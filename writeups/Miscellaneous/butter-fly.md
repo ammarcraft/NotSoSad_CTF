@@ -11,24 +11,18 @@
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/butter%2Bfly)
 
-## Challenge Overview & Triage
+## Triage & Core Vulnerability Summary
 The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines. Reconstructing the full image by ordering the strips according to the English sentence formed by their filenames (`i am a good boy`) and inspecting the interleaved RGB least-significant-bit (LSB) plane reveals the hidden null-terminated ASCII flag embedded across the boundary between the first two strips.
 
-1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302 × 756` 2. The filenames directly match the hint "each voice owned a single word... Let them speak the way a man speaks when he vouches for himself", forming the ordered sentence: `i` → `am` → `a` → `good` → `boy`. 3. Concatenating the five strips horizontally produces a seamless `1344 × 756` image (`stitched.png`) showing birds sitting on two continuous horizontal wires. 4.
+1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302 × 756` 2. The filenames directly match the hint *"each voice owned a single word... Let them speak the way a man speaks when he vouches for himself"*, forming the ordered sentence: `i` → `am` → `a` → `good` → `boy`. 3.
 
-## Core Mechanism / Vulnerability / Math
-The hidden flag is stored as a row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order) LSB payload inside the reconstructed `1344 × 756` image. Crucially, the flag starts at byte offset `151302` (`bit offset = 1,210,416`, `pixel offset = 403,472`), which corresponds to row `300`, column `272` and ends at row `300`, column `338`. Because `i.png` is `281` pixels wide (columns `0`–`280`) and `am.png` covers columns `281`–`526`, the flag string is physically split across the seam between `i.png` and `am.png`: - The first 9 pixels (`cols 272–280`, inside `i.png`) contribute `27` bits (`b'BYP@'` when truncated to 3 bytes).
+**Core Mechanism:** The hidden flag is stored as a **row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order)** LSB payload inside the reconstructed `1344 × 756` image. Crucially, the flag starts at **byte offset `151302`** (`bit offset = 1,210,416`, `pixel offset = 403,472`), which corresponds to **row `300`, column `272`** and ends at **row `300`, column `338`**.
 
-## Step-by-Step Execution
-1. 1. Butter+Flyyy: - Points: 150 - Author: Jack Sparrow - Flag Format: `BYPASS_CTF{...}`
-2. Challenge Overview: The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines.
-3. Initial Observations: 1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` -...
-4. Technical Analysis: The hidden flag is stored as a row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order) LSB payload inside the reconstructed `1344 × 756` image.
-5. Solution Walkthrough: 1. Extract the archive and inspect the image dimensions to verify the handout contents and confirm whether the five PNGs share a common height. Relevant output: 2.
-6. Result: Stitching the five PNG strips in the order `i.png`, `am.png`, `a.png`, `good.png`, `boy.png` and reading the row-major interleaved RGB LSB stream (MSB-first) recovers the null-terminated flag starting at byte offset...
+## Chronological Investigation & Execution
+### Step 1: 1. Butter+Flyyy
+- **Points:** 150 - **Author:** Jack Sparrow - **Flag Format:** `BYPASS_CTF{...}`
 
-## Scripts & Terminal Output Proof
-### `solve.py`
+*Script (`solve.py`):*
 ```python
 import sys
 import struct
@@ -171,7 +165,12 @@ print("\n=== FINAL FLAG ===")
 print(m.group()[:-1].decode())
 ```
 
-### inspection-output.txt
+- Screenshot: Png Integrity Inspection (`./evidence/butter-fly/01-png-integrity-inspection.png`)
+
+### Step 2: Challenge Overview
+The challenge provides a ZIP archive containing five vertical PNG image strips of birds perched on two power lines. Reconstructing the full image by ordering the strips according to the English sentence formed by their filenames (`i am a good boy`) and...
+
+*Output (inspection-output.txt):*
 ```text
 === PNG STRUCTURE AND INTEGRITY ===
 i.png     281x756 | 282991 bytes
@@ -196,7 +195,12 @@ Combined width: 1344
 Image order: i am a good boy
 ```
 
-### solver-output.txt
+- Screenshot: Stitched Image (`./evidence/butter-fly/02-stitched-image.png`)
+
+### Step 3: Initial Observations
+1. Listing and extracting `butterflyy.zip` revealed five 8-bit RGB non-interlaced PNG strips, all sharing the exact same height of `756` pixels: - `i.png`: `281 × 756` - `am.png`: `246 × 756` - `a.png`: `281 × 756` - `good.png`: `234 × 756` - `boy.png`: `302...
+
+*Output (solver-output.txt):*
 ```text
 === RGB LSB EXTRACTION ===
 Traversal: row-major (xy)
@@ -220,10 +224,16 @@ Null terminator: VERIFIED
 BYPASS_CTF{YOu_GOt_FlaG}
 ```
 
-## Evidence & Screenshots
-- Png Integrity Inspection (`./evidence/butter-fly/01-png-integrity-inspection.png`)
-- Stitched Image (`./evidence/butter-fly/02-stitched-image.png`)
-- Lsb Extraction Final Flag (`./evidence/butter-fly/03-lsb-extraction-final-flag.png`)
+- Screenshot: Lsb Extraction Final Flag (`./evidence/butter-fly/03-lsb-extraction-final-flag.png`)
+
+### Step 4: Technical Analysis
+The hidden flag is stored as a **row-major (`xy`), 1-bit interleaved RGB (`b1,rgb`), MSB-first (`big` bit order)** LSB payload inside the reconstructed `1344 × 756` image.
+
+### Step 5: Solution Walkthrough
+1. **Extract the archive and inspect the image dimensions** to verify the handout contents and confirm whether the five PNGs share a common height. Relevant output: 2.
+
+### Step 6: Result
+Stitching the five PNG strips in the order `i.png`, `am.png`, `a.png`, `good.png`, `boy.png` and reading the row-major interleaved RGB LSB stream (MSB-first) recovers the null-terminated flag starting at byte offset `151302` (row `300`, columns `272`–`338`),...
 
 ## Verified Flag
 ```text
@@ -231,4 +241,4 @@ BYPASS_CTF{YOu_GOt_FlaG}
 ```
 
 ## Takeaway
-Deterministic verification across all Miscellaneous layers recovered Butter+Fly.
+Deterministic verification across all Miscellaneous stages recovered Butter+Fly.
