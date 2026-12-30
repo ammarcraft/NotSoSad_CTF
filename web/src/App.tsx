@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [activeChallenge, setActiveChallenge] = useState<ChallengeWriteup | null>(null);
   const [teamOpen, setTeamOpen] = useState(false);
+  const [exportingAll, setExportingAll] = useState(false);
 
   const rawPoints = useMemo(
     () => CHALLENGES.reduce((sum, c) => sum + c.points, 0),
@@ -235,11 +236,19 @@ export const App: React.FC = () => {
       {/* Fixed Bottom-Right Master Export Button */}
       <button
         className="master-pdf-btn"
-        onClick={() => exportCompletePdf(CHALLENGES, CTF_META)}
+        disabled={exportingAll}
+        onClick={async () => {
+          setExportingAll(true);
+          try {
+            await exportCompletePdf(CHALLENGES, CTF_META);
+          } finally {
+            setExportingAll(false);
+          }
+        }}
         title="Download Complete 73-Challenge Writeup PDF"
       >
         <Download size={17} />
-        Download Complete Writeup (PDF)
+        {exportingAll ? 'Rendering Parchment PDF…' : 'Download Complete Writeup (PDF)'}
       </button>
 
       {/* Challenge Reader Modal */}

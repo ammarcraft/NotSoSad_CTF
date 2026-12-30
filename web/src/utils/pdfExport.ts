@@ -20,28 +20,160 @@ function cleanPdfProse(text: string): string {
     .replace(/`([^`]+)`/g, '$1');
 }
 
-function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: boolean): void {
+interface LoadedImg {
+  dataUrl: string;
+  w: number;
+  h: number;
+  fmt: 'PNG' | 'JPEG';
+}
+
+const imgCache = new Map<string, LoadedImg | null>();
+
+async function loadImage(src: string): Promise<LoadedImg | null> {
+  if (imgCache.has(src)) return imgCache.get(src)!;
+  try {
+    const resp = await fetch(src);
+    if (!resp.ok) {
+      imgCache.set(src, null);
+      return null;
+    }
+    const blob = await resp.blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth || 800, h: img.naturalHeight || 450 });
+      img.onerror = () => resolve({ w: 800, h: 450 });
+      img.src = dataUrl;
+    });
+    const fmt: 'PNG' | 'JPEG' = blob.type.includes('jpeg') || blob.type.includes('jpg') ? 'JPEG' : 'PNG';
+    const result: LoadedImg = { dataUrl, w: dims.w, h: dims.h, fmt };
+    imgCache.set(src, result);
+    return result;
+  } catch {
+    imgCache.set(src, null);
+    return null;
+  }
+}
+
+function drawCompassRose(doc: jsPDF, cx: number, cy: number, r: number, strokeCol: [number, number, number], fillCol?: [number, number, number]): void {
+  doc.setDrawColor(...strokeCol);
+  doc.setLineWidth(0.35);
+  doc.circle(cx, cy, r);
+  doc.circle(cx, cy, r * 0.78);
+  // Cardinal crosshairs & diagonals
+  for (let i = 0; i < 8; i++) {
+    const ang = (i * Math.PI) / 4;
+    const len = i % 2 === 0 ? r * 1.1 : r * 0.85;
+    doc.line(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+  }
+  if (fillCol) {
+    doc.setFillColor(...fillCol);
+    doc.triangle(cx, cy - r * 0.95, cx - r * 0.14, cy, cx + r * 0.14, cy, 'F');
+    doc.triangle(cx, cy + r * 0.95, cx - r * 0.14, cy, cx + r * 0.14, cy, 'S');
+  }
+}
+
+function paintParchmentPage(doc: jsPDF, pageNum?: number): void {
+  const w = doc.internal.pageSize.getWidth();
+  const h = doc.internal.pageSize.getHeight();
+
+  // Warm aged parchment base
+  doc.setFillColor(238, 222, 186);
+  doc.rect(0, 0, w, h, 'F');
+
+  // Soft sepia vignette border wash
+  doc.setDrawColor(214, 184, 132);
+  doc.setLineWidth(14);
+  doc.rect(0, 0, w, h);
+  doc.setDrawColor(196, 160, 104);
+  doc.setLineWidth(5);
+  doc.rect(0, 0, w, h);
+
+  // Inner lighter vellum sheet
+  doc.setFillColor(244, 232, 203);
+  doc.rect(9, 9, w - 18, h - 18, 'F');
+
+  // Faint cartographic rhumb-line watermark
+  doc.setDrawColor(176, 146, 100);
+  doc.setLineWidth(0.15);
+  doc.line(9, h / 2, w - 9, h / 2);
+  doc.line(w / 2, 9, w / 2, h - 9);
+  doc.circle(w / 2, h / 2, 42);
+  doc.circle(w / 2, h / 2, 62);
+
+  // Double-line dark umber / brass cartographic frame
+  doc.setDrawColor(90, 57, 33);
+  doc.setLineWidth(0.8);
+  doc.rect(9, 9, w - 18, h - 18);
+
+  doc.setDrawColor(154, 116, 56);
+  doc.setLineWidth(0.35);
+  doc.rect(11.5, 11.5, w - 23, h - 23);
+
+  // Corner filigree diamonds
+  const corners = [
+    [11.5, 11.5],
+    [w - 11.5, 11.5],
+    [11.5, h - 11.5],
+    [w - 11.5, h - 11.5],
+  ];
+  doc.setFillColor(90, 57, 33);
+  for (const [cx, cy] of corners) {
+    doc.rect(cx - 1.3, cy - 1.3, 2.6, 2.6, 'F');
+  }
+
+  if (pageNum !== undefined) {
+    doc.setFont('times', 'italic');
+    doc.setFontSize(8.5);
+    doc.setTextColor(102, 72, 42);
+    doc.text(`Team NotSoSad  ·  Bypass CTF 2026–27  ·  Page ${pageNum}`, w / 2, h - 13.5, { align: 'center' });
+  }
+}
+
+async function renderChallengeToDoc(
+  doc: jsPDF,
+  ch: ChallengeWriteup,
+  startOnNewPage: boolean,
+  pageCounter: { n: number },
+  embedImages: boolean
+): Promise<void> {
   if (startOnNewPage) {
     doc.addPage();
+    pageCounter.n += 1;
+    paintParchmentPage(doc, pageCounter.n);
+  } else {
+    paintParchmentPage(doc, pageCounter.n);
   }
+
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 16;
+  const margin = 17;
   const maxW = pageW - margin * 2;
-  let y = 18;
+  let y = 21;
+
+  const newPage = () => {
+    doc.addPage();
+    pageCounter.n += 1;
+    paintParchmentPage(doc, pageCounter.n);
+    y = 21;
+  };
 
   const ensureSpace = (needed: number) => {
-    if (y + needed > pageH - 16) {
-      doc.addPage();
-      y = 18;
+    if (y + needed > pageH - 20) {
+      newPage();
     }
   };
 
   const writeWrapped = (
     text: string,
     fontSize: number,
-    style: 'normal' | 'bold' = 'normal',
-    color: [number, number, number] = [34, 23, 15],
+    style: 'normal' | 'bold' | 'italic' = 'normal',
+    color: [number, number, number] = [51, 32, 20],
     mono = false
   ) => {
     const prepared = mono ? text || '' : cleanPdfProse(text || '');
@@ -49,35 +181,89 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
     const lines = doc.splitTextToSize(prepared, maxW) as string[];
-    const lineH = fontSize * 0.44 + 1.1;
+    const lineH = fontSize * 0.44 + 1.2;
     for (const line of lines) {
       ensureSpace(lineH);
       doc.text(line, margin, y);
       y += lineH;
     }
-    y += 2;
+    y += 1.6;
   };
 
-  doc.setDrawColor(168, 126, 52);
-  doc.setLineWidth(0.6);
-  doc.line(margin, y - 4, pageW - margin, y - 4);
+  const writeSectionHeading = (title: string) => {
+    ensureSpace(12);
+    y += 2;
+    doc.setFont('times', 'bold');
+    doc.setFontSize(11.5);
+    doc.setTextColor(43, 24, 14);
+    doc.text(title.toUpperCase(), margin, y);
+    y += 1.6;
+    doc.setDrawColor(154, 116, 56);
+    doc.setLineWidth(0.45);
+    doc.line(margin, y, pageW - margin, y);
+    y += 4.5;
+  };
 
-  writeWrapped(`${ch.category.toUpperCase()}  |  ${ch.points} PTS  |  ${ch.difficulty.toUpperCase()}`, 9, 'bold', [45, 92, 88]);
-  writeWrapped(ch.title, 18, 'bold', [34, 23, 15]);
-  writeWrapped(`Flag: ${ch.flag}`, 10, 'bold', [127, 41, 32], true);
+  const writeCodeBox = (label: string, content: string) => {
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(7.6);
+    const innerW = maxW - 7;
+    const rawLines = (content || '').split('\n');
+    const wrapped: string[] = [];
+    for (const rl of rawLines) {
+      const part = doc.splitTextToSize(rl || ' ', innerW) as string[];
+      wrapped.push(...part);
+    }
+    const lineH = 3.6;
+    const chunkLimit = Math.max(8, Math.floor((pageH - 46) / lineH));
 
-  if (ch.pipeline.length > 0) {
-    const chain = ch.pipeline.map((p) => p.label).join('  ->  ');
-    writeWrapped(`Pipeline: ${chain}`, 9, 'normal', [76, 57, 40]);
-  }
+    for (let start = 0; start < wrapped.length; start += chunkLimit) {
+      const slice = wrapped.slice(start, start + chunkLimit);
+      const boxH = slice.length * lineH + 9;
+      ensureSpace(boxH + 2);
 
-  writeWrapped('Challenge Description', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.description, 10.5);
+      // Aged dark-espresso code box
+      doc.setFillColor(35, 22, 15);
+      doc.setDrawColor(154, 116, 56);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(margin, y, maxW, boxH, 1.5, 1.5, 'FD');
 
+      // Label bar
+      doc.setFont('times', 'bold');
+      doc.setFontSize(7.8);
+      doc.setTextColor(214, 180, 114);
+      doc.text(start === 0 ? label : `${label} (cont.)`, margin + 3.5, y + 4.3);
+
+      // Cream monospace code text
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(7.6);
+      doc.setTextColor(243, 228, 195);
+      let cy = y + 8.3;
+      for (const ln of slice) {
+        doc.text(ln, margin + 3.5, cy);
+        cy += lineH;
+      }
+      y += boxH + 3.5;
+    }
+  };
+
+  // Header metadata
+  doc.setDrawColor(154, 116, 56);
+  doc.setLineWidth(0.7);
+  doc.line(margin, y - 3, pageW - margin, y - 3);
+
+  writeWrapped(`${ch.category.toUpperCase()}  ·  ${ch.points} PTS  ·  ${ch.difficulty.toUpperCase()}`, 8.5, 'bold', [107, 68, 35]);
+  writeWrapped(ch.title, 19, 'bold', [43, 24, 14]);
+
+  // Challenge Description
+  writeSectionHeading('Challenge Description');
+  writeWrapped(ch.description, 10.2, 'italic', [62, 39, 24]);
+
+  // Standardized File: line with clickable hyperlink
   ensureSpace(8);
   doc.setFont('times', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(34, 23, 15);
+  doc.setFontSize(10);
+  doc.setTextColor(43, 24, 14);
   doc.text('File: ', margin, y);
   const labelW = doc.getTextWidth('File: ');
   if (ch.artifactUrl) {
@@ -94,76 +280,186 @@ function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: 
     doc.setTextColor(108, 85, 64);
     doc.text('Artifact required', margin + labelW, y);
   }
-  y += 6.5;
+  y += 6;
 
-  writeWrapped('Triage & Core Vulnerability Summary', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.overview, 10.5);
+  // Triage & Core Vulnerability Summary
+  writeSectionHeading('Triage & Core Vulnerability Summary');
+  writeWrapped(ch.overview, 10);
   if (ch.mechanism) {
-    writeWrapped(`Core Mechanism: ${ch.mechanism}`, 10);
+    writeWrapped(`Core Mechanism: ${ch.mechanism}`, 9.8);
   }
 
+  // Chronological Steps
   if (ch.steps.length > 0) {
-    writeWrapped('Chronological Investigation & Execution', 12, 'bold', [45, 92, 88]);
-    ch.steps.forEach((step, idx) => {
-      writeWrapped(`Step ${idx + 1}: ${step.title}`, 10.5, 'bold', [34, 23, 15]);
+    writeSectionHeading('Chronological Investigation & Execution');
+    for (let idx = 0; idx < ch.steps.length; idx++) {
+      const step = ch.steps[idx];
+      ensureSpace(14);
+      writeWrapped(`Step ${idx + 1}: ${step.title}`, 10.5, 'bold', [43, 24, 14]);
       if (step.explanation) {
-        writeWrapped(step.explanation, 10);
+        writeWrapped(step.explanation, 9.8);
       }
       if (step.script) {
-        writeWrapped(step.script.filename ? `[Script: ${step.script.filename}]` : '[Command]', 9, 'bold', [76, 57, 40]);
-        writeWrapped(step.script.content, 8, 'normal', [34, 23, 15], true);
+        writeCodeBox(
+          step.script.filename ? `Script: ${step.script.filename}` : 'Command',
+          step.script.content
+        );
       }
-      if (step.screenshots && step.screenshots.length > 0) {
-        step.screenshots.forEach((shot) => {
-          writeWrapped(`[Screenshot: ${shot.caption}] (${shot.src})`, 9, 'normal', [45, 92, 88]);
-        });
+      if (embedImages && step.screenshots && step.screenshots.length > 0) {
+        for (const shot of step.screenshots) {
+          const loaded = await loadImage(shot.src);
+          if (loaded) {
+            const frameMaxW = maxW;
+            const frameMaxH = 82;
+            const ratio = Math.min(frameMaxW / loaded.w, frameMaxH / loaded.h);
+            const drawW = loaded.w * ratio;
+            const drawH = loaded.h * ratio;
+            const boxH = drawH + 9;
+            ensureSpace(boxH + 3);
+            const imgX = margin + (maxW - drawW) / 2;
+
+            doc.setFillColor(232, 214, 178);
+            doc.setDrawColor(116, 83, 27);
+            doc.setLineWidth(0.5);
+            doc.roundedRect(margin, y, maxW, boxH, 1.5, 1.5, 'FD');
+
+            doc.addImage(loaded.dataUrl, loaded.fmt, imgX, y + 2, drawW, drawH);
+
+            doc.setFont('times', 'italic');
+            doc.setFontSize(8.5);
+            doc.setTextColor(76, 57, 40);
+            doc.text(shot.caption, pageW / 2, y + drawH + 6.5, { align: 'center' });
+            y += boxH + 3.5;
+          }
+        }
       }
-    });
+    }
   }
 
-  writeWrapped('Takeaway', 12, 'bold', [45, 92, 88]);
-  writeWrapped(ch.takeaway, 10.5);
+  // Verified Flag Banner (dark mahogany / wax-seal style)
+  writeSectionHeading('Verified Flag');
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(9.5);
+  const flagLines = doc.splitTextToSize(ch.flag, maxW - 8) as string[];
+  const flagBoxH = flagLines.length * 4.8 + 7;
+  ensureSpace(flagBoxH + 4);
+  doc.setFillColor(92, 29, 22);
+  doc.setDrawColor(198, 155, 72);
+  doc.setLineWidth(0.6);
+  doc.roundedRect(margin, y, maxW, flagBoxH, 1.5, 1.5, 'FD');
+  doc.setTextColor(250, 240, 218);
+  let fy = y + 5.6;
+  for (const fl of flagLines) {
+    doc.text(fl, margin + 4, fy);
+    fy += 4.8;
+  }
+  y += flagBoxH + 4;
+
+  // Takeaway
+  writeSectionHeading('Takeaway');
+  writeWrapped(ch.takeaway, 9.8);
 }
 
-export function exportChallengePdf(challenge: ChallengeWriteup): void {
+export async function exportChallengePdf(challenge: ChallengeWriteup): Promise<void> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  renderChallengeToDoc(doc, challenge, false);
+  await renderChallengeToDoc(doc, challenge, false, { n: 1 }, true);
   doc.save(`${challenge.slug}.pdf`);
 }
 
-export function exportCompletePdf(
+export async function exportCompletePdf(
   challenges: ChallengeWriteup[],
   meta: { teamName: string; event: string; rank: number; hintPenalty: number }
-): void {
+): Promise<void> {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = doc.internal.pageSize.getWidth();
   const rawPoints = challenges.reduce((acc, c) => acc + c.points, 0);
   const netPoints = rawPoints - meta.hintPenalty;
 
-  doc.setFillColor(242, 230, 207);
-  doc.rect(0, 0, 210, 297, 'F');
-  doc.setDrawColor(168, 126, 52);
-  doc.setLineWidth(1.2);
-  doc.rect(12, 12, 186, 273);
+  // === COVER PAGE ===
+  paintParchmentPage(doc);
+  drawCompassRose(doc, pageW / 2, 108, 30, [154, 116, 56], [127, 41, 32]);
 
   doc.setFont('times', 'bold');
-  doc.setFontSize(28);
-  doc.setTextColor(34, 23, 15);
-  doc.text(`TEAM ${meta.teamName.toUpperCase()}`, 105, 85, { align: 'center' });
+  doc.setFontSize(13);
+  doc.setTextColor(107, 68, 35);
+  doc.text('BYPASS CTF 2026–27  ·  EXPEDITION LOG', pageW / 2, 48, { align: 'center' });
 
-  doc.setFontSize(16);
-  doc.setTextColor(45, 92, 88);
-  doc.text(`${meta.event} — Complete Writeup Archive`, 105, 98, { align: 'center' });
+  doc.setFontSize(34);
+  doc.setTextColor(43, 24, 14);
+  doc.text(`TEAM ${meta.teamName.toUpperCase()}`, pageW / 2, 64, { align: 'center' });
 
-  doc.setFont('times', 'normal');
+  doc.setDrawColor(154, 116, 56);
+  doc.setLineWidth(0.7);
+  doc.line(42, 71, pageW - 42, 71);
+
+  doc.setFont('times', 'italic');
   doc.setFontSize(12);
   doc.setTextColor(76, 57, 40);
-  doc.text(`Unique Challenges Solved: ${challenges.length}`, 105, 124, { align: 'center' });
-  doc.text(`Total Score: ${netPoints} pts (${rawPoints} gross - ${meta.hintPenalty} hint penalty)`, 105, 134, { align: 'center' });
-  doc.text(`Final Rank: #${meta.rank}`, 105, 144, { align: 'center' });
+  doc.text('Complete Technical Writeup Archive', pageW / 2, 158, { align: 'center' });
 
-  challenges.forEach((ch) => {
-    renderChallengeToDoc(doc, ch, true);
-  });
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12.5);
+  doc.setTextColor(43, 24, 14);
+  doc.text(`Unique Challenges Solved: ${challenges.length}`, pageW / 2, 178, { align: 'center' });
+  doc.text(
+    `Total Score: ${netPoints.toLocaleString()} pts (${rawPoints.toLocaleString()} gross − ${meta.hintPenalty} hint)`,
+    pageW / 2,
+    188,
+    { align: 'center' }
+  );
+  doc.text(`Final Rank: #${meta.rank}`, pageW / 2, 198, { align: 'center' });
 
-  doc.save(`NotSoSad_BypassCTF_Complete_Writeup.pdf`);
+  doc.setFont('times', 'normal');
+  doc.setFontSize(10.5);
+  doc.setTextColor(90, 57, 33);
+  doc.text('Team Members: Ammar {ammarcraft}  ·  Gulshan {walker07}', pageW / 2, 224, { align: 'center' });
+  doc.text('GHRCEM Pune  ·  B.Tech IT (Minor in Cybersecurity)', pageW / 2, 232, { align: 'center' });
+
+  // === CATEGORY TABLE OF CONTENTS ===
+  doc.addPage();
+  const pageCounter = { n: 2 };
+  paintParchmentPage(doc, pageCounter.n);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(43, 24, 14);
+  doc.text('TABLE OF CONTENTS', pageW / 2, 32, { align: 'center' });
+  doc.setDrawColor(154, 116, 56);
+  doc.setLineWidth(0.5);
+  doc.line(25, 36, pageW - 25, 36);
+
+  const byCat = new Map<string, { count: number; pts: number }>();
+  for (const c of challenges) {
+    const cur = byCat.get(c.category) ?? { count: 0, pts: 0 };
+    cur.count += 1;
+    cur.pts += c.points;
+    byCat.set(c.category, cur);
+  }
+
+  let ty = 52;
+  doc.setFontSize(12);
+  for (const [cat, stats] of byCat.entries()) {
+    doc.setFont('times', 'bold');
+    doc.setTextColor(43, 24, 14);
+    doc.text(cat, 26, ty);
+    doc.setFont('times', 'normal');
+    doc.setTextColor(90, 57, 33);
+    doc.text(`${stats.count} challenges  ·  ${stats.pts.toLocaleString()} pts`, pageW - 26, ty, { align: 'right' });
+    doc.setDrawColor(186, 158, 112);
+    doc.setLineWidth(0.2);
+    doc.line(26, ty + 3, pageW - 26, ty + 3);
+    ty += 12;
+  }
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(92, 29, 22);
+  doc.text(`Total: ${challenges.length} Challenges  ·  ${netPoints.toLocaleString()} pts (after −${meta.hintPenalty} hint)`, pageW / 2, ty + 14, { align: 'center' });
+
+  // Render all 73 challenges with embedded parchment theme & real screenshots
+  for (const ch of challenges) {
+    await renderChallengeToDoc(doc, ch, true, pageCounter, true);
+  }
+
+  doc.save('NotSoSad_BypassCTF_Complete_Writeup.pdf');
 }

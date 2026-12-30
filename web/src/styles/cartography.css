@@ -711,7 +711,28 @@ code {
   max-width: 100%;
 }
 
+@page {
+  size: A4;
+  margin: 16mm 14mm;
+}
+
 @media print {
+  html,
+  body {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    background: linear-gradient(180deg, #f2e2be 0%, #e5cca0 55%, #d8b982 100%) !important;
+  }
+  pre,
+  code,
+  .code-scroll,
+  .flag-banner,
+  figure {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   pre,
   code,
   .code-scroll,

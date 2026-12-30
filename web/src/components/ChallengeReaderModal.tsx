@@ -167,6 +167,7 @@ const ScriptBlock: React.FC<{ script: ScriptEntry }> = ({ script }) => {
 
 export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) => {
   const [lightboxShot, setLightboxShot] = useState<ScreenshotEntry | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!challenge) return;
@@ -490,7 +491,15 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
               Export .MD
             </button>
             <button
-              onClick={() => exportChallengePdf(challenge)}
+              disabled={exportingPdf}
+              onClick={async () => {
+                setExportingPdf(true);
+                try {
+                  await exportChallengePdf(challenge);
+                } finally {
+                  setExportingPdf(false);
+                }
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -503,11 +512,12 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
                 color: '#f6ecd7',
                 border: '1px solid #c69b48',
                 borderRadius: '4px',
-                cursor: 'pointer',
+                cursor: exportingPdf ? 'wait' : 'pointer',
+                opacity: exportingPdf ? 0.78 : 1,
               }}
             >
               <Download size={15} />
-              Export .PDF
+              {exportingPdf ? 'Generating PDF…' : 'Export .PDF'}
             </button>
           </div>
         </div>
