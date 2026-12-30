@@ -1,0 +1,18 @@
+=== INNER ARCHIVE REPLAY ===
+Mode: original recorded answers
+Stream cipher: SHAKE256
+Domain: IL
+Compression: zlib
+
+R01-R01: DECRYPTION VERIFIED
+R01-R05: DECRYPTION VERIFIED
+R01-R10: DECRYPTION VERIFIED
+R01-R15: DECRYPTION VERIFIED
+R01-R19: DECRYPTION VERIFIED
+R01-R20: DECRYPTION VERIFIED
+
+Puzzle batches verified: 19/19
+Encrypted records verified: 20/20
+
+=== FINAL FLAG ===
+BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}

@@ -1,0 +1,17 @@
+=== INNER PCAP REASSEMBLY ===
+IPv4 packets: 1405
+Complete UDP datagrams: 703
+LDC3: 1
+LDP3: 8
+LDA3: 659
+FILL: 35
+
+=== CRC32 AND ANCHOR VALIDATION ===
+Rejected CRC32 frames: 43
+Anchor parts: 6
+Duplicate candidates: {1: 2, 3: 2}
+Anchor SHA256: VERIFIED
+Complete encrypted archives: 18
+
+=== RECOVERED DISPATCH ===
+DISPATCH-E5B241C50A25B46745FF3982A11009449B701063650A22E0

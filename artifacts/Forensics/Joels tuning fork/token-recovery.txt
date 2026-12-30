@@ -1,0 +1,22 @@
+=== FIR FILTER CALIBRATION ===
+Impulse response: [4.0, 0.0, -1.0, 0.0, 2.0]
+Calibration residual: 0.0
+
+=== BURST DEMODULATION ===
+two-tone   a= 3 b= 8 RMSE=0.31
+  Recovered: 320f4b2765286139
+phase      a= 5 b=10 RMSE=0.29
+  Recovered: 53d8a6f4e8dd1b69
+chirp      a= 7 b= 0 RMSE=0.30
+  Recovered: a866d29fc01c840e
+position   a= 9 b= 1 RMSE=0.00
+  Recovered: 24f1b6bacaeefd10
+amplitude  a= 7 b=14 RMSE=0.32
+  Recovered: cf3a8e4231bdbe26
+parallel   a= 7 b= 6 RMSE=0.29
+  Recovered: 2bddca1a0f8779b3
+
+=== NATIVE TOKEN ===
+Recovered bursts: 6
+Token length: 48 bytes
+320f4b276528613953d8a6f4e8dd1b69a866d29fc01c840e24f1b6bacaeefd10cf3a8e4231bdbe262bddca1a0f8779b3

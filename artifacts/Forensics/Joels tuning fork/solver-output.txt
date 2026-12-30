@@ -1,0 +1,11 @@
+=== NOTEBOOK REPLAY ===
+Page 01: SHA256 VERIFIED
+Page 14: SHA256 VERIFIED
+Page 15: 93 CRC-valid decodings; 29 blocks; archive SHA256 MATCHED
+Page 16: SHA256 VERIFIED
+Page 18: SHA256 VERIFIED
+Page 19: SHA256 VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{qu137_57r1n95_571ll_51n9}
+All 19 page digests verified.

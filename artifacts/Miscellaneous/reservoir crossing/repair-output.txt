@@ -1,0 +1,15 @@
+=== PAGE 1 CORRUPTION ANALYSIS ===
+Zlib header: 78da
+Original inflation: SUCCESS
+No byte repair needed in supplied copy
+Recovered bytes: 9867
+Page 1 SHA256: c04c6b9ccdaa8cd2f26deb154c2d64263e61c9f4debb5675dd77b3ec485a9e6b
+Integrity: VERIFIED
+
+=== PAGE 17 DIGEST ANALYSIS ===
+Recovered bytes: 50029
+Computed SHA256: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
+Uploaded digest: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
+Scratch digest: 47b123584eccabf7ea5f25b1c978910bbee96ed6fa60e5d332e0544bc9b29dcd
+Uploaded digest matches: True
+Scratch digest matches: True

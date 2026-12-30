@@ -1,0 +1,77 @@
+=== ASTER MERIDIAN ARCHIVE REPLAY ===
+Mode: recorded-answer cryptographic replay
+Domain: AM
+Encrypted chunks: 61
+Canonical answer batches: 60
+Dispatch validation: PASSED
+
+Chunk 01: DECRYPTED | 2 puzzles
+Chunk 02: DECRYPTED | 2 puzzles
+Chunk 03: DECRYPTED | 2 puzzles
+Chunk 04: DECRYPTED | 2 puzzles
+Chunk 05: DECRYPTED | 2 puzzles
+Chunk 06: DECRYPTED | 2 puzzles
+Chunk 07: DECRYPTED | 2 puzzles
+Chunk 08: DECRYPTED | 2 puzzles
+Chunk 09: DECRYPTED | 2 puzzles
+Chunk 10: DECRYPTED | 2 puzzles
+Chunk 11: DECRYPTED | 2 puzzles
+Chunk 12: DECRYPTED | 2 puzzles
+Chunk 13: DECRYPTED | 2 puzzles
+Chunk 14: DECRYPTED | 2 puzzles
+Chunk 15: DECRYPTED | 2 puzzles
+Chunk 16: DECRYPTED | 2 puzzles
+Chunk 17: DECRYPTED | 2 puzzles
+Chunk 18: DECRYPTED | 2 puzzles
+Chunk 19: DECRYPTED | 2 puzzles
+Chunk 20: DECRYPTED | 2 puzzles
+Chunk 21: DECRYPTED | 2 puzzles
+Chunk 22: DECRYPTED | 2 puzzles
+Chunk 23: DECRYPTED | 2 puzzles
+Chunk 24: DECRYPTED | 2 puzzles
+Chunk 25: DECRYPTED | 2 puzzles
+Chunk 26: DECRYPTED | 2 puzzles
+Chunk 27: DECRYPTED | 2 puzzles
+Chunk 28: DECRYPTED | 2 puzzles
+Chunk 29: DECRYPTED | 2 puzzles
+Chunk 30: DECRYPTED | 2 puzzles
+Chunk 31: DECRYPTED | 2 puzzles
+Chunk 32: DECRYPTED | 2 puzzles
+Chunk 33: DECRYPTED | 2 puzzles
+Chunk 34: DECRYPTED | 2 puzzles
+Chunk 35: DECRYPTED | 2 puzzles
+Chunk 36: DECRYPTED | 2 puzzles
+Chunk 37: DECRYPTED | 2 puzzles
+Chunk 38: DECRYPTED | 2 puzzles
+Chunk 39: DECRYPTED | 2 puzzles
+Chunk 40: DECRYPTED | 2 puzzles
+Chunk 41: DECRYPTED | 2 puzzles
+Chunk 42: DECRYPTED | 2 puzzles
+Chunk 43: DECRYPTED | 2 puzzles
+Chunk 44: DECRYPTED | 2 puzzles
+Chunk 45: DECRYPTED | 2 puzzles
+Chunk 46: DECRYPTED | 2 puzzles
+Chunk 47: DECRYPTED | 2 puzzles
+Chunk 48: DECRYPTED | 2 puzzles
+Chunk 49: DECRYPTED | 2 puzzles
+Chunk 50: DECRYPTED | 2 puzzles
+Chunk 51: DECRYPTED | 2 puzzles
+Chunk 52: DECRYPTED | 2 puzzles
+Chunk 53: DECRYPTED | 2 puzzles
+Chunk 54: DECRYPTED | 2 puzzles
+Chunk 55: DECRYPTED | 2 puzzles
+Chunk 56: DECRYPTED | 2 puzzles
+Chunk 57: DECRYPTED | 2 puzzles
+Chunk 58: DECRYPTED | 2 puzzles
+Chunk 59: DECRYPTED | 2 puzzles
+Chunk 60: DECRYPTED | 2 puzzles
+
+=== VERIFICATION SUMMARY ===
+Intermediate chunks: 60/60
+Computational puzzles: 120
+Unique puzzle archetypes: 72
+Terminal chunk: VERIFIED
+Total chunks decrypted: 61/61
+
+=== FINAL FLAG ===
+BYPASS_CTF{aster_meridian_4736c9080580fed527069271c3a36b3f}

@@ -1,0 +1,21 @@
+=== INTEGER MIMO DECONVOLUTION ===
+Seg 00: delay=11 det=31 bytes=4dc8799bf5e18b0102a6f523c4eb
+Seg 01: delay=13 det=21 bytes=c37b11a89cfc15efeccaca5d4130
+Seg 02: delay= 6 det=31 bytes=17ad4d69b3cb97bc3905c18de692
+Seg 03: delay= 5 det=21 bytes=6d6db66eea5432e946fa4aa64060
+Seg 04: delay= 9 det=31 bytes=1641ac33adcc4b02b1494c08af35
+Seg 05: delay=13 det=21 bytes=12a756f7b337a2e84b2a4291b29b
+Seg 06: delay=10 det=31 bytes=87de56bfb02f7d01d2566609fcbb
+Seg 07: delay=13 det=21 bytes=27dfd1323b13226e905499f12c7f
+Seg 08: delay=12 det=31 bytes=497478e43c9f14f77c10d9075833
+Seg 09: delay=13 det=21 bytes=484c64a2b7e1ef050cb2880a8b83
+Seg 10: delay=13 det=31 bytes=8bf510c66a0a68141da3403885fe
+Seg 11: delay=11 det=21 bytes=90bd9a66b71d338926190029539d
+Seg 12: delay=11 det=31 bytes=4510a6a24c665a654b446d39d46e
+Seg 13: delay=13 det=21 bytes=d7da565ab78e5c58d3aa88b87319
+
+=== INNER WAV RECOVERY ===
+Token length: 392
+Decompressed bytes: 427694
+SHA256: 9df08e898addb6499b80a567375f9656dfa08002516e3be275ea3f88a6ed2a62
+Archive integrity: VERIFIED

@@ -1,0 +1,7 @@
+{
+  "scheme": "AES-256-GCM",
+  "kdf": "key = SHA256( b'PALIMPSEST-v1|' + FINAL_PLAINTEXT_LETTERS + b'|' + FINAL_END_WINDOWS_as_comma_separated_ints )",
+  "nonce_b64": "iiWbCiwQewHpVYtH",
+  "ciphertext_b64": "kWIopXgRpridB8g6syI+kx0RjdpxZvXb64CRTOj7PaZOLDgR6NnyEVNgvalpYt2ZUOd0LDZskQQ=",
+  "tag_b64": "fJYY1OzP0noda6sBRjceeQ=="
+}

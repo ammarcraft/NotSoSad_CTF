@@ -1,0 +1,33 @@
+Offsets: {0: 7935, 1: 13065}
+Total matched HIX2 records: 120 (unique seqs: 24)
+Starts (prev not in all_shas): [(0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000'), (0, '0000000000000000')]
+Root sha: 3221ea29d868297cddec15cd376686cda5a641b91a19a1df991cfb64d50f91c7
+Starts match root_sha? [False, False, False, False, False]
+Chain length: 24
+  seq 23: tag=b':' payload=b':U\xb8\xc6\xcc6\xde\xa0\xda (\xe7\xe1\x85\x91\xc7\x1b\xb6\xd29\xee\xf9\xd6|\x16\x86\xd9\xa4Z\xff\xcb\x84'
+Data chunks: 3 (keys: [0, 1, 2])
+Notations (20):
+  seq 0: '\x00\x0fs*uY\x0br���c�~�������o�\x08�B��\x01�5'
+  seq 1: 'ix��\x1a�O��!\x08\x08��b�\x103�\x1f}��\x1f\x13�ĵ�Y�'
+  seq 2: '��G\x19\x130�n�E�\x00�\nO\x1f�ȿ^�`d��hx�\x0b7j'
+  seq 4: '����\x1a\x1a�\x11���[��U*��g͏��oX�70�%'
+  seq 5: '�ȩ\x1a\U0005e0b96\x07r�c\x04�T7]��Ƨ\x05�ނ�W_\x7f8'
+  seq 6: '��\x06Ex %��RL��qF\x0c�\x07��_�`{��z�?>�'
+  seq 7: '�\x08f\x02v��3\x1c\x116j���:�-�&�t�\\]k��S�~'
+  seq 8: '��\x0c\x12�*\x01=��rX�2��4���`\x1c]#���i�\x1a'
+  seq 10: '\x16�i�!�ߥ��\x12�ad��ʱ�Ǒ|��y @��h�'
+  seq 11: "'`�78MD'�Y\x03Tơ�@�������|�y�:K'�"
+  seq 12: '6x����mB�G?x�\x14�Ö[�\x18��Gjȿ�4B\x10'
+  seq 13: '�\x0c�(p8��\x1f�U�)n�R\x01�A!�H�r�v��!6'
+  seq 14: '̀�dV\x13J�bh��\x05��]<\x14�\t��\n�`���\x03��'
+  seq 15: '�j\x06q�V�\x086����\x18\x03Ҙ�@m\x07�B5=��=m��'
+  seq 16: '&��\x1c\n��w\x0e\x05��(\x1d�\x15�DI<�`���p>\x175�\x16'
+  seq 18: 'J�/ќ\x11"&\n�t�Q����%�ހ����b\x08��0�'
+  seq 19: '\x0eO\x01\x0fXY�"��\x1b��+*� wI��������P�?\x0e'
+  seq 20: '��۬\x0e�8��"j���7��ʷL\x7f\x1e�z�\x1d���-�'
+  seq 21: '�<��w� {�:#j\x02�u���r��щ�>���\\�'
+  seq 22: '��5U���n�\x14��4k���Wo\x16]soк�\x173l7'
+Compressed len: 62
+
+=== Decompressed BLKT2 stream (57 bytes) ===
+DISPATCH-6B135D94C2FF86ABE173F6AAD456048318C448D4A7F0D180

@@ -1,0 +1,21 @@
+# Dependencies & build outputs
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+~$*
+
+# Logs
+*.log

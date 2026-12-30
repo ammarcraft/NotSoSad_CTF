@@ -1,0 +1,10 @@
+=== HASH-CHAIN RECONSTRUCTION ===
+Recovered clock offsets: {0: 4311, 1: 6340}
+SHA256-verified records: 120
+Trusted chain length: 24
+Terminal digest: d476099a08e7d7b90ee997a85f99508132c27156ca891c4192d253d6b1c50f88
+Data sequences: [3, 9, 17]
+Data chunks: 3
+Zlib decompression: PASSED
+
+Recovered dispatch: DISPATCH-84FB9CCE9CC18DAB6F7C19E1EE1869C4F111ABEA6723CC54

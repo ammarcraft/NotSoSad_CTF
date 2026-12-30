@@ -1,0 +1,6 @@
+Command exited with code 0.
+
+Command output:
+ALL 40 projections + 250 anchors verified EXACTLY!
+/usr/bin/gcc
+/usr/bin/g++

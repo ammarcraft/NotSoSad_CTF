@@ -1,0 +1,18 @@
+=== TERMINAL ARCHIVE DECRYPTION ===
+Mode: recorded-checkpoint-assisted
+Source: recovered Record 60 answers
+Encrypted records: 61
+Target record: 61
+Domain: CR
+Keystream: SHAKE256
+
+=== RECORD 60 CHECKPOINT ===
+593|0,1,5,9,7,3,12,6,11,10,8,13,2,4,14
+10459
+
+Decompression: SUCCESS
+Payload length: 62
+SHA256: cc81b2a313dbba3118aa84b7413083fbae3b4491f50b7dfcd540bfdd169c9227
+
+=== FINAL FLAG ===
+BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}

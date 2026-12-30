@@ -1,0 +1,20 @@
+=== RECOVERED NOTEBOOK VERIFICATION ===
+Mode: saved plaintext integrity checks
+Page 01: SHA256 VERIFIED
+Page 05: SHA256 VERIFIED
+Page 10: SHA256 VERIFIED
+Page 15: SHA256 VERIFIED
+Page 17: SHA256 VERIFIED
+Page 20: SHA256 VERIFIED
+Page 21: SHA256 VERIFIED
+Verified plaintexts: 21 / 21
+
+=== FINAL PAGE DECRYPTION ===
+Key source: recorded Note 20 answer
+HMAC-SHA256 stream: SUCCESS
+Zlib inflation: SUCCESS
+Final SHA256: 215fde207844064d430383937e2e25eca792f19c62529795ad0fb95ab77dca00
+Integrity: VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}

@@ -1,0 +1,504 @@
+[
+  {
+    "record": "Reordered Alphabet",
+    "specification": "An export used base32 with a permuted printable alphabet and omitted padding. Calibration examples show original bytes as hex and rendered strings. Shuffled numbered text records include damaged retransmissions, with CRC32 of the rendered content. Infer the alphabet, keep the CRC-valid records, join in number order, restore standard base32 padding and verify the archive digest.\n\nCanonical answer: the 48 ASCII bytes at zero-based offset 256 in the reconstructed stream.",
+    "observations": [
+      {
+        "name": "card.json",
+        "json": {
+          "archive_sha256": "402fa95300da4c5fdfef7fb1322fafd844fb75e315afc0fc51ece030f94307c0",
+          "size": 491,
+          "examples": [
+            {
+              "raw": "42723a67261349b8badc23ca",
+              "encoded": "d?#u*##bkzhncyfth+e%"
+            },
+            {
+              "raw": "a50f9940c77206bbdd1bc73d",
+              "encoded": "**$#wgb$ydua==dnstxg"
+            },
+            {
+              "raw": "a509be06df3a5cd5b9fe3759",
+              "encoded": "**hntvfr$?yzay+xb!&g"
+            },
+            {
+              "raw": "5c829945659213301ab0cc3d",
+              "encoded": "awv?wcaewd?m%bjg#gxg"
+            },
+            {
+              "raw": "cdc505639f4b074ef365b04b",
+              "encoded": "#=kgqstr?&u*!tnefveg"
+            },
+            {
+              "raw": "3a4a7f05dd3e336c46d59688",
+              "encoded": "$?e$xvy!$s#fscfjwph%"
+            },
+            {
+              "raw": "c065a4d1fa45cdebdd852d58",
+              "encoded": "svwp?*+pd=bx==&eej&%"
+            },
+            {
+              "raw": "930c2448ae58966157785347",
+              "encoded": "w&bkdweyakabkjnsqzug"
+            },
+            {
+              "raw": "7552615ed6f6d91c13254dc7",
+              "encoded": "yj?bk=ffxn&csh#e?=ug"
+            },
+            {
+              "raw": "dc4e121697a47196c7178759",
+              "encoded": "nc$vhe*=*cs#zcs=g!&g"
+            },
+            {
+              "raw": "95fd0711b2cd2f984542cd98",
+              "encoded": "w=xgyhzw#*=#gcqk#f&%"
+            },
+            {
+              "raw": "a803b82aed5a737bc37cded0",
+              "encoded": "j%vngq=za?#==gntnnd%"
+            },
+            {
+              "raw": "8f5bdefc7aa294876b94288d",
+              "encoded": "c!z!!rup*qqdypt*ekbg"
+            },
+            {
+              "raw": "00aab300df4bd75b0139d84c",
+              "encoded": "%kjab%br?+ajf%?#nvb%"
+            },
+            {
+              "raw": "c8c1c45a48e3fc105586f30d",
+              "encoded": "#u%tdfwdt+xv%j&bx&bg"
+            },
+            {
+              "raw": "1f653fc016b31ea75db83d81",
+              "encoded": "u!wmrg%ff&+qy=zs$f%g"
+            },
+            {
+              "raw": "846bec14c8ecb4442e18ea27",
+              "encoded": "gcjxsebd!wphdags!dmg"
+            },
+            {
+              "raw": "26d583f08e9441a0ec5de66e",
+              "encoded": "hnqs$thywc%pvnk!t#=%"
+            },
+            {
+              "raw": "ab7b624bef1f8a0cd9f0c492",
+              "encoded": "jz!fhwr+uxe%#f+gsw?%"
+            },
+            {
+              "raw": "a67b4c94abee1fb6cad32c70",
+              "encoded": "*#!*#eea!s+nzwfmecs%"
+            },
+            {
+              "raw": "afaddf3a811d22f028560d51",
+              "encoded": "jxf!xy*vu*c+%qkfvjdg"
+            },
+            {
+              "raw": "7985602e3413a6b0400d5370",
+              "encoded": "+bkf%ac*kyma%g%zqzs%"
+            },
+            {
+              "raw": "670b37c2d2f44fe9ea68bc7b",
+              "encoded": "&tem+gfwxc$xmpmd=c!g"
+            },
+            {
+              "raw": "c4247436e87b69fec9fe8bb7",
+              "encoded": "sgw$dz=d+z*r!w+xcyng"
+            },
+            {
+              "raw": "63325641904c519d291cc92c",
+              "encoded": "&&#e&g&g?cd#pqdt#hf%"
+            },
+            {
+              "raw": "a52d9c762834471e57bdf10d",
+              "encoded": "**f#s!cdbcuctj!!xhbg"
+            },
+            {
+              "raw": "8504c6c6d506e7947752b170",
+              "encoded": "g*k&zcfj%nm#d!pwfes%"
+            },
+            {
+              "raw": "013fe2b489e9646e9d6fb8af",
+              "encoded": "%hrxezh?!ewb!$a+=k=g"
+            },
+            {
+              "raw": "197c6c5e5061f80df3a900e7",
+              "encoded": "uexbs=wg&$t%nt!?%umg"
+            },
+            {
+              "raw": "97829575c0804772583c845e",
+              "encoded": "wxv?q!y%gvu=hfvtgc+%"
+            },
+            {
+              "raw": "a0dfe274db675f1d81413243",
+              "encoded": "*u+xh!bn&!+cn%qvb?vg"
+            },
+            {
+              "raw": "1f0b9ca0846fc2fe99b54f51",
+              "encoded": "ute##dhhzrv+!bzj?!dg"
+            },
+            {
+              "raw": "b613be76ac37e9dc57147505",
+              "encoded": "fs?nt!j&br*!sjs*y*kg"
+            },
+            {
+              "raw": "31a7c83ab67b57700fbc16b6",
+              "encoded": "bbmtgyjf+za=%u!tkpn%"
+            },
+            {
+              "raw": "e24e649e0a0af04abb494002",
+              "encoded": "t?$b?$gqvashjyp?d%v%"
+            },
+            {
+              "raw": "569d39a9c81c5bec20efd59b",
+              "encoded": "qpymmqyduczxsd$+pfzg"
+            },
+            {
+              "raw": "08a7d5ab8aa0c52db9c6fc32",
+              "encoded": "vkm!aqtq*ukwnyybrg#%"
+            },
+            {
+              "raw": "b3896d6b49be7128b11e2417",
+              "encoded": "fyhfppp?=#swc&dxhgag"
+            },
+            {
+              "raw": "f91e105e3d8362692eeae870",
+              "encoded": "rh+v%=c!gzcbwa=q!vs%"
+            },
+            {
+              "raw": "fcdfe7662fe73fabbdddf5dc",
+              "encoded": "rm+xy#c+ttrp=+y!x=y%"
+            },
+            {
+              "raw": "0773acf775301f57797bb008",
+              "encoded": "%!#p#!njb%+jyxanf%h%"
+            },
+            {
+              "raw": "a6b0973629edf648d6ddf61b",
+              "encoded": "*ps?yzc?!=nhcjf!xszg"
+            },
+            {
+              "raw": "152cd3f729bb36d17e90dd39",
+              "encoded": "k*fz$!#?=&nzkr*gn*tg"
+            },
+            {
+              "raw": "6794b4328652eedc6f0b5832",
+              "encoded": "&xqad&*bqa=zsnsaa%#%"
+            },
+            {
+              "raw": "eae63ee17778097039579e74",
+              "encoded": "!amu!sa=+%h=%yq=m#p%"
+            }
+          ],
+          "canonical_alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        }
+      },
+      {
+        "name": "records.json",
+        "json": [
+          {
+            "order": 2,
+            "content": "y#g!#f!dudga!rvpsm*rt+bcu=#rjmngh?vd%kafhry!#curez&mbfkqd?bhxgq#q*#hszkubjkhd*whbcdhpmp#?eaekfw#qj?eqmksdzd*f&wwd!aegm#*b!dht*x+a+yefx%pasykxmrfgw*s%me!wkqkxgnhdaryqjp*y+yc%*st+cht",
+            "crc32": 1868053049
+          },
+          {
+            "order": 3,
+            "content": "*nhqzf!vyz#xya#x*zat==$pvdspez!h?+tzunanyh$yvm+gtd=e?c?edvgmb&vqqt&c+d%nvsbncmc?*fdheu!hazdtfcjsfwdkvm$!pjh!ccvps!=y%suzvwct*=zm&=kb=gt#s???p=mzf!%#tfb&vu&hhe$r+#wdb=mh%a%rq&u$$apq",
+            "crc32": 3419174771
+          },
+          {
+            "order": 2,
+            "content": "y#g!#f!dudga!rvpsm*rt+bcu=#rjmngh?vd%kafhry!#curez&mbfkqd?bhxgq#q*#hszkubjkhd*whbcdhpmp#?eaekfw#qj?eqm=sdzd*f&wwd!aegm#*b!dht*x+a+yefx%pasykxmrfgw*s%me!wkqkxgnhdaryqjp*y+yc%*st+cht",
+            "crc32": 1868053049
+          },
+          {
+            "order": 3,
+            "content": "*nhqzf!vyz#xya#x*zat==$pvdspez!h?+tzunanyh$yvm+gtd=e?c?edvgmb&vqqt&c+d%nvsbncmc?*fdheu!#azdtfcjsfwdkvm$!pjh!ccvps!=y%suzvwct*=zm&=kb=gt#s???p=mzf!%#tfb&vu&hhe$r+#wdb=mh%a%rq&u$$apq",
+            "crc32": 3419174771
+          },
+          {
+            "order": 0,
+            "content": "#ztmgu=nezvnandgr!?fvuet$yb!kawkr%jqgfxkywb%d#b#??y#rkvrfxh&xe%jukexwrq+z*ayq%&aj#y+pe+wjd=#hggs+j&+fsnj%!y=*e&exf%rfqe=admg==jt=w?kyxcrbya=f?nnnjq+ans$g%*fmx??kn#yevmdzq=kavhmbpjv",
+            "crc32": 3799421205
+          },
+          {
+            "order": 1,
+            "content": "txjmuavkbsdk&ksvru?fmpteuvbuqa$bzeyzguh#%&#!cr=urs*bnhhjac?zgua*psuubtk%zej#kh!rqktws+e#wfpjvuq=#qndvkugbqez&hn*v=jbnbd#brwca+k!=jsskthbkh%spy&#!$$yyq%%bgsdg?skc*nmbcvsaaejb+zmf=hr",
+            "crc32": 192335076
+          },
+          {
+            "order": 4,
+            "content": "y&gpwgnb*+xrcjkw+=mf=pvgjqaf#auh!*spxnhzeq!tb+%!+!jk*&cejghm%$e=**",
+            "crc32": 678098752
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "record": "Serpentine Film",
+    "specification": "Row records contain y, exported pixels, and the row mask XOR 17. Odd-numbered rows were scanned in reverse.\n\nCanonical answer: ASCII message.",
+    "observations": [
+      {
+        "name": "observations.json",
+        "json": {
+          "width": 12,
+          "rows": [
+            [
+              5,
+              [
+                25,
+                24,
+                9,
+                7,
+                17,
+                4,
+                10,
+                8,
+                23,
+                6,
+                23,
+                7
+              ],
+              26
+            ],
+            [
+              1,
+              [
+                17,
+                18,
+                15,
+                17,
+                1,
+                2,
+                10,
+                17,
+                23,
+                13,
+                18,
+                19
+              ],
+              20
+            ],
+            [
+              9,
+              [
+                5,
+                4,
+                17,
+                8,
+                16,
+                29,
+                1,
+                0,
+                12,
+                16,
+                27,
+                1
+              ],
+              30
+            ],
+            [
+              3,
+              [
+                29,
+                15,
+                17,
+                4,
+                12,
+                14,
+                25,
+                24,
+                20,
+                16,
+                26,
+                9
+              ],
+              20
+            ],
+            [
+              0,
+              [
+                20,
+                29,
+                12,
+                10,
+                27,
+                1,
+                16,
+                24,
+                4,
+                16,
+                23,
+                12
+              ],
+              23
+            ],
+            [
+              10,
+              [
+                28,
+                28,
+                0,
+                1,
+                22,
+                5,
+                11,
+                16,
+                18,
+                31,
+                10,
+                27
+              ],
+              26
+            ],
+            [
+              11,
+              [
+                10,
+                16,
+                21,
+                17,
+                13,
+                14,
+                18,
+                14,
+                12,
+                19,
+                31,
+                1
+              ],
+              21
+            ],
+            [
+              7,
+              [
+                20,
+                4,
+                0,
+                20,
+                9,
+                31,
+                3,
+                19,
+                30,
+                0,
+                19,
+                25
+              ],
+              7
+            ],
+            [
+              8,
+              [
+                1,
+                8,
+                21,
+                14,
+                13,
+                12,
+                5,
+                29,
+                23,
+                15,
+                20,
+                9
+              ],
+              0
+            ],
+            [
+              4,
+              [
+                24,
+                18,
+                13,
+                4,
+                7,
+                26,
+                28,
+                3,
+                1,
+                5,
+                14,
+                11
+              ],
+              7
+            ],
+            [
+              6,
+              [
+                27,
+                20,
+                13,
+                31,
+                21,
+                21,
+                31,
+                11,
+                19,
+                22,
+                5,
+                29
+              ],
+              14
+            ],
+            [
+              2,
+              [
+                24,
+                4,
+                2,
+                4,
+                13,
+                3,
+                4,
+                22,
+                4,
+                31,
+                13,
+                4
+              ],
+              14
+            ]
+          ],
+          "indices": [
+            60,
+            112,
+            115,
+            119,
+            84,
+            56,
+            44,
+            46,
+            80,
+            98,
+            130,
+            138,
+            50,
+            94,
+            70,
+            132,
+            32,
+            43,
+            20,
+            13,
+            16,
+            74,
+            104,
+            118,
+            62,
+            66,
+            65,
+            11,
+            73,
+            127,
+            121,
+            0
+          ],
+          "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+          "answer_sha256": "cba9b5d7a0d081ec1580082c518b4ba0b469b13efd241b737c3aa87fbb616816"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "description": "Target message. Only the start windows and the ciphertext are given. Recover the plaintext and the final windows to derive the flag key.",
+  "start_windows": [
+    11,
+    16,
+    18,
+    9,
+    3,
+    3,
+    9,
+    9,
+    1,
+    1
+  ],
+  "word_lengths": [
+    10,
+    10,
+    10,
+    9,
+    9
+  ],
+  "ciphertext": "PIHCBPPBCKAUFUURLXZZBCSVSMTRJVJNXKUXEQTGHXTSUKIW"
+}

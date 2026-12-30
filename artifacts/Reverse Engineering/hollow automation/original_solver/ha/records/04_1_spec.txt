@@ -1,0 +1,4 @@
+Network Projection
+An unknown unweighted undirected network with no self-loops transmits the sum of input probe values at each vertex's adjacent vertices. The exported measurement bus permutes canonical vertex positions. Two complete label-calibration observations are damaged, and each output channel has sparse false probe measurements. Recover the entire edge list and export permutation.
+
+Canonical answer: edges as `Vxx>Vyy` with smaller ID first, sorted and comma-separated, `|` canonical zero-based indices in exported slot order, comma-separated.

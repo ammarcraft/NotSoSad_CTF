@@ -1,0 +1,352 @@
+{
+  "format": "Silent Relay passive capture; fictional stations, no network access required",
+  "app_frame": "UDP payload SR9 magic, logical stream uint8, sequence:uint16be, epoch:uint8, body length:uint16be, encoded body, CRC32be over all preceding payload bytes.",
+  "flows": [
+    {
+      "stream": 0,
+      "src": "192.0.2.20",
+      "dst": "198.51.100.10",
+      "sport": 42000,
+      "dport": 43119,
+      "first_seq": 65511,
+      "epoch": 82,
+      "length": 67824,
+      "calibration": [
+        [
+          "8021018b24190169",
+          "3e55d0f0d6c7e5cd"
+        ],
+        [
+          "2e4e5bd15f60466d",
+          "903a8aaaadbea2c9"
+        ],
+        [
+          "48d9d386a744d4c3",
+          "f6ad02fd559a3067"
+        ],
+        [
+          "b71d2738ef8eb26b",
+          "0969f6431d5056cf"
+        ],
+        [
+          "cc6adc116e8e6615",
+          "721e0d6a9c5082b1"
+        ],
+        [
+          "d82deb2b66828777",
+          "66593a50945c63d3"
+        ],
+        [
+          "f9a52f41962dfde1",
+          "47d1fe3a64f31945"
+        ],
+        [
+          "6a51a58b0600689f",
+          "d42574f0f4de8c3b"
+        ],
+        [
+          "3df3fe9d4374186d",
+          "83872fe6b1aafcc9"
+        ]
+      ],
+      "sha256": "5b8a0e39b30a8696f72f26e49cf60ca9b043746d2338a8344b6aeceac1a542d4"
+    },
+    {
+      "stream": 1,
+      "src": "192.0.2.21",
+      "dst": "198.51.100.10",
+      "sport": 42001,
+      "dport": 43119,
+      "first_seq": 65515,
+      "epoch": 176,
+      "length": 67824,
+      "calibration": [
+        [
+          "96bad93f4f9dd720",
+          "731757972bed6cac"
+        ],
+        [
+          "beddcdd75d26123c",
+          "5b70437f3956a9b0"
+        ],
+        [
+          "1c00240c368087cb",
+          "f9adaaa452f03c47"
+        ],
+        [
+          "fa0c0f2e046a5f58",
+          "1fa18186601ae4d4"
+        ],
+        [
+          "fb11824a5b83e6bc",
+          "1ebc0ce23ff35d30"
+        ],
+        [
+          "7debfcc8b617e507",
+          "98467260d2675e8b"
+        ],
+        [
+          "14ecd8e5fbbddd5c",
+          "f141564d9fcd66d0"
+        ],
+        [
+          "9b23d0430b907fba",
+          "7e8e5eeb6fe0c436"
+        ],
+        [
+          "232dcfdef45dd03d",
+          "c6804176902d6bb1"
+        ]
+      ],
+      "sha256": "3e1cf34bac9ba727494ea40e3bd94cfd6003df31ecb8ca5431e9776cf408c515"
+    },
+    {
+      "stream": 2,
+      "src": "192.0.2.22",
+      "dst": "198.51.100.10",
+      "sport": 42002,
+      "dport": 43119,
+      "first_seq": 65510,
+      "epoch": 171,
+      "length": 67824,
+      "calibration": [
+        [
+          "502ed1264206c094",
+          "d85466b34752f4e7"
+        ],
+        [
+          "e4be7db01de2c181",
+          "6cc4ca2518b6f5f2"
+        ],
+        [
+          "af80541bda88aed8",
+          "27fae38edfdc9aab"
+        ],
+        [
+          "b0ed90a4fceafad4",
+          "38972731f9becea7"
+        ],
+        [
+          "943b99beb70325d5",
+          "1c412e2bb25711a6"
+        ],
+        [
+          "afe9074833fc6776",
+          "2793b0dd36a85305"
+        ],
+        [
+          "b087ba0eb5e47e8a",
+          "38fd0d9bb0b04af9"
+        ],
+        [
+          "eb522d93784769ea",
+          "63289a067d135d99"
+        ],
+        [
+          "7f6d1b07795d1cda",
+          "f717ac927c0928a9"
+        ]
+      ],
+      "sha256": "edf2adfbb0571b24ece8c58e3349a2d30a954780adc77d850633995019d6c531"
+    },
+    {
+      "stream": 3,
+      "src": "192.0.2.23",
+      "dst": "198.51.100.10",
+      "sport": 42003,
+      "dport": 43119,
+      "first_seq": 65519,
+      "epoch": 183,
+      "length": 67823,
+      "calibration": [
+        [
+          "b3d659cc9463e2a1",
+          "0eac211196adce39"
+        ],
+        [
+          "88592f20a25597cd",
+          "352357fda09bbb55"
+        ],
+        [
+          "d04df8cf25143929",
+          "6d37801227da15b1"
+        ],
+        [
+          "ec46eb9c1d812fe4",
+          "513c93411f4f037c"
+        ],
+        [
+          "3e86f687452a9910",
+          "83fc8e5a47e4b588"
+        ],
+        [
+          "ceb5005ae6044e98",
+          "73cf7887e4ca6200"
+        ],
+        [
+          "ad2f9fce4a00e5b2",
+          "1055e71348cec92a"
+        ],
+        [
+          "fe4bdecb02448ba5",
+          "4331a616008aa73d"
+        ],
+        [
+          "e110be2610126127",
+          "5c6ac6fb12dc4dbf"
+        ]
+      ],
+      "sha256": "3b28aa9f9004737aafda6bcbb15ba3a68cbdb54690caed17bee79645e994ec13"
+    },
+    {
+      "stream": 4,
+      "src": "192.0.2.24",
+      "dst": "198.51.100.10",
+      "sport": 42004,
+      "dport": 43119,
+      "first_seq": 65511,
+      "epoch": 165,
+      "length": 67823,
+      "calibration": [
+        [
+          "b926498cb0eff948",
+          "7783b934d92aefc5"
+        ],
+        [
+          "7d8977b7f2490517",
+          "b32c870f9b8c139a"
+        ],
+        [
+          "30c680a13d7e26ad",
+          "fe63701954bb3020"
+        ],
+        [
+          "e95fe444aa18840b",
+          "27fa14fcc3dd9286"
+        ],
+        [
+          "e21e7304845faa02",
+          "2cbb83bced9abc8f"
+        ],
+        [
+          "e008741b64bd417c",
+          "2ead84a30d7857f1"
+        ],
+        [
+          "5ec1845f2788be43",
+          "906474e74e4da8ce"
+        ],
+        [
+          "f2ab8c941d0ea365",
+          "3c0e7c2c74cbb5e8"
+        ],
+        [
+          "465faf7e51734c54",
+          "88fa5fc638b65ad9"
+        ]
+      ],
+      "sha256": "ac19d1373bec5268221019597907735d7216dc0fdfde7d7026fc67cd526f72f2"
+    },
+    {
+      "stream": 5,
+      "src": "192.0.2.25",
+      "dst": "198.51.100.10",
+      "sport": 42005,
+      "dport": 43119,
+      "first_seq": 65515,
+      "epoch": 39,
+      "length": 67823,
+      "calibration": [
+        [
+          "39009cecd9932b68",
+          "947d5aeff0b88682"
+        ],
+        [
+          "7abbdaee70637848",
+          "d7c61ced5948d5a2"
+        ],
+        [
+          "122a99b3340a8c64",
+          "bf575fb01d21218e"
+        ],
+        [
+          "44e3c385eaf784a3",
+          "e99e0586c3dc2949"
+        ],
+        [
+          "8a698eac0149ac73",
+          "271448af28620199"
+        ],
+        [
+          "32e7abde94e4ceed",
+          "9f9a6dddbdcf6307"
+        ],
+        [
+          "4763057ce1e80dd6",
+          "ea1ec37fc8c3a03c"
+        ],
+        [
+          "c12a4227b45d39f5",
+          "6c5784249d76941f"
+        ],
+        [
+          "b7a89792210d6c23",
+          "1ad551910826c1c9"
+        ]
+      ],
+      "sha256": "572814522bca759b41000a02ae6a84f59d0ca222eab53f5185fb97c3efa79f8a"
+    },
+    {
+      "stream": 6,
+      "src": "192.0.2.26",
+      "dst": "198.51.100.10",
+      "sport": 42006,
+      "dport": 43119,
+      "first_seq": 65520,
+      "epoch": 186,
+      "length": 67823,
+      "calibration": [
+        [
+          "de5f77e65b41491c",
+          "971be9d7507c93e0"
+        ],
+        [
+          "9c37c568fbd06bec",
+          "d5735b59f0edb110"
+        ],
+        [
+          "44b5609f24d29321",
+          "0df1feae2fef49dd"
+        ],
+        [
+          "1f561a399e5ba91d",
+          "56128408956673e1"
+        ],
+        [
+          "5da2b290721274b4",
+          "14e62ca1792fae48"
+        ],
+        [
+          "1b1efed0c2a0191b",
+          "525a60e1c99dc3e7"
+        ],
+        [
+          "f70cef4315dc93d9",
+          "be4871721ee14925"
+        ],
+        [
+          "2eef7870639fac7b",
+          "67abe64168a27687"
+        ],
+        [
+          "dadac9b0ab96f68d",
+          "939e5781a0ab2c71"
+        ]
+      ],
+      "sha256": "0227bac7182745f540091465dd2acd4d10d2d386457a41a089d30d9a9c6c7c25"
+    }
+  ],
+  "assembly": "Reassemble IPv4 fragments by source/destination/protocol/identification; fragment offset in 8-byte units. Validate app CRC and accepted stream epoch. Sequence wraps at 65536; logical index=(seq-first_seq) mod 65536. Each stream body XOR repeats its eight-byte calibrated mask, starting at mask index logical_index modulo 8. Concatenate chunks in order, verify stream digest. Interleave bytes of streams 0..6 round robin until exhausted, then zlib inflate.",
+  "compressed_bytes": 474764,
+  "archive_sha256": "0c9d4f007ed0ce9f779f400247f389ae48060793edd3b2652a76274846065d32"
+}

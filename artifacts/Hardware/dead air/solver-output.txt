@@ -1,0 +1,12 @@
+=== SCRAMBLING SCHEME RECOVERY ===
+Rotation candidates tested: 8
+Seed candidates tested: 256
+Matching schemes: 1
+Recovered rotation: 4 bits
+Recovered XOR seed: 0x37
+Keystream: (seed + index) mod 256
+Decoded payload length: 34
+Known prefix verification: PASSED
+
+=== FINAL FLAG ===
+BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}

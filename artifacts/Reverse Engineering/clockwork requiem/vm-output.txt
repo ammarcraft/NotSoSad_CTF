@@ -1,0 +1,22 @@
+=== INSTRUCTION PACKING ===
+ASMB pairs: 48
+Clean pairs: 43
+Corrupted pairs: [0, 11, 22, 33, 44]
+Invalid PROG instructions: 0
+
+=== EXPORT BUS RECOVERY ===
+Recovered cells: 80
+Unique permutation: YES
+Consensus range: 88 - 99
+
+=== OPCODE BIJECTION ===
+0: SWAP     49/49
+1: ROL      40/40
+2: ADD      47/47
+3: MIX      45/45
+4: XORMIX   37/37
+5: MUL      35/35
+6: XOR      52/52
+
+TRCE exact match: 100/100
+Noninvertible instructions: 0

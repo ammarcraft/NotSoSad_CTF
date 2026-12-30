@@ -1,0 +1,14 @@
+=== DUAL-TONE FSK DEMODULATION ===
+Audio samples: 47616
+Symbol blocks: 124
+Unique pilot mappings: 32
+Base32 symbols: 92
+Dispatch CRC32: 2144538797
+CRC32 verification: PASSED
+
+=== ENCRYPTED ARCHIVE ===
+Encrypted layers: 19
+Encrypted payload bytes: 331627
+
+=== RECOVERED DISPATCH ===
+DISPATCH-056C3A5BCCB80AF4F448202B60023B0B7C2BD61C4EA6D1E6

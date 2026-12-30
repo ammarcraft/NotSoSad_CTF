@@ -1,0 +1,18 @@
+=== SHAKE256 ARCHIVE REPLAY ===
+Domain: SR
+Encrypted layers: 18
+Mode: cached canonical answers
+
+Layers 1-01: DECRYPTED | Records: 2
+Layers 1-03: DECRYPTED | Records: 6
+Layers 1-06: DECRYPTED | Records: 12
+Layers 1-09: DECRYPTED | Records: 18
+Layers 1-12: DECRYPTED | Records: 24
+Layers 1-15: DECRYPTED | Records: 30
+Layers 1-17: DECRYPTED | Records: 34
+
+Technical records recovered: 34
+Layers decrypted: 18/18
+
+=== FINAL FLAG ===
+BYPASS_CTF{4_fr3qu3ncy_c4rr13d_h0p3}

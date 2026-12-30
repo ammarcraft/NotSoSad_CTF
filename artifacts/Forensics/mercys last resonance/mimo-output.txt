@@ -1,0 +1,6 @@
+All 240 passes (24 banks x 10 receivers) synced and calibrated!
+  Bank 5 done, max_resid so far = 0.000000e+00
+  Bank 11 done, max_resid so far = 0.000000e+00
+  Bank 17 done, max_resid so far = 0.000000e+00
+  Bank 23 done, max_resid so far = 0.000000e+00
+All 24 banks deconvolved! Overall max_resid = 0.000000e+00

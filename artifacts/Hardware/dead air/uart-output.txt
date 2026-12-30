@@ -1,0 +1,18 @@
+=== UART FRAMING RECOVERY ===
+Sampled bits: 1686
+Valid framing candidates: 8N1
+Selected framing: 8N1 / LSB-first
+Decoded byte frames: 144
+Trailing idle bits: 0
+First 32 bytes: 20 b3 93 07 0a 0d 03 2e 2d 1d 47 5a 19 68 ba 0d 11 1c 17 bb ac 09 24 2d 04 0e 0a 11 0b 1a 16 78
+Initial idle gaps: [3, 0, 0, 4, 0, 0, 6, 0, 0, 7, 0, 0, 5, 0, 0]
+
+=== PACKET CHECKSUM VALIDATION ===
+Packet structure: index | payload | checksum
+Checksum rule: index XOR payload
+Total packets: 48
+Valid packets: 34
+Invalid packets: 14
+Valid index range: 0 - 33
+Missing indices: 0
+Ordered payload: 13 ad 3c 2e 0e 09 c8 0a 7a 24 f6 66 00 11 01 b3 62 0b 0c 79 be 5f 78 bb ab a4 14 a7 27 47 30 65 b3 8f

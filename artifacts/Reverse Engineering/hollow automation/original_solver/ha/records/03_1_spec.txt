@@ -1,0 +1,4 @@
+Sparse Quadratic Instrument
+One polynomial over F257 has constant, seven linear terms and eight nonzero cross products x_i*x_j. No squares. Eighteen observations are false.
+
+Canonical answer: constant then seven linear coefficients then all pairwise i<j coefficients in lexicographic pair order, comma-separated.

@@ -1,0 +1,19 @@
+=== CENSUS 0: BUNKROOM TABLE ===
+Unique solutions: 1
+2 4 1 5 3
+3 5 2 1 4
+1 3 5 4 2
+4 1 3 2 5
+5 2 4 3 1
+
+=== CENSUS 1: PROCESSION LINE ===
+Unique solutions: 1
+Order: [5, 1, 2, 3, 4, 0, 6, 7]
+
+=== CENSUS 2: WITNESS GROUPS ===
+Unique solutions: 1
+Assignment: [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0]
+
+=== NATIVE TOKEN ===
+All census constraints: VERIFIED
+SHA256: 09515f1c3c5aa28218aafb219a984771dfd48db47aefb7c889b13182fbaa50fe

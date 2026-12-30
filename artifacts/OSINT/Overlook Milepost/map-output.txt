@@ -1,0 +1,37 @@
+=== MODULAR AFFINE CALIBRATION ===
+Field: F37
+Charts: 4
+
+Chart 0:
+ X = 7x + 10y + 31 (mod 37)
+ Y = 10x + 36y + 3 (mod 37)
+ Landmarks verified: 6/6
+ Targets recovered: 7/7
+
+Chart 1:
+ X = 27x + 7y + 32 (mod 37)
+ Y = 22x + 19y + 22 (mod 37)
+ Landmarks verified: 6/6
+ Targets recovered: 7/7
+
+Chart 2:
+ X = 1x + 0y + 25 (mod 37)
+ Y = 25x + 9y + 13 (mod 37)
+ Landmarks verified: 6/6
+ Targets recovered: 7/7
+
+Chart 3:
+ X = 24x + 4y + 5 (mod 37)
+ Y = 11x + 32y + 36 (mod 37)
+ Landmarks verified: 6/6
+ Targets recovered: 7/7
+
+=== TRILATERATION SUMMARY ===
+Landmarks verified: 24
+Targets recovered: 28
+Distance consensus: 5/6 per target
+Terrain lookup: SUCCESS
+Canonical rows: 28
+
+=== NATIVE TOKEN ===
+011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850

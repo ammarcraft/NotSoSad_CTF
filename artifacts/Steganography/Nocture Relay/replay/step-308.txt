@@ -1,0 +1,5 @@
+Command exited with code 0.
+
+Command output:
+=== TERMINAL CHUNK 61 ===
+BYPASS_CTF{nocturne_relay_155faf4e66694bf62f8d6094d2c275e6}

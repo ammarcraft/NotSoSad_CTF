@@ -1,0 +1,24 @@
+================================================================
+BYPASS CTF 2026 | number station | 200 points
+Independent solver reconstruction
+================================================================
+[+] Verified factor product: p - 1
+[+] Generator order: p - 1
+[*] Recovering subgroup logarithms...
+[+] Verified subgroup logarithms: 17/17
+[+] CRT reconstruction successful
+[+] Private exponent:
+21780433637965628836084848596627405323855816698082972782865722890555319278921894231822207972962053786162564535038237524613241337666954674896953392010511879556
+[+] Exponent size: 523 bits
+[+] Verification g^a mod p == A: True
+[+] Serialization: minimal big-endian
+[+] Serialized length: 66 bytes
+[+] AES-128 key: 1aa3de70b844f18354efe63720e61d67
+[+] Initial CTR counter: 0
+[+] Ciphertext length: 48 bytes
+[+] Decryption successful
+================================================================
+FLAG: BYPASS_CTF{sm00th_ord3rs_sp1ll_th3_wh0le_s3cr3t}
+================================================================
+Elapsed: 2.01 seconds
+Numerical evidence: reconstruction-results.json

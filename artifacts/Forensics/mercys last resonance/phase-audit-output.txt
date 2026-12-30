@@ -1,0 +1,17 @@
+=== POLYNOMIAL RECOVERY ===
+Bank 20 (R): clock= 3 rho=3 max_dev=0.010 matches=4
+Bank 21 (R): clock=-1 rho=2 max_dev=0.007 matches=4
+Bank 22 (R): clock=-3 rho=2 max_dev=0.005 matches=4
+Bank 23 (R): clock= 1 rho=1 max_dev=0.004 matches=4
+
+=== ROUTE RECONSTRUCTION ===
+Found 1 valid route(s)!
+Solution 0: sha256=f169778fc446cb6a0afe4dca416fe79f2cbda036ba044d6dc52847eaec2d8007 (match=True)
+Audit JSON extracted successfully
+Audit constraints: 113
+
+=== CROSS-BANK PHASE AUDIT ===
+max bank span in audit rows: 2
+Best weighted disagreement: 48 (expected 48)
+Best sequence: (6, 7, 1, 5, 4, 5, 2, 4, 7, 6, 3, 6, 7, 0, 7, 3, 4, 0, 1, 0, 1, 1, 0, 7)
+Ledger sha256=4991766f21839767dc3f7f592b8e8843f1768a59778440513f51e7fd5d0aee59 (match=True)

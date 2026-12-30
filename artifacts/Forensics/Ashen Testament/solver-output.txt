@@ -1,0 +1,65 @@
+=== PLX4 ARCHIVE REASSEMBLY ===
+Complete streams: 55
+Total ciphertext bytes: 1265732
+Initial dispatch verification: PASSED
+Mode: original cached-answer replay
+
+Stage 01: 2 records | DECRYPTED
+Stage 02: 2 records | DECRYPTED
+Stage 03: 2 records | DECRYPTED
+Stage 04: 2 records | DECRYPTED
+Stage 05: 2 records | DECRYPTED
+Stage 06: 2 records | DECRYPTED
+Stage 07: 2 records | DECRYPTED
+Stage 08: 2 records | DECRYPTED
+Stage 09: 2 records | DECRYPTED
+Stage 10: 2 records | DECRYPTED
+Stage 11: 2 records | DECRYPTED
+Stage 12: 2 records | DECRYPTED
+Stage 13: 2 records | DECRYPTED
+Stage 14: 2 records | DECRYPTED
+Stage 15: 2 records | DECRYPTED
+Stage 16: 2 records | DECRYPTED
+Stage 17: 2 records | DECRYPTED
+Stage 18: 2 records | DECRYPTED
+Stage 19: 2 records | DECRYPTED
+Stage 20: 2 records | DECRYPTED
+Stage 21: 2 records | DECRYPTED
+Stage 22: 2 records | DECRYPTED
+Stage 23: 2 records | DECRYPTED
+Stage 24: 2 records | DECRYPTED
+Stage 25: 2 records | DECRYPTED
+Stage 26: 2 records | DECRYPTED
+Stage 27: 2 records | DECRYPTED
+Stage 28: 2 records | DECRYPTED
+Stage 29: 2 records | DECRYPTED
+Stage 30: 2 records | DECRYPTED
+Stage 31: 2 records | DECRYPTED
+Stage 32: 2 records | DECRYPTED
+Stage 33: 2 records | DECRYPTED
+Stage 34: 2 records | DECRYPTED
+Stage 35: 2 records | DECRYPTED
+Stage 36: 2 records | DECRYPTED
+Stage 37: 2 records | DECRYPTED
+Stage 38: 2 records | DECRYPTED
+Stage 39: 2 records | DECRYPTED
+Stage 40: 2 records | DECRYPTED
+Stage 41: 2 records | DECRYPTED
+Stage 42: 2 records | DECRYPTED
+Stage 43: 2 records | DECRYPTED
+Stage 44: 2 records | DECRYPTED
+Stage 45: 2 records | DECRYPTED
+Stage 46: 2 records | DECRYPTED
+Stage 47: 2 records | DECRYPTED
+Stage 48: 2 records | DECRYPTED
+Stage 49: 2 records | DECRYPTED
+Stage 50: 2 records | DECRYPTED
+Stage 51: 2 records | DECRYPTED
+Stage 52: 2 records | DECRYPTED
+Stage 53: 2 records | DECRYPTED
+Stage 54: 2 records | DECRYPTED
+
+=== STAGE 55 TERMINAL ===
+Total technical records: 108
+Successfully decrypted stages: 55
+FLAG: BYPASS_CTF{ashen_testament_f2bb92ca22d2d6683f745cf3da6b7e86}

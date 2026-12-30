@@ -1,0 +1,27 @@
+=== FUZZY ATLAS MATCHING ===
+Atlas: 96 x 96 cells
+Plate size: 11 x 11 cells
+Palette colors: 7
+Orientations tested: 8 per plate
+
+Plate A: 118/121 | 3 candidates
+Plate B: 118/121 | 3 candidates
+Plate C: 118/121 | 3 candidates
+Plate D: 118/121 | 3 candidates
+Plate E: 118/121 | 3 candidates
+Plate F: 118/121 | 3 candidates
+
+=== DISTANCE CONSTRAINTS ===
+Candidate combinations: 729
+Valid constraints: 14/14
+Unique layout: 1
+Corrupted CD squared distance: 1901
+Corrected CD squared distance: 1764
+
+=== RECOVERED PLATE POSITIONS ===
+A: (16,2) flip=0 rot=270
+B: (58,44) flip=0 rot=270
+C: (72,44) flip=0 rot=0
+D: (72,2) flip=0 rot=0
+E: (30,58) flip=0 rot=0
+F: (58,72) flip=1 rot=270

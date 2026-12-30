@@ -1,0 +1,20 @@
+=== PLX4 ARCHIVE REASSEMBLY ===
+Recovered archives: 61
+Unique parts: 2732
+Encrypted bytes: 1295972
+Mode: cached-answer replay
+
+=== SEQUENTIAL DECRYPTION ===
+Stages 1-01: DECRYPTED | Records: 2
+Stages 1-10: DECRYPTED | Records: 20
+Stages 1-20: DECRYPTED | Records: 40
+Stages 1-30: DECRYPTED | Records: 60
+Stages 1-40: DECRYPTED | Records: 80
+Stages 1-50: DECRYPTED | Records: 100
+Stages 1-60: DECRYPTED | Records: 120
+
+Total technical records: 120
+Stages decrypted: 61/61
+
+=== FINAL FLAG ===
+BYPASS_CTF{palimpsest_index_3728eedc6adafdd0ff6359cb547e105e}

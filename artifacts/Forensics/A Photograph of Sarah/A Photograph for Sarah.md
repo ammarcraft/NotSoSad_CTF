@@ -1,0 +1,321 @@
+# BYPASS CTF 2026 — Recovered Technical Writeups
+
+---
+
+## A. Challenge Recovery Summary
+
+| Challenge Name | Category | Recovery Status | Flag Available | Evidence Available |
+| --- | --- | --- | --- | --- |
+| A Photograph for Sarah | Unavailable (not specified in conversation; Forensics / Steganography / Misc-style multi-stage challenge) | Solved — Complete Documentation | Yes (`BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}`) | Original BMP file metadata, exact Python commands/scripts, decrypted intermediate notebook pages (`page_01.txt`–`page_21.txt`), SHA-256 verification outputs, and final recovered flag |
+
+> **Note:** No evidence of flag submission or acceptance by the competition platform is present in the available conversation history. Only one challenge appears in this conversation.
+
+---
+
+## B. Category-wise Technical Writeups
+
+# Uncategorized (Forensics / Steganography / Multi-Stage)
+
+## 1. A Photograph for Sarah
+
+### Challenge Description
+
+> **A Photograph for Sarah**  
+> **Points:** 100  
+> **Author:** `jasuskixd`
+>
+> Among the belongings left behind in an abandoned house, Joel finds a contact sheet with paired photographs. Several of the exposures look distorted, while others have tiny differences that seem deliberate. Someone used the surviving image record to preserve a message that could not safely be written on paper.
+>
+> Flag format: `BYPASS_CTF{...}`
+
+**Provided Resources:**
+- `A_Photograph_for_Sarah.bmp` (stored in conversation as `/home/gulshan/.gemini/antigravity/brain/4adf446b-5d5b-41e3-a5e5-d2bb2effa5ee/.user_uploaded/media_1798320745880_c32e8c44.bmp`, 715,774 bytes)
+
+---
+
+### Solution
+
+#### Challenge Overview
+
+The objective is to recover a hidden flag from a multi-stage forensic/steganographic BMP file. The image contains an embedded trailing payload (`PHOT4`) holding calibration metadata for 8 paired `19×19` grayscale image panels and a 21-page encrypted notebook (`sealed field notes`). Solving the BMP panels produces the initial 40-byte hex token, which decrypts page 1. Each subsequent page `1..20` is a self-contained algorithmic/forensic puzzle whose exact canonical answer decrypts the next page, culminating in page 21 containing the literal flag.
+
+#### Tools Used
+
+- Shell utilities: `ls`, `file`
+- Python 3 standard library: `struct`, `json`, `hashlib`, `hmac`, `base64`, `zlib`, `random`, `cmath`, `math`, `time`, `collections` (`Counter`, `defaultdict`), `itertools` (`permutations`, `product`, `combinations`), `fractions` (`Fraction`)
+- Python third-party libraries: `numpy`, `scipy` (`scipy.optimize.linprog` using the `highs` solver)
+
+#### Initial Observations
+
+Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the file size on disk and the BMP header's declared size:
+
+```text
+-rw-r--r-- 1 gulshan gulshan 715774 Dec 27 03:02 .../media_1798320745880_c32e8c44.bmp
+.../media_1798320745880_c32e8c44.bmp: PC bitmap, Windows 3.x format, 312 x 19 x 24, image size 17784, resolution 2835 x 2835 px/m, cbSize 17838, bits offset 54
+```
+
+- BMP pixel dimensions: `312 × 19` (`24 bpp`), row stride `936` bytes (`312 × 3`, no padding required).
+- Declared BMP size (`cbSize`): `17,838` bytes (`54`-byte header + `17,784` bytes of pixel data).
+- Trailing data length: `715,774 - 17,838 = 697,936` bytes.
+
+At offset `17838`, the file contains a custom trailer beginning with the magic bytes `b'PHOT4\x00'` followed by a little-endian 32-bit length (`697,926` bytes), which accounts for the entire remainder of the file (`10 + 697926 = 697936` bytes). Parsing that slice as JSON yielded six top-level keys:
+
+`['layout', 'geometry', 'exposure', 'readout', 'panels', 'notebook']`
+
+#### Technical Analysis
+
+1. **Stage 0 — Paired BMP Panels:**
+   - The `312 × 19` image holds 8 panels left to right, each consisting of a `19×19` reference sub-panel, a 1-column gap, and a `19×19` transformed negative sub-panel (`8 × (19 + 1 + 19) = 312`).
+   - Coordinates are top-left (`y = 0` at top), whereas the BMP has positive height (`19`) and is stored bottom-up (`bmp_y = h - 1 - y`). All RGB channels are equal (`r == g == b`).
+   - For each panel, calibration tuples `[x, y, X, Y]` define unchanged pixels under:
+     - Coordinate transform mod `19`: $X \equiv ax + by + c \pmod{19}$, $Y \equiv dx + ey + f \pmod{19}$.
+     - Brightness transform mod `251`: $\text{neg} \equiv (\text{scale} \cdot \text{modified} + \text{offset}) \pmod{251}$, with nonzero `scale`.
+   - Inverting both transforms at each listed readout pixel `(x, y)` yields $(\text{adj} - \text{ref}) \bmod 251 \in \{1, 250\}$ (i.e., `+1` for bit `1`, `-1` for bit `0`). Bits are concatenated MSB-first across all 8 panels (`8 × 40 = 320` bits = 40 bytes) and encoded as lowercase hex.
+
+2. **Chained Notebook Decryption (`sealed field notes`):**
+   - Salt (hex): `a687968aaf6b68333a1bae8adbc975c4` (16 bytes).
+   - For 1-based record `n`:
+     - `key = SHA256(UTF-8(previous_answer) || salt_bytes)`
+     - Keystream is generated by concatenating `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0`.
+     - Base64-decode `body`, XOR with the keystream, zlib-inflate, and verify the SHA-256 digest against the page's recorded `sha256`.
+   - Each page `1..20` is JSON containing `note`, `description`, and `evidence`. Page `21` contains the literal flag string with no trailing newline.
+
+#### Solution Walkthrough
+
+##### Step 1: Inspect the BMP and extract the `PHOT4` JSON payload
+
+We checked file size and BMP headers, then parsed the `PHOT4` trailer starting at byte offset `17838`.
+
+```bash
+ls -la /home/gulshan/.gemini/antigravity/brain/4adf446b-5d5b-41e3-a5e5-d2bb2effa5ee/.user_uploaded/media_1798320745880_c32e8c44.bmp && file /home/gulshan/.gemini/antigravity/brain/4adf446b-5d5b-41e3-a5e5-d2bb2effa5ee/.user_uploaded/media_1798320745880_c32e8c44.bmp
+```
+
+Parsing the trailer confirmed:
+- `Magic: b'PHOT4' byte[5]: 0 length: 697926`
+- `Payload end: 697936 remaining after payload: 0`
+- `Num panels: 8` (each with 8 calibration points and 40 readout coordinates)
+- `notebook`: 21 sealed pages (`number: 1` through `number: 21`)
+
+##### Step 2: Recover the native token from the 8 paired panels (Stage 0)
+
+We solved the 3×3 linear system mod `19` for each panel's affine coordinate transform, verified all 8 calibration points, solved the 2×2 linear system mod `251` for `(scale, offset)`, verified all 8 calibration pixel values, and extracted the 40 bits per panel.
+
+Observed per-panel parameters:
+
+```text
+BMP: w=312, h=19, bpp=24, bitsOffset=54, row_bytes=936 (padded=936)
+Panel 0: geom=(14,6,13;1,15,6) scale=190 offset=176 bits=40
+Panel 1: geom=(1,5,2;17,0,14) scale=128 offset=238 bits=40
+Panel 2: geom=(10,15,1;3,4,18) scale=78 offset=81 bits=40
+Panel 3: geom=(6,8,12;4,3,1) scale=160 offset=139 bits=40
+Panel 4: geom=(0,5,2;13,6,17) scale=221 offset=242 bits=40
+Panel 5: geom=(10,9,11;6,6,4) scale=128 offset=153 bits=40
+Panel 6: geom=(6,1,17;0,9,4) scale=209 offset=129 bits=40
+Panel 7: geom=(3,2,17;18,6,17) scale=131 offset=99 bits=40
+Recovered native token: 77a4226f5c81947caccc5addfaefaa10e1129e02ff8910ce05c4510aca1e4a3d6e8535bc6d528efc
+len bytes: 40
+```
+
+Every calibration point and readout diff (`+1` or `-1` mod `251`) matched exactly.
+
+##### Step 3: Build the reusable notebook decryptor (`nb.py`)
+
+We created `nb.py` in the scratch directory to decrypt each page, assert its SHA-256 checksum, save it as `page_XX.txt`, and print its description and evidence summary.
+
+##### Step 4: Solve Notebook Pages 1–20 Sequentially
+
+Every page decrypted cleanly with a verified SHA-256 digest on the previous stage's answer:
+
+1. **Page 1 — Shuffled Plate Pairs (BMP Fiducial Lattices)**  
+   - *Evidence:* 4 pairs of exposed/reference BMPs + `plate-card.json` (`fiducial_bgr: [[13,249,51],[241,17,74],[42,69,251]]`, `combined_crc32: 721460532`).
+   - *Method:* Found exact axis-aligned orthogonal integer-pixel basis vectors `(u, v)` per plate with all logical cells `1..15, 1..15` in bounds, tested channel offset `c in {0,1,2}` for `(x + 2*y + c) mod 3`, extracted the 26-byte CRC32-validated frames, and selected the 3 ordered parts (`0, 1, 2`) matching `combined_crc32`.
+   - *Key output:*
+     - Plate 0: part `1`, `43Q8H9ESJBL4KRUP9TS4`
+     - Plate 1: part `0`, `VUS2QRYUDWMHVRBY5YDZ`
+     - Plate 2: part `2`, `SEBHADPVSUFXHBD63QGS`
+     - Plate 3 (decoy): part `1`, `DH7WYLAKXA3CD954U4KM`
+   - *Canonical answer:* `VUS2QRYUDWMHVRBY5YDZ43Q8H9ESJBL4KRUP9TS4SEBHADPVSUFXHBD63QGS`
+
+2. **Page 2 — Star Plate Similarity Registration**  
+   - *Evidence:* `catalog.json` (1,100 stars), `plate.json` (98 detections, 5 unlabeled fiducials, 60 candidate IDs, `genuine_stars: 42`, `scale_bounds: [0.8, 2.4]`, `matching_tolerance: 4.0`).
+   - *Method:* Modeled 2D similarity transforms with complex numbers `w = a*z + b` under both `ref in {1, -1}` across ordered candidate pairs for `fid[0], fid[1]`, refined via least squares on all 5 fiducials, and matched the remaining 42 unique detections.
+   - *Key output:* `ref=-1`, `scale=1.730072`, `max_err=1.6955`, 1 unique fiducial hit (`['S0050', 'S0155', 'S0616', 'S0621', 'S0720']`), 42 unique catalog matches.
+   - *Canonical answer:* `S0047,S0056,S0065,S0070,S0076,S0090,S0093,S0106,S0201,S0252,S0264,S0296,S0300,S0306,S0323,S0365,S0388,S0406,S0409,S0427,S0441,S0455,S0470,S0475,S0482,S0503,S0540,S0615,S0649,S0655,S0656,S0664,S0755,S0833,S0850,S0916,S0984,S0988,S1006,S1046,S1049,S1087|S0050,S0155,S0616,S0621,S0720`
+
+3. **Page 3 — Dual-Instrument Affine Integer Model**  
+   - *Evidence:* `calibration.json` (16 feature pairs with 3 faults, 56 gain readings with 5 faults, `gain_options: [2,3,4,5]`, `bias_bounds: [-65,65]`, `quantum: 11`), `instrument-a.json` (48 rows, `bad_count: 25`), `instrument-b.json` (110 rows, `bad_count: 37`).
+   - *Method:* Majority vote recovered permutation `(5, 4, 1, 2, 3, 7, 6, 0)` (13/16 pairs) and `(gain, bias) = (3, -46)` (51/56 readings). Randomized exact rational Gaussian elimination over 9-row subsets of A found the model rejecting exactly 25 rows of A and 37 rows of B.
+   - *Key output:* `Model (-22, 11, -20, -4, 27, 9, 25, 0, -12): bad_a=25, bad_b=37`.
+   - *Canonical answer:* `-22,11,-20,-4,27,9,25,0,-12|5,4,1,2,3,7,6,0|3,-46|A000,A002,A003,A004,A005,A007,A013,A014,A016,A017,A018,A019,A020,A021,A028,A030,A032,A034,A035,A036,A037,A038,A041,A044,A047,B004,B005,B008,B009,B011,B015,B016,B019,B020,B024,B038,B040,B042,B047,B049,B054,B055,B061,B063,B065,B066,B075,B077,B078,B079,B081,B082,B084,B085,B086,B088,B089,B095,B098,B100,B106,B108`
+
+4. **Page 4 — 7×7 Rotated PPM Mural Jigsaw**  
+   - *Evidence:* `mural-card.json` (`size: 7`, `anchor: 'LV93HWJS'`, `threshold: 228`) and 49 `24×24` P6 PPM tiles.
+   - *Method:* Extracted clockwise 22-pixel non-corner edges, classified dark exterior edges (all channels `<= 6`), precomputed right/down edge compatibility (`L1 <= 228` with reversed neighbor edge), and solved via backtracking anchored at `(0,0)`.
+   - *Key output:* `Solutions found: 1` (unique valid tiling).
+   - *Canonical answer:* `LV93HWJS:0,8EYDBKWP:3,WP47SBKG:2,QECXD5C4:2,GULS6MBY:0,7CLVRKS5:3,QYHWBBXW:1,PS5J28KG:2,F78TU5DR:0,6MQZJPYW:2,DMGQNQ5F:2,57KAG6Y8:3,PB8VSTAF:3,6M7G7FY7:2,LGEHS5JX:2,XAA9BXHQ:2,YVVB8AUT:1,3VMCUBJY:2,8F3JRY6C:0,H6KM79U7:1,PSJDQN3R:2,F7QC3F33:3,YVH8MCM8:3,4HYSW8V8:3,6474NP5A:1,B8DDKFDX:2,JJ9F4LZS:2,SN6FS8VZ:3,JJRY6BZE:0,LZA37MM2:2,JFAEPLM5:3,ARPFJYDZ:0,4Q5H4TKV:2,VZN86DHY:1,FESL36GJ:2,G4NSVFZS:0,CMCPDC7B:1,58J3PLB2:0,CFJJN4BX:2,PEXJ6K4Z:3,ZFANTZGD:0,EYWVDJKX:0,NLNCPWYD:0,7KQT8VGH:1,HCPJ49YC:2,8L4FP7MX:3,9U8WX3QF:3,TD9CTFDU:3,L8EBC755:2`
+
+5. **Page 5 — Fault-Tolerant GF(2) Affine Binary Encoder**  
+   - *Evidence:* `binary-calibration.json` (`width: 20`, 95 `[input, output]` traces, 47 capture blocks, `max_faults_per_output_bit: 9`).
+   - *Method:* For each output bit `0..19`, randomly sampled `21` traces and solved over GF(2) for the parity mask and constant bit, accepting solutions with `<= 9` mismatches (all recovered bits had only `0..2` mismatches). Inverted the resulting `20×20` matrix over GF(2) on all 47 captures.
+   - *Canonical answer:* `ba1c0,605f4,3a68b,20f63,43f22,f402a,4148a,04dd7,d5fb2,79f17,0cb14,42294,b06cf,9da19,f6c20,42ed2,03962,2a905,83c61,92701,33a45,5c106,61787,f614f,0cc09,ab0a0,17096,0dcba,d0744,6412f,117b9,1db68,5f6e2,423ec,b818c,7503d,5b46b,f77e0,fe426,c1881,9fbdf,4fb60,4bb8c,14e79,a6685,c05d4,24dbe`
+
+6. **Page 6 — 3D Survey Frame Network & Beacon Trilateration**  
+   - *Evidence:* `relative-control.json` (frames `F0..F4`, `scales: [1,2,3]`, 78 ties, 10 genuine per pair), `beacon-ranges.json` (35 stations, `genuine_ranges: 17`, `bounds: [-1500,1500]`).
+   - *Method:* Tested all 48 signed axis permutations and rational scale ratios per frame pair to find 10/13 exact tie agreement, chained transforms to `F0` via BFS, verified 18 corrupted ties, linearized squared-range differences across random 4-station subsets, and located the integer beacon matching 17/35 stations (alternate false beacon matched 15/35).
+   - *Key output:* True beacon `(-280, 374, 226)` (17/35), false beacon `(-50, 536, 623)` (15/35), 18 bad ties.
+   - *Canonical answer:* `-280,374,226|01T02,01T07,01T11,03T02,03T07,03T11,12T02,12T07,12T11,14T02,14T07,14T11,23T02,23T07,23T11,34T02,34T07,34T11|S00,S01,S05,S06,S09,S11,S14,S16,S18,S19,S22,S23,S25,S26,S28,S29,S30,S34`
+
+7. **Page 7 — Polynomial Erasure-Coded Shards over GF(257)**  
+   - *Evidence:* `rack-card.json` (`field: 257`, `degree: 7`, `value_columns: 20`, `corrupt_per_group: 2`) and 96 binary shards grouped into 8 tags of 12 shards each.
+   - *Method:* Tested all subsets of 8 shards per group, performed Lagrange interpolation mod `257` on column 0 to isolate the 2 corrupt shards, recovered all 20 columns (verifying coefficients in `0..255`), and validated each chunk's big-endian CRC32.
+   - *Key output:* All 8 chunks (`0..7`, 140 ASCII chars each) passed CRC32; 16 bad shard IDs identified.
+   - *Canonical answer:* `2LCDSMRAPTVESVLKRSTLJ4B38NYDQ36BWE9BPV5NWTUFBS38WL4YLWNJDBVHZ4JHDMRKX5E4G8E9C38M5HE4A5REFZ2AQ4HJQASGC93EUGVPNLY57EXAQ4A7WKDH3UYXA4QCHG2B2QM24ZTXF6UKPTDMHKGFGG3URRNDS336BCRBAGT2SKWFH8748KLCEQ3TH3B2386BE9NQAXPCNALPATEXYER3VZRCQJ78V5BASSU4CVVQF4HZVXZSAPLX3X4JG2HQWHRAGZGGL8MM2JBY75UGL7NQABF476PB62P4SW69ZZJ3L9VVPYHDUPL6GFD4S9EL2ASY7FP36L7HSMYM4CXW8YJJXSTMXW8W2WUAQLWQ4XNF6W9AR8GHPVUH7JJHFRRCZZNFBZJHYH88NEH7LCMQFA644WJU48Q55HZ2HU8CQQMFDB68PCX7TBWURF55YVZWWWAAR2EFR3MTDE4UMYZG5HFHP37TWQGRYGX3WUCPXXR2VM39R8SCFTPWCKCXNW4URUUV9C6FJRZBWCV9HKNK2WNN2YKVY4VZUX39KNE5XBUP3PGHP6DC6KFNV2XE37VLJ7S4UNUEJ7HSNAQKM58XCA7L5ECFWUVN6H9VZ3F8QGQFLX8H6WGHSPFU4Y793TC9BQ7C6S9365HVK2ZNFDT8RXFT58UDM5JQQYGTDPU7ZGFS6PLXXRANX9D3ZU9RJR8JNUBATZVM3J5LSRJTMD9HTYKKMHAUHS7JYFRGHEXHCWGCMLNQJRGG3AHDMT9MA2YRBUGXGAVE9552529GZYDGBW5K9RMKARK8CSK3TFJCB4U4A7E5S8CTNMZAMXVC3LSHVGBNT3R6VJYSKVB8TUVWC7M68BDHWTCGCUCZ9HK8MRG9QFJ9MWZRCKXMXYLMQA6K3UAXQ5CUS359SY8P9VUZFUZB6A3KLKHRM4PNBY2BE2Z6KFRQ966QSNWPYRYJ4GRZFG6GUSN5YXGW59QBU7YNTGZ36U928RP9PKBZMQZ2GXAYUC9KJGN4F49RTQ9CQZMKJ7GZSBX3BD4CHK3ZZ2CB6GQUK5GDUG6DS3GXVCNDGWXPDC79XXQY5JH96D7EDFBJ6FT7W56LDH6D7CS5E26G5HU2YLG2|4YYM9ES8G,BBHNYY8Y6,C76GTDSCF,E9U5B97AM,HS4M6K4BY,HYC4QUUUQ,MGTPPWQEH,PTQ3P45DQ,QFXBA75HP,RPCS7FD6E,VZQU5499Z,X3RNDB9JK,XCES846EZ,YQ69942KQ,YT4MJ7REZ,YWM37RED7`
+
+8. **Page 8 — 6×6 Integer Tomography with Faulted Projections**  
+   - *Evidence:* `projection.json` (`6×6` grid, values `0..3`, trusted row/column totals, 60 signed projection masks, `faults: 7`).
+   - *Method:* Solved an L1-minimization linear program via `scipy.optimize.linprog(..., method="highs")` subject to exact row/column totals and bounds `[0, 3]`. Rounding yielded an exact integer solution with 7 nonzero residuals and all row/column totals satisfied.
+   - *Key output:* `L1 LP residual nonzeros: 7, row/col ok: True`.
+   - *Canonical answer:* `333132220233230100202232113222031111|H04,H07,H20,H21,H28,H46,H56`
+
+9. **Page 9 — Sparse Bilinear Model with 14 Corrupt Rows**  
+   - *Evidence:* `samples.json` (`features: 6`, `bound: 15`, `corrupt_rows: 14`, 44 rows).
+   - *Method:* Iterated over all 15 unordered feature pairs `(i, j)` and solved L1 LP with coefficients bounded in `[-15, 15]`. Only pair `(4, 5)` yielded a nonzero interaction matching `14` corrupt rows.
+   - *Key output:* `pair=(4,5) w=[14, 14, -1, 1, -7, -12, 5, -6] bad=14`.
+   - *Canonical answer:* `4,5|14,14,-1,1,-7,-12,5,-6|I02,I06,I09,I10,I15,I20,I22,I26,I29,I32,I33,I40,I41,I42`
+
+10. **Page 10 — 5-Channel Registry Alignment**  
+    - *Evidence:* `left-register.json` (23 records), `right-register.json` (23 records, 13 calibration pairs, `calibration_faults: 2`).
+    - *Method:* Searched all `5! × 2^5 = 3,840` signed axis permutations with offset majority vote over calibration pairs. Found unique transform agreeing on `11/13` pairs (`perm=(0,3,2,1,4)`, `signs=(-1,1,-1,1,-1)`, `off=(123,224,-178,-298,168)`), then bijectively matched all 23 records agreeing on `>= 4` of 5 channels.
+    - *Canonical answer:* `6NZPY68:G3VWXRC,77PNQ88:RG2992A,ATUSZDG:EKUN9SE,CDYZSM8:ASA5HPP,DVM7GRK:MHSJ34T,E4V88RT:C4BPRX2,EF39AUN:NKSZRNQ,HX4MUZR:CZ4HLJU,J8TDXEB:GUJ4TBX,JYYBRG2:Y9RSS7R,L9AGNEE:E426FSF,MA634HZ:BWC59CD,NA638K3:F93JJND,P5XL6L5:93NZUXH,QGS2TD8:FXV9MQJ,QWCDJEM:RXRH36S,RJTBL6G:U9ZH6EW,SF3ER7L:94TPK3Z,T4XT8ZW:628MV99,VR9C5ZS:HJLRBV5,X962PLF:39F9KEG,XY6F6NM:E7SBK35,YB7DCBA:SKD3XPT`
+
+11. **Page 11 — Size-11 Quadratic Assignment Problem**  
+    - *Evidence:* `placement.json` (11 sites, Manhattan distances, placement cost matrix with `None` forbidden entries, symmetric interaction weights).
+    - *Method:* Ordered instruments by fewest allowed sites then highest total interaction weight and ran exact branch-and-bound with a lower bound combining remaining per-instrument minimum placement + placed-interaction cost and minimum unused pairwise distance × remaining interaction weight.
+    - *Key output:* `Done in 0.97s, nodes=11008, best_cost=7073, num_opt=1`.
+    - *Canonical answer:* `3,6,4,9,8,10,5,0,2,7,1|7073`
+
+12. **Page 12 — Anonymous 3D Point Cloud Registration**  
+    - *Evidence:* `clouds.json` (65 global points, 5 secondary scans `R00..R04`, `matching_points: 21`).
+    - *Method:* For each scan and each of the 48 signed axis permutations, voted on translation vectors `g - R*l` across all `(g, l)` pairs and accepted the unique transform with count `== 21`.
+    - *Canonical answer:* `R00:0,1,2,1,1,1,-88,-1453,1080;R01:1,2,0,1,-1,-1,694,1231,498;R02:1,0,2,1,-1,-1,-1863,-1889,-542;R03:1,0,2,1,1,-1,-1009,1326,812;R04:2,0,1,1,1,1,-1684,-418,-506`
+
+13. **Page 13 — Masked and Reversed Image Rows**  
+    - *Evidence:* `observations.json` (`width: 12`, 12 rows, flat `indices`, 32-char `alphabet`, `answer_sha256`).
+    - *Method:* Recovered each row mask as `m17 ^ 17`, reversed odd-indexed rows, XORed pixel values with the row mask, and indexed into `alphabet`.
+    - *Key output:* `SHA256 VERIFIED!`
+    - *Canonical answer:* `V3O33XQEVCIRDFZDHELCDELXO3C3LXIM`
+
+14. **Page 14 — Row-Shifted 4-bit Calibration Film**  
+    - *Evidence:* `card.json` (`400×3`, `size: 491`, 16 nibble sample triples, `row_left_shifts`, `archive_sha256`) and `film.ppm`.
+    - *Method:* Mapped each red-channel value to its calibrated nibble, undone row cyclic left shifts, packed high nibble first, truncated to `491` bytes, verified `archive_sha256`, and sliced 48 ASCII bytes at offset `256`.
+    - *Key output:* `sgn: -1 match: True`
+    - *Canonical answer:* `437QTQ5SRDMFG7JZWIQ4KIUVFZDLPBL7IXH7FUWCMKO2FY2R`
+
+15. **Page 15 — Cyclically Shifted Scanlines**  
+    - *Evidence:* `observations.json` (32-char `alphabet`, `width: 97`, 48 `[ref, s2, s3]` triplets, `answer_sha256`).
+    - *Method:* For each triplet, identified the unique shift `idx + 1` where `ref[(i + sh) % 97]` differed from `s2[i]` in exactly `15` positions.
+    - *Key output:* `sgn: 1 ... sha match: True`
+    - *Canonical answer:* `BSF7LCK8N6T6BLSYZNPGSG4SAYFT2YJG2CUCZ3ERMVDQH9WK`
+
+16. **Page 16 — RGB LSB Parity Steganography**  
+    - *Evidence:* `observations.json` (`32×32` base64 raw RGB bytes, ordered `fiducials`, `answer_sha256`).
+    - *Method:* Extracted `(r ^ g ^ b) & 1` at each fiducial coordinate, packed MSB-first into ASCII bytes, and verified SHA-256.
+    - *Key output:* `SHA256 VERIFIED!`
+    - *Canonical answer:* `DGU8WYHZSWVQJYPYBWMHRSN93JVB943VMVHC7EMQ6PF6EQJE`
+
+17. **Page 17 — Binary Ultrametric Tree Reconstruction**  
+    - *Evidence:* `echo-ranges.json` (32 leaves, 3,472 shuffled `[a, b, value]` replicates — 7 per pair, 2 altered).
+    - *Method:* Took the majority mode (`>= 4/7`) per leaf pair and iteratively merged cluster pairs with a uniform cross-pair height in ascending height order.
+    - *Key output:* `Num merges: 31` (all merge heights distinct).
+    - *Canonical answer:* `13:L09,L20;26:L12,L27;42:L05,L15;57:L02,L11;61:L06,L13;75:L09,L20,L26;91:L02,L11,L18;97:L23,L28;106:L09,L10,L20,L26;112:L14,L23,L28;123:L02,L03,L11,L18;133:L17,L25;149:L12,L27,L29;165:L14,L22,L23,L28;174:L05,L12,L15,L27,L29;189:L02,L03,L05,L11,L12,L15,L18,L27,L29;205:L01,L04;215:L19,L21;221:L14,L22,L23,L24,L28;226:L06,L13,L17,L25;232:L16,L31;236:L00,L09,L10,L20,L26;252:L02,L03,L05,L11,L12,L15,L18,L27,L29,L30;266:L00,L09,L10,L14,L20,L22,L23,L24,L26,L28;272:L00,L02,L03,L05,L09,L10,L11,L12,L14,L15,L18,L20,L22,L23,L24,L26,L27,L28,L29,L30;287:L00,L02,L03,L05,L06,L09,L10,L11,L12,L13,L14,L15,L17,L18,L20,L22,L23,L24,L25,L26,L27,L28,L29,L30;292:L00,L01,L02,L03,L04,L05,L06,L09,L10,L11,L12,L13,L14,L15,L17,L18,L20,L22,L23,L24,L25,L26,L27,L28,L29,L30;306:L08,L16,L31;314:L00,L01,L02,L03,L04,L05,L06,L09,L10,L11,L12,L13,L14,L15,L17,L18,L19,L20,L21,L22,L23,L24,L25,L26,L27,L28,L29,L30;324:L00,L01,L02,L03,L04,L05,L06,L08,L09,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,L20,L21,L22,L23,L24,L25,L26,L27,L28,L29,L30,L31;337:L00,L01,L02,L03,L04,L05,L06,L07,L08,L09,L10,L11,L12,L13,L14,L15,L16,L17,L18,L19,L20,L21,L22,L23,L24,L25,L26,L27,L28,L29,L30,L31`
+
+18. **Page 18 — 9×9 Polyomino Exact Cover**  
+    - *Evidence:* `foundry.json` (`9×9` board, 7 holes, 74 valid cells, 21 pieces with anchors).
+    - *Method:* Generated all distinct dihedral placements covering each piece's anchor without overlapping holes, encoded placements as 74-bit integers, and solved via MRV backtracking.
+    - *Key output:* `Solutions: 1` (unique exact cover).
+    - *Canonical answer:* `3ZG83:3.6,4.6,5.6,3.7|9Y56T:7.6,6.7,7.7,8.7,8.8|AP3YY:6.3,7.3,8.3|AQQMV:0.0,1.0,2.0|AZLM7:7.4,6.5,7.5,8.5,8.6|BFG5T:1.6,0.7,1.7,2.7,1.8|CEEQJ:0.6|FD3PD:2.4,3.4,1.5,2.5,3.5|FV8QP:3.0,3.1,4.1,5.1|GWQUC:3.2,4.2,5.2,4.3|JZEE2:7.0,6.1,7.1|K89X3:2.6|NREBR:1.1,2.1,1.2|NYFW4:7.8|NZ9MW:0.3,1.3,0.4,1.4,0.5|P75SR:4.7,5.7,2.8,3.8,4.8,5.8|QR7WT:2.2,2.3,3.3|RKUUG:5.3,4.4,5.4,6.4,4.5,5.5|X34GQ:0.8|XE36Y:8.0,8.1,6.2,7.2,8.2|ZEWA6:5.0`
+
+19. **Page 19 — Modulo-257 Phase-Difference Mesh**  
+    - *Evidence:* `phase-mesh.json` (`modulus: 257`, 55 nodes, 1,485 directed edge deltas, `faults: 260`, anchor `['R00', 69]`).
+    - *Method:* Estimated each node phase via majority vote over direct and 2-hop paths from anchor `R00`, then verified consistency via all-neighbor majority voting.
+    - *Key output:* `iter 0: changed=0, bad=260 (want 260)` (saved to `ans_19.txt`, 1,748 bytes).
+
+20. **Page 20 — Noisy Inscriptions Consensus**  
+    - *Evidence:* `inscriptions.json` (12 records of length `23`, each with 9 noisy copies having 1 substitution and 1 insertion/deletion, plus `crc32`).
+    - *Method:* Aligned each copy to length `23` using single-character deletions/placeholder insertions, iterated majority-vote consensus, verified `crc32`, and checked that every copy had Levenshtein edit distance `<= 2`.
+    - *Key output:* Concatenation of all 12 verified originals: `H6KN3MKAZSH5BX9E7JUJ5X2WKNKNR3S4YMHM8JTDJZUK36BWP32W6P6V46UAM8R9W3W8GRDYTUGT3YNS4G7SXZG9FGB8SUJUZC563NGSRACL6AVK2S2XSU8U55QKHLE28M7423XDGC24C7ALHDE642J56UDDZP4V5GR67V5WYBA6LGBQ52D9DQXB77VLYUK63D63DJNQXMLQALS5B9K6UQX8V3HYNCK6BNBR6BY5DRQ6DYE5JMKFHGRJZ52KUJQUM5MUMY2VXQ9JZY992MPE`
+
+##### Step 5: Decrypt Page 21 (Final Flag)
+
+Passing page 20's concatenated answer into `nb.decrypt_and_save(21, ans)` decrypted `page_21.txt` (43 bytes) and verified its SHA-256 against `aedc7cff84167c710e65194061edc26d6794fb38c1f3ca672256e79596cd4c3c`:
+
+```text
+=== PAGE 21 (len=43) ===
+BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}
+```
+
+#### Solution Script / Proof of Concept
+
+Reusable notebook decryption helper actually saved to `scratch/nb.py`:
+
+```python
+import json, hashlib, hmac, base64, struct, zlib
+
+with open("phot4.json") as f:
+    NB = json.load(f)["notebook"]
+SALT = bytes.fromhex(NB["salt"])
+
+def decrypt_and_save(n, prev_answer):
+    page = NB["pages"][n-1]
+    assert page["number"] == n
+    key = hashlib.sha256(prev_answer.encode("utf-8") + SALT).digest()
+    ct = base64.b64decode(page["body"])
+    ks = bytearray()
+    counter = 0
+    while len(ks) < len(ct):
+        ks.extend(hmac.new(key, struct.pack(">HI", n, counter), hashlib.sha256).digest())
+        counter += 1
+    pt = zlib.decompress(bytes(a ^ b for a, b in zip(ct, ks)))
+    assert hashlib.sha256(pt).hexdigest() == page["sha256"], f"SHA mismatch on page {n}"
+    text = pt.decode("utf-8")
+    with open(f"page_{n:02d}.txt", "w") as f:
+        f.write(text)
+    print(f"=== PAGE {n} (len={len(text)}) ===")
+    try:
+        obj = json.loads(text)
+        print("Description:\n", obj.get("description", ""))
+        for k, v in obj.items():
+            if k in ("description", "evidence"):
+                continue
+            print(f"  {k}: {v}")
+        if "evidence" in obj:
+            print("Evidence:")
+            for e in obj["evidence"]:
+                extra = ""
+                if "base64" in e: extra += f" b64={len(e['base64'])}"
+                if "json" in e: extra += f" json_keys={list(e['json'].keys()) if isinstance(e['json'], dict) else type(e['json']).__name__}"
+                if "text" in e: extra += f" text_len={len(e['text'])}"
+                print(f"  - {e.get('name')} keys={list(e.keys())}{extra}")
+    except Exception:
+        print(text[:2000])
+```
+
+#### Result
+
+After recovering the native 40-byte hex token from the 8 paired BMP panels and solving all 20 sequential sealed field notes with exact mathematical and checksum verification, decrypting page 21 yielded the 43-byte plaintext flag verified against its recorded SHA-256 hash (`aedc7cff84167c710e65194061edc26d6794fb38c1f3ca672256e79596cd4c3c`).
+
+**Flag:**
+
+`BYPASS_CTF{4_m3m0ry_7h3_w0rld_c4nn07_3r453}`
+
+---
+
+## C. Missing Information
+
+The following items were not available in this conversation and should be added manually if required for the final team submission:
+
+1. **Official Challenge Category:** The original challenge prompt did not specify a category label (e.g., Forensics, Steganography, Misc, or Crypto). Confirm the official category from the competition scoreboard.
+2. **Reference PDF Formatting Check:** The message referenced `BYPASS CTF (Online) - OFFICIAL WRITEUP.pdf`, but that PDF was not attached to this conversation, so exact visual layout/styling could not be compared directly against last year's PDF.
+3. **Platform Submission Evidence:** No screenshot or confirmation of the flag being accepted on the competition scoreboard is present in this conversation.
+4. **Full Stage 19 Canonical Answer:** Saved intact on disk at `scratch/ans_19.txt` (1,748 bytes); intentionally referenced rather than pasted inline to keep the writeup readable.
+5. **Other Challenges:** Only **A Photograph for Sarah** was present in this conversation; any other challenges solved during BYPASS CTF 2026 must be recovered from other conversations/tools.

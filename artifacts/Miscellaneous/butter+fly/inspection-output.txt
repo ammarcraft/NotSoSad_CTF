@@ -1,0 +1,21 @@
+=== PNG STRUCTURE AND INTEGRITY ===
+i.png     281x756 | 282991 bytes
+  CRC: OK | Trailing: 0 | Zlib: OK
+  Chunks: IHDR, IDAT, IEND
+am.png    246x756 | 238292 bytes
+  CRC: OK | Trailing: 0 | Zlib: OK
+  Chunks: IHDR, IDAT, IEND
+a.png     281x756 | 268101 bytes
+  CRC: OK | Trailing: 0 | Zlib: OK
+  Chunks: IHDR, IDAT, IEND
+good.png  234x756 | 231669 bytes
+  CRC: OK | Trailing: 0 | Zlib: OK
+  Chunks: IHDR, IDAT, IEND
+boy.png   302x756 | 300766 bytes
+  CRC: OK | Trailing: 0 | Zlib: OK
+  Chunks: IHDR, IDAT, IEND
+
+=== RECONSTRUCTION PARAMETERS ===
+Common height: 756
+Combined width: 1344
+Image order: i am a good boy

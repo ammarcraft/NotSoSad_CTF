@@ -1,0 +1,15 @@
+=== REVERSE VM EXECUTION ===
+Inverted instructions: 6500
+Frame magic: CV
+Payload length: 57
+Stored CRC32:     9a13a7a7
+Calculated CRC32: 9a13a7a7
+CRC32 verification: PASSED
+
+=== RECOVERED DISPATCH ===
+DISPATCH-9927B37413FDF6BD03939E75862524944384AA9E80D74667
+
+=== FIRST ARCHIVE RECORD ===
+SHAKE256 XOR: SUCCESS
+zlib decompression: SUCCESS
+Record magic: CVM4

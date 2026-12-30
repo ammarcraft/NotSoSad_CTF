@@ -1,0 +1,72 @@
+=== WINTER PROTOCOL ARCHIVE REPLAY ===
+Mode: recorded-answer cryptographic replay
+Original solver types: 94
+Cached answer batches: 54
+Dispatch verification: PASSED
+Keystream: SHAKE256 / WP
+Compression: zlib
+
+Batch 01/55: VERIFIED | 2 cases
+Batch 02/55: VERIFIED | 2 cases
+Batch 03/55: VERIFIED | 2 cases
+Batch 04/55: VERIFIED | 2 cases
+Batch 05/55: VERIFIED | 2 cases
+Batch 06/55: VERIFIED | 2 cases
+Batch 07/55: VERIFIED | 2 cases
+Batch 08/55: VERIFIED | 2 cases
+Batch 09/55: VERIFIED | 2 cases
+Batch 10/55: VERIFIED | 2 cases
+Batch 11/55: VERIFIED | 2 cases
+Batch 12/55: VERIFIED | 2 cases
+Batch 13/55: VERIFIED | 2 cases
+Batch 14/55: VERIFIED | 2 cases
+Batch 15/55: VERIFIED | 2 cases
+Batch 16/55: VERIFIED | 2 cases
+Batch 17/55: VERIFIED | 2 cases
+Batch 18/55: VERIFIED | 2 cases
+Batch 19/55: VERIFIED | 2 cases
+Batch 20/55: VERIFIED | 2 cases
+Batch 21/55: VERIFIED | 2 cases
+Batch 22/55: VERIFIED | 2 cases
+Batch 23/55: VERIFIED | 2 cases
+Batch 24/55: VERIFIED | 2 cases
+Batch 25/55: VERIFIED | 2 cases
+Batch 26/55: VERIFIED | 2 cases
+Batch 27/55: VERIFIED | 2 cases
+Batch 28/55: VERIFIED | 2 cases
+Batch 29/55: VERIFIED | 2 cases
+Batch 30/55: VERIFIED | 2 cases
+Batch 31/55: VERIFIED | 2 cases
+Batch 32/55: VERIFIED | 2 cases
+Batch 33/55: VERIFIED | 2 cases
+Batch 34/55: VERIFIED | 2 cases
+Batch 35/55: VERIFIED | 2 cases
+Batch 36/55: VERIFIED | 2 cases
+Batch 37/55: VERIFIED | 2 cases
+Batch 38/55: VERIFIED | 2 cases
+Batch 39/55: VERIFIED | 2 cases
+Batch 40/55: VERIFIED | 2 cases
+Batch 41/55: VERIFIED | 2 cases
+Batch 42/55: VERIFIED | 2 cases
+Batch 43/55: VERIFIED | 2 cases
+Batch 44/55: VERIFIED | 2 cases
+Batch 45/55: VERIFIED | 2 cases
+Batch 46/55: VERIFIED | 2 cases
+Batch 47/55: VERIFIED | 2 cases
+Batch 48/55: VERIFIED | 2 cases
+Batch 49/55: VERIFIED | 2 cases
+Batch 50/55: VERIFIED | 2 cases
+Batch 51/55: VERIFIED | 2 cases
+Batch 52/55: VERIFIED | 2 cases
+Batch 53/55: VERIFIED | 2 cases
+Batch 54/55: VERIFIED | 2 cases
+
+=== VERIFICATION SUMMARY ===
+Puzzle batches decrypted: 54/54
+Computational cases: 108
+Unique record types: 94
+Terminal record: VERIFIED
+Total records decrypted: 55/55
+
+=== FINAL FLAG ===
+BYPASS_CTF{winter_protocol_ab5a310c75cfd31b3c68c296e79018fb}

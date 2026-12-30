@@ -1,0 +1,24 @@
+Bank  0 (Q): clock= 0 rho=0 max_dev=0.004 matches=4
+Bank  1 (Q): clock= 2 rho=0 max_dev=0.006 matches=4
+Bank  2 (Q): clock=-1 rho=0 max_dev=0.005 matches=4
+Bank  3 (Q): clock=-3 rho=0 max_dev=0.006 matches=4
+Bank  4 (Q): clock= 1 rho=0 max_dev=0.003 matches=4
+Bank  5 (Q): clock=-3 rho=0 max_dev=0.004 matches=4
+Bank  6 (Q): clock= 0 rho=0 max_dev=0.005 matches=4
+Bank  7 (Q): clock=-1 rho=0 max_dev=0.005 matches=4
+Bank  8 (C): clock=-2 rho=0 max_dev=0.005 matches=4
+Bank  9 (C): clock= 2 rho=0 max_dev=0.008 matches=4
+Bank 10 (C): clock= 3 rho=0 max_dev=0.008 matches=4
+Bank 11 (C): clock= 2 rho=0 max_dev=0.010 matches=4
+Bank 12 (C): clock=-1 rho=0 max_dev=0.007 matches=4
+Bank 13 (C): clock= 2 rho=0 max_dev=0.007 matches=4
+Bank 14 (C): clock=-2 rho=0 max_dev=0.005 matches=4
+Bank 15 (C): clock= 3 rho=0 max_dev=0.008 matches=4
+Bank 16 (R): clock= 3 rho=2 max_dev=0.009 matches=4
+Bank 17 (R): clock=-3 rho=2 max_dev=0.006 matches=4
+Bank 18 (R): clock= 1 rho=2 max_dev=0.008 matches=4
+Bank 19 (R): clock=-1 rho=2 max_dev=0.007 matches=4
+Bank 20 (R): clock= 3 rho=3 max_dev=0.010 matches=4
+Bank 21 (R): clock=-1 rho=2 max_dev=0.007 matches=4
+Bank 22 (R): clock=-3 rho=2 max_dev=0.005 matches=4
+Bank 23 (R): clock= 1 rho=1 max_dev=0.004 matches=4

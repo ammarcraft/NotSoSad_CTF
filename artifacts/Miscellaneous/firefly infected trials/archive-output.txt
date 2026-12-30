@@ -1,0 +1,15 @@
+=== SEALED ARCHIVE DECRYPTION ===
+Key: SHA256(archive token)
+Stream: HMAC-SHA256
+Compression: zlib
+Recovered bytes: 245156
+SHA256: 36d5b0457e6809333fbfdfa32872a657e3f67f8c1e3156fd4bb3adc5d26d18df
+Archive integrity: VERIFIED
+
+=== GF(2) DISPATCH VERIFICATION ===
+Source: original recovered dispatch
+Dispatch: DISPATCH-5046693F11014701A87C8C3F8CB592D3EEE7A8B38E13A2AA
+CRC32: 1603412823
+CRC32 verification: PASSED
+Inner encrypted records: 20
+SHAKE256 domain: IL

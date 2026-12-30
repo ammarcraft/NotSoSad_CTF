@@ -1,0 +1,7985 @@
+{
+  "spec": "State Echo\nAn offline finite-state encoder emits one byte per input symbol and updates its hidden state. Its behavior is deterministic for each (state,input). There are no individual transition traces. The compound calibration includes repetitions where some second emitted bytes are wrong; all first emissions are trusted. Outputs for the four inputs are distinct within each state, and each state has a different output signature. Infer the complete Mealy transition table by comparing compound experiments and reconstruct the recorded input string. The final state and CRC are trusted.\n\nCanonical answer: the complete input stream, followed by `|` and lowercase SHA-256 of the transition table serialized as newline-separated `state,input,output,nextstate` records (state ascending, input alphabet order, decimal output, no final newline).",
+  "data": [
+    {
+      "name": "compound-traces.json",
+      "json": {
+        "states": [
+          "Q00",
+          "Q01",
+          "Q02",
+          "Q03",
+          "Q04",
+          "Q05",
+          "Q06",
+          "Q07",
+          "Q08",
+          "Q09",
+          "Q10"
+        ],
+        "input_symbols": "ABCD",
+        "traces": [
+          {
+            "start": "Q00",
+            "inputs": "ACDBA",
+            "outputs": [
+              236,
+              126,
+              101,
+              212,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CAB",
+            "outputs": [
+              179,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ADACD",
+            "outputs": [
+              199,
+              50,
+              218,
+              12,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ADA",
+            "outputs": [
+              125,
+              125,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CBB",
+            "outputs": [
+              56,
+              237,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ACA",
+            "outputs": [
+              125,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ACB",
+            "outputs": [
+              54,
+              218,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DDA",
+            "outputs": [
+              50,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DBBBB",
+            "outputs": [
+              147,
+              192,
+              212,
+              65,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CACB",
+            "outputs": [
+              12,
+              226,
+              50,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DDC",
+            "outputs": [
+              125,
+              147,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "AADAD",
+            "outputs": [
+              140,
+              199,
+              118,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BCBC",
+            "outputs": [
+              238,
+              56,
+              237,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CAB",
+            "outputs": [
+              62,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CCC",
+            "outputs": [
+              179,
+              175,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CCCAD",
+            "outputs": [
+              169,
+              113,
+              179,
+              30,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BDD",
+            "outputs": [
+              74,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CBCD",
+            "outputs": [
+              12,
+              87,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CDD",
+            "outputs": [
+              56,
+              103,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CDBD",
+            "outputs": [
+              113,
+              50,
+              46,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BAD",
+            "outputs": [
+              46,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DAACD",
+            "outputs": [
+              125,
+              154,
+              226,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BCB",
+            "outputs": [
+              237,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CDDCD",
+            "outputs": [
+              62,
+              95,
+              191,
+              12,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BABCB",
+            "outputs": [
+              212,
+              127,
+              212,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BABB",
+            "outputs": [
+              192,
+              140,
+              192,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CCD",
+            "outputs": [
+              204,
+              12,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BBAD",
+            "outputs": [
+              237,
+              65,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CBA",
+            "outputs": [
+              50,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BDAD",
+            "outputs": [
+              229,
+              177,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ABCD",
+            "outputs": [
+              140,
+              192,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ADB",
+            "outputs": [
+              226,
+              214,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ABCD",
+            "outputs": [
+              30,
+              238,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ADA",
+            "outputs": [
+              199,
+              113,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BCCA",
+            "outputs": [
+              65,
+              148,
+              113,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CDBBD",
+            "outputs": [
+              12,
+              101,
+              212,
+              65,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DAA",
+            "outputs": [
+              214,
+              236,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CBC",
+            "outputs": [
+              179,
+              106,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ACDB",
+            "outputs": [
+              121,
+              175,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ACA",
+            "outputs": [
+              140,
+              63,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BBBBB",
+            "outputs": [
+              238,
+              32,
+              212,
+              65,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "AABC",
+            "outputs": [
+              199,
+              199,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ABAC",
+            "outputs": [
+              218,
+              50,
+              121,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ACC",
+            "outputs": [
+              125,
+              56,
+              113
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DDD",
+            "outputs": [
+              147,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BAA",
+            "outputs": [
+              46,
+              116,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BCAD",
+            "outputs": [
+              238,
+              56,
+              125,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BBCD",
+            "outputs": [
+              192,
+              212,
+              204,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DDCBB",
+            "outputs": [
+              135,
+              103,
+              59,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DAAA",
+            "outputs": [
+              125,
+              30,
+              226,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ADBA",
+            "outputs": [
+              125,
+              125,
+              106,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ADDB",
+            "outputs": [
+              140,
+              191,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DCBAA",
+            "outputs": [
+              103,
+              59,
+              238,
+              98,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BDCBC",
+            "outputs": [
+              65,
+              125,
+              175,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ACD",
+            "outputs": [
+              30,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CBDC",
+            "outputs": [
+              169,
+              39,
+              21,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CBDB",
+            "outputs": [
+              12,
+              238,
+              125,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CADD",
+            "outputs": [
+              12,
+              226,
+              214,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DCA",
+            "outputs": [
+              21,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BDCB",
+            "outputs": [
+              238,
+              10,
+              175,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ABCBC",
+            "outputs": [
+              199,
+              65,
+              56,
+              237,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CDD",
+            "outputs": [
+              179,
+              186,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ACC",
+            "outputs": [
+              199,
+              204,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CAD",
+            "outputs": [
+              56,
+              201,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DBADB",
+            "outputs": [
+              133,
+              65,
+              98,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ADBDB",
+            "outputs": [
+              121,
+              159,
+              192,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BAD",
+            "outputs": [
+              229,
+              199,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CDACC",
+            "outputs": [
+              59,
+              101,
+              140,
+              63,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BABAD",
+            "outputs": [
+              74,
+              140,
+              192,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ABCC",
+            "outputs": [
+              98,
+              212,
+              204,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BBC",
+            "outputs": [
+              36,
+              229,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BCCA",
+            "outputs": [
+              35,
+              88,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ACCC",
+            "outputs": [
+              30,
+              119,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "AAAAD",
+            "outputs": [
+              98,
+              140,
+              199,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DAC",
+            "outputs": [
+              147,
+              199,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DCC",
+            "outputs": [
+              125,
+              122,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "AAAB",
+            "outputs": [
+              199,
+              199,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ADA",
+            "outputs": [
+              226,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BBBB",
+            "outputs": [
+              35,
+              46,
+              46,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BDDB",
+            "outputs": [
+              36,
+              133,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BDD",
+            "outputs": [
+              238,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CAABD",
+            "outputs": [
+              12,
+              226,
+              218,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CDBAB",
+            "outputs": [
+              175,
+              50,
+              46,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DBDAB",
+            "outputs": [
+              118,
+              65,
+              125,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DDBCB",
+            "outputs": [
+              214,
+              105,
+              74,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DDD",
+            "outputs": [
+              125,
+              8,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CBADC",
+            "outputs": [
+              175,
+              212,
+              199,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DAB",
+            "outputs": [
+              133,
+              199,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CABD",
+            "outputs": [
+              179,
+              30,
+              238,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ABAB",
+            "outputs": [
+              121,
+              106,
+              236,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ACA",
+            "outputs": [
+              226,
+              232,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CBA",
+            "outputs": [
+              63,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DAD",
+            "outputs": [
+              118,
+              227,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BBDA",
+            "outputs": [
+              192,
+              38,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ADBD",
+            "outputs": [
+              199,
+              185,
+              46,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CBD",
+            "outputs": [
+              179,
+              106,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CCA",
+            "outputs": [
+              12,
+              59,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DCBD",
+            "outputs": [
+              135,
+              113,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BAB",
+            "outputs": [
+              229,
+              53,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ADB",
+            "outputs": [
+              218,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BBCB",
+            "outputs": [
+              36,
+              96,
+              63,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CDDDB",
+            "outputs": [
+              63,
+              101,
+              50,
+              214,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BBC",
+            "outputs": [
+              74,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CAC",
+            "outputs": [
+              63,
+              226,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DAAD",
+            "outputs": [
+              135,
+              125,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DACC",
+            "outputs": [
+              21,
+              98,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BDDC",
+            "outputs": [
+              106,
+              21,
+              125,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BDB",
+            "outputs": [
+              35,
+              214,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q08",
+            "inputs": "AAD",
+            "outputs": [
+              125,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BBCC",
+            "outputs": [
+              106,
+              36,
+              62,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CCAB",
+            "outputs": [
+              113,
+              179,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "AAC",
+            "outputs": [
+              226,
+              188,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BAB",
+            "outputs": [
+              238,
+              81,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DAA",
+            "outputs": [
+              135,
+              150,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ABBCA",
+            "outputs": [
+              140,
+              209,
+              212,
+              204,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ACDC",
+            "outputs": [
+              199,
+              204,
+              21,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DCA",
+            "outputs": [
+              191,
+              12,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BCDD",
+            "outputs": [
+              229,
+              59,
+              101,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DAACB",
+            "outputs": [
+              101,
+              140,
+              199,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q04",
+            "inputs": "AAC",
+            "outputs": [
+              30,
+              226,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BADA",
+            "outputs": [
+              238,
+              98,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ACB",
+            "outputs": [
+              54,
+              169,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CABB",
+            "outputs": [
+              179,
+              223,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CDAB",
+            "outputs": [
+              62,
+              147,
+              199,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "AAAA",
+            "outputs": [
+              226,
+              218,
+              236,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ADC",
+            "outputs": [
+              226,
+              214,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DAAAA",
+            "outputs": [
+              118,
+              199,
+              140,
+              199,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "AAADD",
+            "outputs": [
+              199,
+              140,
+              199,
+              118,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BCAA",
+            "outputs": [
+              36,
+              127,
+              30,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "AACB",
+            "outputs": [
+              125,
+              98,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ACAAD",
+            "outputs": [
+              199,
+              206,
+              236,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ACDDA",
+            "outputs": [
+              98,
+              179,
+              147,
+              191,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CBD",
+            "outputs": [
+              113,
+              194,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CBDC",
+            "outputs": [
+              204,
+              36,
+              133,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CDCDB",
+            "outputs": [
+              179,
+              147,
+              63,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DCCBD",
+            "outputs": [
+              133,
+              204,
+              12,
+              238,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q06",
+            "inputs": "AADBB",
+            "outputs": [
+              140,
+              199,
+              118,
+              65,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CBA",
+            "outputs": [
+              204,
+              36,
+              121
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DBDBA",
+            "outputs": [
+              125,
+              106,
+              21,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BAD",
+            "outputs": [
+              35,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DAAAB",
+            "outputs": [
+              50,
+              218,
+              236,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ABCD",
+            "outputs": [
+              236,
+              238,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BDD",
+            "outputs": [
+              36,
+              133,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BADD",
+            "outputs": [
+              212,
+              199,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "AACAA",
+            "outputs": [
+              236,
+              226,
+              50,
+              98,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DBCCA",
+            "outputs": [
+              21,
+              74,
+              179,
+              175,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DDABC",
+            "outputs": [
+              103,
+              101,
+              140,
+              192,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BCAA",
+            "outputs": [
+              36,
+              62,
+              30,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CAACA",
+            "outputs": [
+              179,
+              30,
+              226,
+              50,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CCB",
+            "outputs": [
+              179,
+              175,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ACAD",
+            "outputs": [
+              54,
+              169,
+              30,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DCDD",
+            "outputs": [
+              50,
+              50,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CACC",
+            "outputs": [
+              169,
+              30,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BDAD",
+            "outputs": [
+              106,
+              21,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "AAC",
+            "outputs": [
+              54,
+              54,
+              169
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BDB",
+            "outputs": [
+              212,
+              124,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "AABA",
+            "outputs": [
+              218,
+              236,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BCDB",
+            "outputs": [
+              229,
+              63,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DADDA",
+            "outputs": [
+              125,
+              30,
+              101,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BDC",
+            "outputs": [
+              192,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DCCAB",
+            "outputs": [
+              103,
+              197,
+              59,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ADBC",
+            "outputs": [
+              218,
+              136,
+              74,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ABA",
+            "outputs": [
+              226,
+              95,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BACAB",
+            "outputs": [
+              35,
+              218,
+              12,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DCBD",
+            "outputs": [
+              135,
+              113,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ABDDB",
+            "outputs": [
+              98,
+              27,
+              118,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ACCCC",
+            "outputs": [
+              199,
+              179,
+              175,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DDB",
+            "outputs": [
+              133,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CDBCB",
+            "outputs": [
+              12,
+              143,
+              212,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CCBD",
+            "outputs": [
+              169,
+              175,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CCBA",
+            "outputs": [
+              59,
+              59,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ADA",
+            "outputs": [
+              98,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ACDC",
+            "outputs": [
+              236,
+              59,
+              101,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DCDBD",
+            "outputs": [
+              147,
+              63,
+              101,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ADDC",
+            "outputs": [
+              54,
+              135,
+              103,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ADD",
+            "outputs": [
+              140,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DBCA",
+            "outputs": [
+              191,
+              36,
+              62,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DDDBD",
+            "outputs": [
+              50,
+              245,
+              21,
+              74,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CBB",
+            "outputs": [
+              169,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BCB",
+            "outputs": [
+              212,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BDDCA",
+            "outputs": [
+              35,
+              96,
+              21,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BAA",
+            "outputs": [
+              46,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BCAC",
+            "outputs": [
+              212,
+              204,
+              236,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ABA",
+            "outputs": [
+              54,
+              196,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CCBC",
+            "outputs": [
+              56,
+              113,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CCAAD",
+            "outputs": [
+              62,
+              55,
+              140,
+              199,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BCBB",
+            "outputs": [
+              229,
+              63,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CAB",
+            "outputs": [
+              113,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DCABB",
+            "outputs": [
+              101,
+              179,
+              30,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CBCD",
+            "outputs": [
+              59,
+              238,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BDD",
+            "outputs": [
+              65,
+              132,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q00",
+            "inputs": "AABDB",
+            "outputs": [
+              236,
+              226,
+              46,
+              214,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DAACA",
+            "outputs": [
+              103,
+              226,
+              218,
+              12,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ADDA",
+            "outputs": [
+              125,
+              125,
+              147,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "AAAAD",
+            "outputs": [
+              30,
+              230,
+              218,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ABAD",
+            "outputs": [
+              125,
+              219,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CAADA",
+            "outputs": [
+              62,
+              30,
+              226,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ABCD",
+            "outputs": [
+              140,
+              192,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DBB",
+            "outputs": [
+              21,
+              33,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DCBA",
+            "outputs": [
+              133,
+              201,
+              36,
+              121
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BADAD",
+            "outputs": [
+              46,
+              218,
+              21,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BAA",
+            "outputs": [
+              212,
+              199,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "AABCA",
+            "outputs": [
+              54,
+              54,
+              35,
+              50,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BBACC",
+            "outputs": [
+              192,
+              212,
+              199,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ADA",
+            "outputs": [
+              98,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CBD",
+            "outputs": [
+              56,
+              237,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ACBBB",
+            "outputs": [
+              236,
+              59,
+              238,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DCDB",
+            "outputs": [
+              103,
+              59,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BBAC",
+            "outputs": [
+              35,
+              197,
+              218,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "AAC",
+            "outputs": [
+              54,
+              54,
+              169
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CBCC",
+            "outputs": [
+              59,
+              238,
+              56,
+              113
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CBDB",
+            "outputs": [
+              175,
+              212,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BDAD",
+            "outputs": [
+              74,
+              50,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CCDA",
+            "outputs": [
+              62,
+              175,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CBACA",
+            "outputs": [
+              179,
+              193,
+              236,
+              59,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BBAAB",
+            "outputs": [
+              46,
+              46,
+              218,
+              236,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ABDA",
+            "outputs": [
+              199,
+              212,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ADAD",
+            "outputs": [
+              199,
+              50,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CDBBB",
+            "outputs": [
+              50,
+              125,
+              106,
+              36,
+              229
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BDAD",
+            "outputs": [
+              212,
+              118,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ABCAA",
+            "outputs": [
+              226,
+              46,
+              50,
+              98,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BBBAC",
+            "outputs": [
+              229,
+              192,
+              212,
+              199,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CCCA",
+            "outputs": [
+              113,
+              179,
+              175,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CDDC",
+            "outputs": [
+              62,
+              147,
+              191,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ADCDA",
+            "outputs": [
+              30,
+              101,
+              179,
+              147,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ADDBC",
+            "outputs": [
+              236,
+              101,
+              50,
+              46,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BCDBB",
+            "outputs": [
+              35,
+              50,
+              125,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CDAA",
+            "outputs": [
+              175,
+              91,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CDA",
+            "outputs": [
+              179,
+              147,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BAAD",
+            "outputs": [
+              65,
+              98,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CADD",
+            "outputs": [
+              56,
+              125,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CCCA",
+            "outputs": [
+              179,
+              31,
+              179,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CABA",
+            "outputs": [
+              204,
+              236,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BCCDB",
+            "outputs": [
+              106,
+              12,
+              59,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DDAB",
+            "outputs": [
+              101,
+              50,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DDDDA",
+            "outputs": [
+              103,
+              101,
+              50,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CCCA",
+            "outputs": [
+              50,
+              220,
+              113,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BAD",
+            "outputs": [
+              192,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CCAB",
+            "outputs": [
+              50,
+              56,
+              125,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DBBD",
+            "outputs": [
+              214,
+              36,
+              229,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BABD",
+            "outputs": [
+              65,
+              98,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "AAC",
+            "outputs": [
+              236,
+              226,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CBD",
+            "outputs": [
+              204,
+              40,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DDCBA",
+            "outputs": [
+              191,
+              21,
+              56,
+              237,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BDBB",
+            "outputs": [
+              192,
+              50,
+              46,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "AABC",
+            "outputs": [
+              98,
+              140,
+              192,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BDC",
+            "outputs": [
+              238,
+              125,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ABC",
+            "outputs": [
+              140,
+              192,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CDBC",
+            "outputs": [
+              62,
+              147,
+              192,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ABCBB",
+            "outputs": [
+              226,
+              46,
+              50,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DADDD",
+            "outputs": [
+              103,
+              226,
+              214,
+              21,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DCC",
+            "outputs": [
+              103,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DBDCD",
+            "outputs": [
+              214,
+              36,
+              133,
+              204,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BBCDC",
+            "outputs": [
+              229,
+              75,
+              179,
+              147,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ABB",
+            "outputs": [
+              98,
+              212,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CDCD",
+            "outputs": [
+              175,
+              50,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CDCCC",
+            "outputs": [
+              59,
+              149,
+              179,
+              175,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ADDA",
+            "outputs": [
+              236,
+              101,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DBD",
+            "outputs": [
+              147,
+              240,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ABA",
+            "outputs": [
+              125,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q07",
+            "inputs": "AACC",
+            "outputs": [
+              121,
+              16,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DBBAD",
+            "outputs": [
+              50,
+              46,
+              46,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BDADD",
+            "outputs": [
+              237,
+              118,
+              199,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BBB",
+            "outputs": [
+              74,
+              212,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DBAD",
+            "outputs": [
+              135,
+              237,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BDC",
+            "outputs": [
+              46,
+              172,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "AAC",
+            "outputs": [
+              121,
+              30,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CBA",
+            "outputs": [
+              62,
+              2,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ABCD",
+            "outputs": [
+              199,
+              91,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CCB",
+            "outputs": [
+              175,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CCB",
+            "outputs": [
+              63,
+              59,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CBACD",
+            "outputs": [
+              59,
+              238,
+              98,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ADB",
+            "outputs": [
+              199,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CDCAC",
+            "outputs": [
+              179,
+              147,
+              63,
+              226,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DDBB",
+            "outputs": [
+              214,
+              21,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DBBD",
+            "outputs": [
+              101,
+              178,
+              65,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CCACB",
+            "outputs": [
+              12,
+              110,
+              226,
+              50,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CBDD",
+            "outputs": [
+              59,
+              222,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CCADA",
+            "outputs": [
+              50,
+              56,
+              125,
+              125,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CAD",
+            "outputs": [
+              63,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DADDC",
+            "outputs": [
+              214,
+              216,
+              101,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BBDB",
+            "outputs": [
+              229,
+              192,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BBAD",
+            "outputs": [
+              106,
+              236,
+              121,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CDBDC",
+            "outputs": [
+              59,
+              101,
+              212,
+              118,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CDDCC",
+            "outputs": [
+              204,
+              21,
+              125,
+              175,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DBCBD",
+            "outputs": [
+              191,
+              36,
+              62,
+              106,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DBDAA",
+            "outputs": [
+              147,
+              192,
+              50,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BDADC",
+            "outputs": [
+              36,
+              133,
+              199,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BCCAB",
+            "outputs": [
+              65,
+              56,
+              113,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CAC",
+            "outputs": [
+              12,
+              255,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BDC",
+            "outputs": [
+              74,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BACA",
+            "outputs": [
+              74,
+              140,
+              63,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DAAAA",
+            "outputs": [
+              103,
+              226,
+              218,
+              236,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ADCDA",
+            "outputs": [
+              218,
+              21,
+              56,
+              103,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DDBB",
+            "outputs": [
+              21,
+              125,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BAA",
+            "outputs": [
+              237,
+              47,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ADDD",
+            "outputs": [
+              30,
+              101,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CCDA",
+            "outputs": [
+              179,
+              175,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DACAC",
+            "outputs": [
+              147,
+              199,
+              204,
+              236,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BBC",
+            "outputs": [
+              212,
+              65,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CAAD",
+            "outputs": [
+              59,
+              226,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DDCC",
+            "outputs": [
+              103,
+              101,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ABAA",
+            "outputs": [
+              199,
+              212,
+              199,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ACA",
+            "outputs": [
+              98,
+              244,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DDD",
+            "outputs": [
+              147,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "AAB",
+            "outputs": [
+              121,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BBAA",
+            "outputs": [
+              106,
+              36,
+              121,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BCC",
+            "outputs": [
+              46,
+              50,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q04",
+            "inputs": "AAACB",
+            "outputs": [
+              30,
+              226,
+              218,
+              12,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CCAA",
+            "outputs": [
+              169,
+              175,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BDBD",
+            "outputs": [
+              229,
+              191,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CAC",
+            "outputs": [
+              113,
+              140,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BBAB",
+            "outputs": [
+              65,
+              74,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CDCA",
+            "outputs": [
+              50,
+              125,
+              175,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DDC",
+            "outputs": [
+              191,
+              21,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ACCBC",
+            "outputs": [
+              98,
+              179,
+              175,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CBDC",
+            "outputs": [
+              63,
+              238,
+              125,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DDDCD",
+            "outputs": [
+              103,
+              0,
+              50,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CACA",
+            "outputs": [
+              56,
+              125,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BCBA",
+            "outputs": [
+              212,
+              204,
+              36,
+              121
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CBDBA",
+            "outputs": [
+              113,
+              212,
+              118,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DCDAA",
+            "outputs": [
+              125,
+              175,
+              50,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CBBC",
+            "outputs": [
+              62,
+              106,
+              36,
+              62
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DABB",
+            "outputs": [
+              191,
+              236,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CADDA",
+            "outputs": [
+              50,
+              98,
+              50,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DCD",
+            "outputs": [
+              50,
+              90,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BDC",
+            "outputs": [
+              237,
+              133,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BCDD",
+            "outputs": [
+              46,
+              50,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ACC",
+            "outputs": [
+              121,
+              175,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BACB",
+            "outputs": [
+              35,
+              218,
+              12,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DBDB",
+            "outputs": [
+              21,
+              74,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CCD",
+            "outputs": [
+              50,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CDA",
+            "outputs": [
+              50,
+              125,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BABDC",
+            "outputs": [
+              212,
+              199,
+              212,
+              118,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BCABB",
+            "outputs": [
+              238,
+              57,
+              125,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BDBC",
+            "outputs": [
+              65,
+              125,
+              106,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DCDA",
+            "outputs": [
+              191,
+              109,
+              101,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BDD",
+            "outputs": [
+              106,
+              21,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DCB",
+            "outputs": [
+              21,
+              90,
+              237
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CCB",
+            "outputs": [
+              63,
+              35,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DDCD",
+            "outputs": [
+              101,
+              73,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q06",
+            "inputs": "CBBCC",
+            "outputs": [
+              179,
+              106,
+              36,
+              62,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CCD",
+            "outputs": [
+              113,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ABAB",
+            "outputs": [
+              54,
+              35,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q03",
+            "inputs": "AAAB",
+            "outputs": [
+              199,
+              88,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DBD",
+            "outputs": [
+              125,
+              97,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DDDCB",
+            "outputs": [
+              147,
+              191,
+              21,
+              56,
+              237
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ADCD",
+            "outputs": [
+              199,
+              118,
+              204,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CBB",
+            "outputs": [
+              12,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CBA",
+            "outputs": [
+              63,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CAD",
+            "outputs": [
+              50,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BDB",
+            "outputs": [
+              237,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CBAC",
+            "outputs": [
+              50,
+              74,
+              140,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BBABA",
+            "outputs": [
+              36,
+              229,
+              199,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DBBA",
+            "outputs": [
+              103,
+              238,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ABDAA",
+            "outputs": [
+              218,
+              36,
+              133,
+              199,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DCBB",
+            "outputs": [
+              191,
+              12,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DBBCB",
+            "outputs": [
+              103,
+              78,
+              74,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ABDA",
+            "outputs": [
+              54,
+              35,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ABDAA",
+            "outputs": [
+              121,
+              106,
+              21,
+              98,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ACCD",
+            "outputs": [
+              218,
+              12,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "AAACB",
+            "outputs": [
+              218,
+              236,
+              226,
+              50,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "AAABA",
+            "outputs": [
+              121,
+              30,
+              226,
+              46,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DACBC",
+            "outputs": [
+              50,
+              33,
+              12,
+              238,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BAA",
+            "outputs": [
+              36,
+              121,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DAB",
+            "outputs": [
+              133,
+              199,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CACAB",
+            "outputs": [
+              113,
+              140,
+              63,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DDBB",
+            "outputs": [
+              125,
+              147,
+              192,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CDBAD",
+            "outputs": [
+              169,
+              147,
+              192,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DBBA",
+            "outputs": [
+              214,
+              96,
+              229,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DBCAB",
+            "outputs": [
+              125,
+              106,
+              12,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ADB",
+            "outputs": [
+              236,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BBD",
+            "outputs": [
+              237,
+              65,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CAD",
+            "outputs": [
+              63,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ADBCD",
+            "outputs": [
+              236,
+              122,
+              212,
+              204,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BAAA",
+            "outputs": [
+              238,
+              98,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DDCCA",
+            "outputs": [
+              21,
+              125,
+              175,
+              179,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ABDD",
+            "outputs": [
+              30,
+              23,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BABAC",
+            "outputs": [
+              35,
+              112,
+              36,
+              121,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DBC",
+            "outputs": [
+              50,
+              46,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BAA",
+            "outputs": [
+              192,
+              152,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DDCC",
+            "outputs": [
+              147,
+              216,
+              12,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BDA",
+            "outputs": [
+              237,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BCA",
+            "outputs": [
+              238,
+              56,
+              125
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BDBAD",
+            "outputs": [
+              106,
+              8,
+              74,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ADCC",
+            "outputs": [
+              30,
+              101,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BDDD",
+            "outputs": [
+              65,
+              125,
+              147,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DDD",
+            "outputs": [
+              133,
+              44,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CBADD",
+            "outputs": [
+              63,
+              66,
+              98,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BADBD",
+            "outputs": [
+              65,
+              240,
+              50,
+              46,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BBCD",
+            "outputs": [
+              212,
+              15,
+              56,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CBBDB",
+            "outputs": [
+              50,
+              74,
+              212,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CDBA",
+            "outputs": [
+              204,
+              21,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q08",
+            "inputs": "AACC",
+            "outputs": [
+              125,
+              138,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DDCA",
+            "outputs": [
+              101,
+              50,
+              50,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CDAAD",
+            "outputs": [
+              56,
+              183,
+              226,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DABA",
+            "outputs": [
+              191,
+              236,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BCDDD",
+            "outputs": [
+              36,
+              62,
+              147,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ADCAB",
+            "outputs": [
+              199,
+              118,
+              204,
+              236,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ABD",
+            "outputs": [
+              121,
+              141,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ACCCD",
+            "outputs": [
+              226,
+              50,
+              56,
+              113,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ABDDD",
+            "outputs": [
+              30,
+              238,
+              125,
+              147,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DBBA",
+            "outputs": [
+              133,
+              186,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ADBBD",
+            "outputs": [
+              218,
+              21,
+              74,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BCAD",
+            "outputs": [
+              106,
+              12,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CCD",
+            "outputs": [
+              12,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BCCD",
+            "outputs": [
+              192,
+              24,
+              175,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DBDAD",
+            "outputs": [
+              191,
+              36,
+              133,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ACDAD",
+            "outputs": [
+              140,
+              45,
+              101,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ABCBD",
+            "outputs": [
+              236,
+              39,
+              56,
+              237,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BCCAD",
+            "outputs": [
+              229,
+              63,
+              59,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CAC",
+            "outputs": [
+              113,
+              66,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BDC",
+            "outputs": [
+              46,
+              214,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ACCCB",
+            "outputs": [
+              199,
+              179,
+              175,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CCD",
+            "outputs": [
+              63,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DDB",
+            "outputs": [
+              133,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CACB",
+            "outputs": [
+              204,
+              16,
+              59,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "AAB",
+            "outputs": [
+              236,
+              187,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CAA",
+            "outputs": [
+              175,
+              226,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CCB",
+            "outputs": [
+              62,
+              175,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CCDA",
+            "outputs": [
+              56,
+              62,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CDD",
+            "outputs": [
+              50,
+              213,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DCDB",
+            "outputs": [
+              50,
+              50,
+              125,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BCC",
+            "outputs": [
+              74,
+              250,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DBCDA",
+            "outputs": [
+              135,
+              237,
+              204,
+              21,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BCAA",
+            "outputs": [
+              65,
+              56,
+              125,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BDAAB",
+            "outputs": [
+              46,
+              214,
+              236,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CBD",
+            "outputs": [
+              204,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DAB",
+            "outputs": [
+              50,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DCC",
+            "outputs": [
+              118,
+              204,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BBAAA",
+            "outputs": [
+              237,
+              103,
+              98,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "AACA",
+            "outputs": [
+              125,
+              98,
+              179,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CCAD",
+            "outputs": [
+              204,
+              12,
+              226,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CBB",
+            "outputs": [
+              169,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DDB",
+            "outputs": [
+              191,
+              25,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ACBC",
+            "outputs": [
+              140,
+              63,
+              238,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ABDA",
+            "outputs": [
+              236,
+              238,
+              125,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CAD",
+            "outputs": [
+              59,
+              196,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ACDAB",
+            "outputs": [
+              121,
+              175,
+              50,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BBB",
+            "outputs": [
+              46,
+              46,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DDB",
+            "outputs": [
+              101,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BDDDD",
+            "outputs": [
+              46,
+              214,
+              21,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BBB",
+            "outputs": [
+              35,
+              46,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DDBC",
+            "outputs": [
+              191,
+              21,
+              74,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CDACC",
+            "outputs": [
+              63,
+              101,
+              140,
+              63,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ABDDD",
+            "outputs": [
+              121,
+              106,
+              21,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DBD",
+            "outputs": [
+              147,
+              192,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BCCD",
+            "outputs": [
+              192,
+              179,
+              175,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ADDDB",
+            "outputs": [
+              121,
+              147,
+              191,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ADDCB",
+            "outputs": [
+              54,
+              73,
+              103,
+              59,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CDA",
+            "outputs": [
+              56,
+              103,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CBD",
+            "outputs": [
+              56,
+              59,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CDDDD",
+            "outputs": [
+              12,
+              101,
+              50,
+              214,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DACBC",
+            "outputs": [
+              101,
+              140,
+              63,
+              238,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DAAC",
+            "outputs": [
+              101,
+              176,
+              199,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BCC",
+            "outputs": [
+              237,
+              204,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CBBA",
+            "outputs": [
+              56,
+              237,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DBACC",
+            "outputs": [
+              118,
+              65,
+              98,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CDBB",
+            "outputs": [
+              59,
+              101,
+              212,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CABC",
+            "outputs": [
+              204,
+              236,
+              238,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ADCA",
+            "outputs": [
+              140,
+              191,
+              12,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DBDC",
+            "outputs": [
+              103,
+              238,
+              125,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DDDAC",
+            "outputs": [
+              118,
+              118,
+              118,
+              199,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CCC",
+            "outputs": [
+              175,
+              212,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BABD",
+            "outputs": [
+              237,
+              199,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BDDAD",
+            "outputs": [
+              74,
+              225,
+              214,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ACDD",
+            "outputs": [
+              30,
+              59,
+              101,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ACAD",
+            "outputs": [
+              199,
+              204,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ABD",
+            "outputs": [
+              125,
+              74,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "AACC",
+            "outputs": [
+              218,
+              236,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ABAAA",
+            "outputs": [
+              125,
+              74,
+              140,
+              199,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ABAB",
+            "outputs": [
+              30,
+              238,
+              98,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BACA",
+            "outputs": [
+              237,
+              199,
+              179,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BDBD",
+            "outputs": [
+              35,
+              214,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BDBBA",
+            "outputs": [
+              212,
+              118,
+              65,
+              74,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BBD",
+            "outputs": [
+              238,
+              74,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BCB",
+            "outputs": [
+              74,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CDDCA",
+            "outputs": [
+              169,
+              147,
+              191,
+              12,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ACAA",
+            "outputs": [
+              218,
+              146,
+              226,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BAC",
+            "outputs": [
+              238,
+              98,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BBA",
+            "outputs": [
+              212,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ACDAA",
+            "outputs": [
+              140,
+              63,
+              101,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CDB",
+            "outputs": [
+              113,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BAAD",
+            "outputs": [
+              192,
+              140,
+              199,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "AAA",
+            "outputs": [
+              30,
+              226,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DDDA",
+            "outputs": [
+              135,
+              103,
+              101,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DBDA",
+            "outputs": [
+              101,
+              212,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BCABD",
+            "outputs": [
+              36,
+              62,
+              30,
+              238,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DDCAC",
+            "outputs": [
+              135,
+              103,
+              59,
+              226,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ABCAC",
+            "outputs": [
+              199,
+              212,
+              204,
+              236,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CCD",
+            "outputs": [
+              56,
+              113,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BCD",
+            "outputs": [
+              35,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ACBDD",
+            "outputs": [
+              98,
+              179,
+              106,
+              21,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DCBAD",
+            "outputs": [
+              135,
+              149,
+              212,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DBBDA",
+            "outputs": [
+              103,
+              238,
+              74,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CBCAD",
+            "outputs": [
+              175,
+              212,
+              204,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CDBDB",
+            "outputs": [
+              63,
+              112,
+              212,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BBD",
+            "outputs": [
+              65,
+              205,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q05",
+            "inputs": "AABCB",
+            "outputs": [
+              199,
+              132,
+              192,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CAA",
+            "outputs": [
+              62,
+              11,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ACBAB",
+            "outputs": [
+              125,
+              160,
+              237,
+              199,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BAAC",
+            "outputs": [
+              36,
+              126,
+              30,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DDD",
+            "outputs": [
+              50,
+              214,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BBB",
+            "outputs": [
+              212,
+              65,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ABC",
+            "outputs": [
+              199,
+              65,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q10",
+            "inputs": "AAAB",
+            "outputs": [
+              98,
+              27,
+              199,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BBD",
+            "outputs": [
+              65,
+              74,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "AADB",
+            "outputs": [
+              140,
+              199,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BAA",
+            "outputs": [
+              106,
+              236,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CDAAB",
+            "outputs": [
+              12,
+              101,
+              140,
+              199,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ADABD",
+            "outputs": [
+              30,
+              163,
+              140,
+              192,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BAB",
+            "outputs": [
+              74,
+              70,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ADBA",
+            "outputs": [
+              125,
+              139,
+              106,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CCBA",
+            "outputs": [
+              169,
+              175,
+              212,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DCABC",
+            "outputs": [
+              191,
+              12,
+              226,
+              46,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DABD",
+            "outputs": [
+              135,
+              125,
+              74,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ACB",
+            "outputs": [
+              199,
+              137,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DBADB",
+            "outputs": [
+              133,
+              65,
+              98,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CBA",
+            "outputs": [
+              113,
+              212,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CADD",
+            "outputs": [
+              169,
+              30,
+              101,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CBABC",
+            "outputs": [
+              113,
+              212,
+              199,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ABA",
+            "outputs": [
+              218,
+              36,
+              121
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DCB",
+            "outputs": [
+              147,
+              63,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ADDCC",
+            "outputs": [
+              98,
+              67,
+              214,
+              12,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CAB",
+            "outputs": [
+              169,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ABC",
+            "outputs": [
+              98,
+              212,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CAA",
+            "outputs": [
+              175,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DAB",
+            "outputs": [
+              147,
+              0,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BCDA",
+            "outputs": [
+              35,
+              50,
+              125,
+              30
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CAAA",
+            "outputs": [
+              59,
+              226,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "AABA",
+            "outputs": [
+              140,
+              237,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DCDA",
+            "outputs": [
+              101,
+              18,
+              147,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CAC",
+            "outputs": [
+              169,
+              224,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DDB",
+            "outputs": [
+              214,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BBCDD",
+            "outputs": [
+              46,
+              46,
+              50,
+              125,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CBB",
+            "outputs": [
+              175,
+              45,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ABAB",
+            "outputs": [
+              236,
+              238,
+              98,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BAC",
+            "outputs": [
+              65,
+              98,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BAAAB",
+            "outputs": [
+              106,
+              236,
+              226,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CCDCB",
+            "outputs": [
+              59,
+              59,
+              101,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DBBBB",
+            "outputs": [
+              101,
+              212,
+              65,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "AAC",
+            "outputs": [
+              199,
+              140,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CDDBD",
+            "outputs": [
+              169,
+              147,
+              191,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DDD",
+            "outputs": [
+              125,
+              147,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ABACC",
+            "outputs": [
+              199,
+              65,
+              98,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ADB",
+            "outputs": [
+              54,
+              135,
+              237
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DCCAB",
+            "outputs": [
+              214,
+              12,
+              59,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "AABD",
+            "outputs": [
+              218,
+              82,
+              238,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CBDB",
+            "outputs": [
+              62,
+              106,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DCDCD",
+            "outputs": [
+              214,
+              12,
+              101,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ACDCA",
+            "outputs": [
+              226,
+              50,
+              125,
+              175,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CACC",
+            "outputs": [
+              63,
+              167,
+              50,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DBABB",
+            "outputs": [
+              125,
+              106,
+              236,
+              238,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DADB",
+            "outputs": [
+              21,
+              146,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DBCA",
+            "outputs": [
+              50,
+              242,
+              50,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ABDA",
+            "outputs": [
+              54,
+              35,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DADB",
+            "outputs": [
+              21,
+              98,
+              50,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ADCD",
+            "outputs": [
+              121,
+              147,
+              63,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q09",
+            "inputs": "AABB",
+            "outputs": [
+              226,
+              218,
+              36,
+              229
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CDA",
+            "outputs": [
+              113,
+              140,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DADB",
+            "outputs": [
+              147,
+              199,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BBBDA",
+            "outputs": [
+              35,
+              46,
+              46,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BDDC",
+            "outputs": [
+              229,
+              191,
+              21,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DBAB",
+            "outputs": [
+              21,
+              74,
+              140,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DBABA",
+            "outputs": [
+              135,
+              206,
+              199,
+              212,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DABB",
+            "outputs": [
+              135,
+              125,
+              74,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DADC",
+            "outputs": [
+              191,
+              236,
+              101,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ACD",
+            "outputs": [
+              218,
+              12,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BAACA",
+            "outputs": [
+              74,
+              140,
+              199,
+              204,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BBA",
+            "outputs": [
+              36,
+              229,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DCCB",
+            "outputs": [
+              101,
+              179,
+              175,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BADC",
+            "outputs": [
+              36,
+              121,
+              147,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BBDCC",
+            "outputs": [
+              74,
+              225,
+              118,
+              204,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q08",
+            "inputs": "ACBDA",
+            "outputs": [
+              125,
+              56,
+              237,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ABD",
+            "outputs": [
+              199,
+              212,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BAC",
+            "outputs": [
+              229,
+              199,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "ACAA",
+            "outputs": [
+              30,
+              59,
+              226,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CCDAA",
+            "outputs": [
+              63,
+              59,
+              101,
+              140,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CCAD",
+            "outputs": [
+              56,
+              113,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ABBA",
+            "outputs": [
+              226,
+              46,
+              46,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BCBC",
+            "outputs": [
+              192,
+              179,
+              106,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DDCB",
+            "outputs": [
+              133,
+              118,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BBBCB",
+            "outputs": [
+              238,
+              74,
+              212,
+              204,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q03",
+            "inputs": "ADDBA",
+            "outputs": [
+              199,
+              118,
+              118,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CCCCC",
+            "outputs": [
+              62,
+              175,
+              179,
+              175,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DCADB",
+            "outputs": [
+              133,
+              204,
+              236,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DACAC",
+            "outputs": [
+              133,
+              133,
+              179,
+              30,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BCA",
+            "outputs": [
+              212,
+              10,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CADC",
+            "outputs": [
+              175,
+              140,
+              191,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BCB",
+            "outputs": [
+              65,
+              56,
+              237
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DACC",
+            "outputs": [
+              191,
+              235,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ACD",
+            "outputs": [
+              226,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q08",
+            "inputs": "DAAD",
+            "outputs": [
+              103,
+              104,
+              218,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ABD",
+            "outputs": [
+              218,
+              36,
+              133
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q02",
+            "inputs": "BDC",
+            "outputs": [
+              35,
+              214,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BBBBA",
+            "outputs": [
+              229,
+              192,
+              212,
+              65,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "ADC",
+            "outputs": [
+              98,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BCA",
+            "outputs": [
+              106,
+              12,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CADBA",
+            "outputs": [
+              50,
+              98,
+              50,
+              46,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DCCAA",
+            "outputs": [
+              50,
+              50,
+              56,
+              125,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ACA",
+            "outputs": [
+              121,
+              51,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DADCA",
+            "outputs": [
+              118,
+              199,
+              50,
+              50,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BCADC",
+            "outputs": [
+              237,
+              238,
+              236,
+              101,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CAD",
+            "outputs": [
+              175,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DCCDA",
+            "outputs": [
+              135,
+              113,
+              179,
+              147,
+              199
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CBDC",
+            "outputs": [
+              12,
+              238,
+              125,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "CCC",
+            "outputs": [
+              12,
+              59,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DCDC",
+            "outputs": [
+              147,
+              63,
+              101,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DBAA",
+            "outputs": [
+              50,
+              46,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CAC",
+            "outputs": [
+              62,
+              30,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q04",
+            "inputs": "DCDB",
+            "outputs": [
+              147,
+              96,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BBAAC",
+            "outputs": [
+              46,
+              215,
+              218,
+              236,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DBDDC",
+            "outputs": [
+              214,
+              36,
+              133,
+              118,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CCAB",
+            "outputs": [
+              59,
+              59,
+              226,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CCBA",
+            "outputs": [
+              113,
+              119,
+              106,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "AAC",
+            "outputs": [
+              226,
+              218,
+              12
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DABB",
+            "outputs": [
+              118,
+              199,
+              212,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q03",
+            "inputs": "AACC",
+            "outputs": [
+              199,
+              199,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DDA",
+            "outputs": [
+              50,
+              214,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BBBB",
+            "outputs": [
+              192,
+              212,
+              65,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "ACB",
+            "outputs": [
+              218,
+              12,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BCD",
+            "outputs": [
+              237,
+              204,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DBC",
+            "outputs": [
+              118,
+              194,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q02",
+            "inputs": "AAD",
+            "outputs": [
+              54,
+              157,
+              135
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DAACC",
+            "outputs": [
+              125,
+              30,
+              226,
+              50,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DBBAD",
+            "outputs": [
+              133,
+              65,
+              74,
+              140,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CDCBC",
+            "outputs": [
+              204,
+              84,
+              56,
+              237,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DDB",
+            "outputs": [
+              118,
+              118,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DCDC",
+            "outputs": [
+              118,
+              204,
+              21,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DCB",
+            "outputs": [
+              125,
+              175,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BAC",
+            "outputs": [
+              106,
+              236,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DBDAA",
+            "outputs": [
+              135,
+              237,
+              118,
+              199,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DBCA",
+            "outputs": [
+              101,
+              212,
+              204,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DACBA",
+            "outputs": [
+              214,
+              236,
+              59,
+              238,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CBB",
+            "outputs": [
+              169,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BBBAC",
+            "outputs": [
+              106,
+              36,
+              229,
+              199,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DCBDD",
+            "outputs": [
+              21,
+              56,
+              237,
+              118,
+              118
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BBC",
+            "outputs": [
+              238,
+              74,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BCA",
+            "outputs": [
+              46,
+              88,
+              98
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DCD",
+            "outputs": [
+              214,
+              51,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DBC",
+            "outputs": [
+              118,
+              65,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CBC",
+            "outputs": [
+              50,
+              140,
+              179
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BDB",
+            "outputs": [
+              192,
+              15,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q05",
+            "inputs": "BBBAD",
+            "outputs": [
+              65,
+              74,
+              212,
+              199,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q02",
+            "inputs": "CDC",
+            "outputs": [
+              169,
+              62,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BDB",
+            "outputs": [
+              229,
+              191,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BCDDD",
+            "outputs": [
+              74,
+              179,
+              147,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DCDB",
+            "outputs": [
+              133,
+              204,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q10",
+            "inputs": "DCA",
+            "outputs": [
+              125,
+              175,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q02",
+            "inputs": "DDACC",
+            "outputs": [
+              135,
+              217,
+              226,
+              50,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q09",
+            "inputs": "ADCAA",
+            "outputs": [
+              226,
+              6,
+              12,
+              226,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "BACDB",
+            "outputs": [
+              229,
+              199,
+              204,
+              21,
+              74
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "BCD",
+            "outputs": [
+              46,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "ACD",
+            "outputs": [
+              236,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BDC",
+            "outputs": [
+              192,
+              50,
+              50
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DAB",
+            "outputs": [
+              21,
+              98,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q10",
+            "inputs": "AADD",
+            "outputs": [
+              98,
+              140,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ACDAC",
+            "outputs": [
+              54,
+              169,
+              147,
+              199,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BCCB",
+            "outputs": [
+              106,
+              12,
+              59,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "BDCCD",
+            "outputs": [
+              212,
+              118,
+              204,
+              12,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q03",
+            "inputs": "BCACB",
+            "outputs": [
+              192,
+              179,
+              30,
+              59,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q06",
+            "inputs": "DAA",
+            "outputs": [
+              50,
+              218,
+              236
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CABAB",
+            "outputs": [
+              59,
+              226,
+              46,
+              218,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q09",
+            "inputs": "BDB",
+            "outputs": [
+              238,
+              125,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DCBDB",
+            "outputs": [
+              118,
+              204,
+              36,
+              133,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DDBCB",
+            "outputs": [
+              214,
+              21,
+              74,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DABA",
+            "outputs": [
+              101,
+              140,
+              192,
+              140
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q08",
+            "inputs": "CDCD",
+            "outputs": [
+              113,
+              50,
+              50,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BDBD",
+            "outputs": [
+              36,
+              229,
+              65,
+              125
+            ],
+            "end": "Q04"
+          },
+          {
+            "start": "Q04",
+            "inputs": "BAA",
+            "outputs": [
+              106,
+              24,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BCD",
+            "outputs": [
+              74,
+              179,
+              147
+            ],
+            "end": "Q03"
+          },
+          {
+            "start": "Q10",
+            "inputs": "BBA",
+            "outputs": [
+              74,
+              212,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CCC",
+            "outputs": [
+              175,
+              179,
+              175
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DCCCA",
+            "outputs": [
+              214,
+              12,
+              59,
+              59,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q03",
+            "inputs": "CDDD",
+            "outputs": [
+              63,
+              101,
+              50,
+              214
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CCBAD",
+            "outputs": [
+              204,
+              12,
+              238,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DCBBB",
+            "outputs": [
+              118,
+              157,
+              36,
+              229,
+              192
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q01",
+            "inputs": "CADBB",
+            "outputs": [
+              50,
+              71,
+              50,
+              46,
+              46
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CAADA",
+            "outputs": [
+              56,
+              125,
+              98,
+              50,
+              218
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q00",
+            "inputs": "BAACD",
+            "outputs": [
+              36,
+              121,
+              30,
+              59,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DDC",
+            "outputs": [
+              118,
+              80,
+              204
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "DDA",
+            "outputs": [
+              118,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BBDAB",
+            "outputs": [
+              237,
+              65,
+              125,
+              30,
+              238
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CCDDD",
+            "outputs": [
+              175,
+              179,
+              147,
+              191,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q05",
+            "inputs": "ACBB",
+            "outputs": [
+              199,
+              179,
+              106,
+              36
+            ],
+            "end": "Q07"
+          },
+          {
+            "start": "Q03",
+            "inputs": "DBAAC",
+            "outputs": [
+              191,
+              54,
+              121,
+              30,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q06",
+            "inputs": "ADD",
+            "outputs": [
+              140,
+              25,
+              21
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DDDD",
+            "outputs": [
+              21,
+              125,
+              147,
+              191
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CCCDB",
+            "outputs": [
+              204,
+              171,
+              59,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q05",
+            "inputs": "AAC",
+            "outputs": [
+              199,
+              140,
+              63
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q02",
+            "inputs": "ADD",
+            "outputs": [
+              54,
+              135,
+              103
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CDAD",
+            "outputs": [
+              204,
+              21,
+              98,
+              50
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q07",
+            "inputs": "DADCC",
+            "outputs": [
+              133,
+              199,
+              50,
+              50,
+              56
+            ],
+            "end": "Q08"
+          },
+          {
+            "start": "Q05",
+            "inputs": "CAD",
+            "outputs": [
+              204,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DCBDA",
+            "outputs": [
+              21,
+              56,
+              237,
+              118,
+              199
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q07",
+            "inputs": "CBBDB",
+            "outputs": [
+              62,
+              106,
+              36,
+              133,
+              65
+            ],
+            "end": "Q10"
+          },
+          {
+            "start": "Q09",
+            "inputs": "DCADB",
+            "outputs": [
+              101,
+              179,
+              30,
+              101,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q09",
+            "inputs": "CCCCA",
+            "outputs": [
+              59,
+              191,
+              59,
+              59,
+              226
+            ],
+            "end": "Q01"
+          },
+          {
+            "start": "Q10",
+            "inputs": "CDC",
+            "outputs": [
+              56,
+              103,
+              59
+            ],
+            "end": "Q09"
+          },
+          {
+            "start": "Q00",
+            "inputs": "DDB",
+            "outputs": [
+              21,
+              236,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q07",
+            "inputs": "ADBCB",
+            "outputs": [
+              121,
+              147,
+              192,
+              179,
+              106
+            ],
+            "end": "Q00"
+          },
+          {
+            "start": "Q08",
+            "inputs": "BAB",
+            "outputs": [
+              237,
+              199,
+              212
+            ],
+            "end": "Q05"
+          },
+          {
+            "start": "Q01",
+            "inputs": "DAD",
+            "outputs": [
+              214,
+              236,
+              101
+            ],
+            "end": "Q06"
+          },
+          {
+            "start": "Q04",
+            "inputs": "CDBA",
+            "outputs": [
+              175,
+              50,
+              46,
+              218
+            ],
+            "end": "Q00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "recording.json",
+      "json": {
+        "initial": "Q05",
+        "encoded": [
+          204,
+          36,
+          62,
+          30,
+          101,
+          140,
+          199,
+          199,
+          140,
+          192,
+          140,
+          199,
+          118,
+          65,
+          74,
+          140,
+          191,
+          36,
+          229,
+          63,
+          226,
+          218,
+          236,
+          101,
+          212,
+          204,
+          21,
+          98,
+          212,
+          65,
+          74,
+          212,
+          118,
+          204,
+          12,
+          238,
+          98,
+          50,
+          50,
+          56,
+          237,
+          65,
+          56,
+          237,
+          204,
+          236,
+          59,
+          101,
+          140,
+          63,
+          101,
+          140,
+          192,
+          179,
+          147,
+          63,
+          226,
+          218,
+          21,
+          74,
+          50,
+          46,
+          46,
+          50,
+          125,
+          106,
+          12,
+          59,
+          101,
+          179,
+          30,
+          238,
+          98,
+          140,
+          192,
+          212,
+          204,
+          12,
+          226,
+          46,
+          218,
+          236,
+          101,
+          50,
+          214,
+          236,
+          59,
+          101,
+          50,
+          50,
+          74,
+          140,
+          192,
+          179,
+          147,
+          199,
+          204,
+          36,
+          62,
+          147,
+          191,
+          36,
+          229,
+          191,
+          12,
+          238,
+          125,
+          30,
+          101,
+          140,
+          199,
+          204,
+          236,
+          101,
+          179,
+          147,
+          192,
+          179,
+          30,
+          101,
+          179,
+          147,
+          63,
+          226,
+          218,
+          36,
+          62,
+          175,
+          140,
+          199,
+          204,
+          236,
+          59,
+          59,
+          226,
+          214,
+          12,
+          101,
+          50,
+          218,
+          12,
+          59,
+          101,
+          140,
+          192,
+          140,
+          199,
+          204,
+          236,
+          59,
+          101,
+          50,
+          218,
+          12,
+          238,
+          125,
+          147,
+          191,
+          12,
+          226,
+          50,
+          56,
+          237,
+          199,
+          140,
+          63,
+          238,
+          125,
+          175,
+          50,
+          46,
+          218,
+          36,
+          133,
+          65,
+          125,
+          30,
+          101,
+          50,
+          218,
+          236,
+          226,
+          214,
+          36,
+          62,
+          175,
+          179,
+          175,
+          50,
+          46,
+          218,
+          36,
+          121,
+          30,
+          226,
+          214,
+          236,
+          101,
+          140,
+          63,
+          238,
+          125,
+          175,
+          179,
+          147,
+          192,
+          50,
+          218,
+          36,
+          133,
+          199,
+          50,
+          214,
+          36,
+          229,
+          192,
+          50,
+          46,
+          46,
+          46
+        ],
+        "terminal": "Q01",
+        "crc32": 870600596
+      }
+    }
+  ]
+}

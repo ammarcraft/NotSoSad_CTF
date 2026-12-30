@@ -1,0 +1,19 @@
+=== SR9 FRAME FILTERING ===
+Invalid CRC32: 134
+Invalid epoch: 134
+Invalid flow tuple: 0
+
+=== STREAM RECONSTRUCTION ===
+Stream 0: mask=be74d17bf2dee4a4 chunks=106 SHA256=OK
+Stream 1: mask=e5ad8ea86470bb8c chunks=106 SHA256=OK
+Stream 2: mask=887ab79505543473 chunks=106 SHA256=OK
+Stream 3: mask=bd7a78dd02ce2c98 chunks=106 SHA256=OK
+Stream 4: mask=cea5f0b869c5168d chunks=106 SHA256=OK
+Stream 5: mask=ad7dc603292badea chunks=106 SHA256=OK
+Stream 6: mask=49449e310b3ddafc chunks=106 SHA256=OK
+
+=== INNER PCAP RECOVERY ===
+Compressed bytes: 474764
+Inflated bytes: 536835
+SHA256: 0c9d4f007ed0ce9f779f400247f389ae48060793edd3b2652a76274846065d32
+Archive integrity: VERIFIED

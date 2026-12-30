@@ -1,0 +1,28 @@
+=== ASTER MERIDIAN ===
+File: Aster_Meridian.png
+Size: 754871 bytes
+SHA256: f965611b560dd15191cb1bf1053008352745ea7ea8834ec6491ac624b5e03371
+Dimensions: 1910 x 1280
+Color mode: RGB
+
+=== PNG CHUNK DISTRIBUTION ===
+IHDR    : 1
+tEXt    : 2
+IDAT    : 1
+aSTr    : 61
+IEND    : 1
+Chunk CRC32 validation: PASSED
+
+=== HIDDEN ARCHIVE ===
+Encrypted chunks: 61
+Sequence range: 1 - 61
+Ciphertext bytes: 588643
+
+=== ARCHIVE METADATA ===
+edition: 4
+count: 61
+domain: AM
+initial: recovered dispatch
+terminal: UTF-8 flag
+Encryption: SHAKE256 XOR
+Compression: zlib

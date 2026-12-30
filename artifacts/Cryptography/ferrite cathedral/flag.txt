@@ -1,0 +1,1 @@
+BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}

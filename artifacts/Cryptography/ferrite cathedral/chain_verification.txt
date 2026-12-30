@@ -1,0 +1,66 @@
+[OK] Folio 01: Rational Refraction | Circular Multiplication
+[OK] Folio 02: Field of Mirrors | Fractional Press
+[OK] Folio 03: Clockwork Oracle: Scrambled Register Bus | Interference Spectrum
+[OK] Folio 04: Unwritten Parities | Affine Transport
+[OK] Folio 05: Stripe Morgue | Coupled Placement
+[OK] Folio 06: Reversible Loom | Serial Operators
+[OK] Folio 07: Residue Mirror | Unglossed Register
+[OK] Folio 08: Feedback Alphabet | Reordered Alphabet
+[OK] Folio 09: Carry Cipher | State Echo
+[OK] Folio 10: Serpentine Film | Two Half-Rounds
+[OK] Folio 11: Lane Permutation | Numbered Shares
+[OK] Folio 12: Resonance Kernel | Quiet Carrier: Overlapping Frames
+[OK] Folio 13: Differential Stream | Erased Stripes
+[OK] Folio 14: Split Codeword | Nonlinear Parity
+[OK] Folio 15: Feedback Cell | Adjacent Powers
+[OK] Folio 16: Integer Lifts | Trellis Echo
+[OK] Folio 17: Column Cipher | Locked Circuit: Clockwork Labyrinth
+[OK] Folio 18: Phase Mesh | Subset Transcript
+[OK] Folio 19: Exponent Ledger | Transposed Bitplanes
+[OK] Folio 20: Scarred Inscription | Broken Telegraph: Lost Codebook
+[OK] Folio 21: Composite Register | Sheared Codebook
+[OK] Folio 22: Packed Oracle | Rotated Bit Bus
+[OK] Folio 23: Ghost Instrument: Coupled Sensors | Mixed Radix
+[OK] Folio 24: State Bus | Binary Lattice
+[OK] Folio 25: Prism Matrix | Cipher Cages
+[OK] Folio 26: Sable Grammar: Fractured Dialects | Fragmented Seating
+[OK] Folio 27: Projection Calc | Weighted Syntax
+[OK] Folio 28: Glass Orchard: False Plates | Residue Chronicle
+[OK] Folio 29: Textile Codec | Black Pendulum: Phantom Clock
+[OK] Folio 30: Sequence Alignment | Calibration Film
+[OK] Folio 31: Twofold Inventory | Latent Channel
+[OK] Folio 32: Triangular Function | Frozen Recurrence
+[OK] Folio 33: Interaction Ghost | Root Register
+[OK] Folio 34: Parity Cathedral: Twin Choirs | Postfix Scriptorium
+[OK] Folio 35: Matching Vault | Network Projection
+[OK] Folio 36: Congruence Matrix | Archive of Echoes: Broken Directory
+[OK] Folio 37: Ivory Mosaic: Missing Runs | Projective Alphabet
+[OK] Folio 38: Lane Permutation | State Echo
+[OK] Folio 39: Differential Stream | Residue Chronicle
+[OK] Folio 40: Feedback Alphabet | Scarred Inscription
+[OK] Folio 41: Weighted Syntax | Integer Lifts
+[OK] Folio 42: Two Half-Rounds | Interaction Ghost
+[OK] Folio 43: Projective Alphabet | Sable Grammar: Fractured Dialects
+[OK] Folio 44: Column Cipher | Calibration Film
+[OK] Folio 45: Cipher Cages | Reversible Loom
+[OK] Folio 46: Fractional Press | Circular Multiplication
+[OK] Folio 47: Root Register | State Bus
+[OK] Folio 48: Split Codeword | Locked Circuit: Clockwork Labyrinth
+[OK] Folio 49: Mixed Radix | Phase Mesh
+[OK] Folio 50: Composite Register | Field of Mirrors
+[OK] Folio 51: Exponent Ledger | Prism Matrix
+[OK] Folio 52: Feedback Cell | Triangular Function
+[OK] Folio 53: Rotated Bit Bus | Sheared Codebook
+[OK] Folio 54: Erased Stripes | Stripe Morgue
+[OK] Folio 55: Serial Operators | Rational Refraction
+[OK] Folio 56: Coupled Placement | Affine Transport
+[OK] Folio 57: Fragmented Seating | Twofold Inventory
+[OK] Folio 58: Carry Cipher | Projection Calc
+[OK] Folio 59: Quiet Carrier: Overlapping Frames | Parity Cathedral: Twin Choirs
+[OK] Folio 60: Packed Oracle | Ivory Mosaic: Missing Runs
+
+[+] Terminal entry decrypted
+[+] Folios verified: 60
+[+] Cryptograms: 120
+[+] Unique record types: 74
+[+] FLAG: BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}

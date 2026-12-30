@@ -1,0 +1,20 @@
+=== RGB LSB EXTRACTION ===
+Traversal: row-major (xy)
+Channels: interleaved RGB
+Bit plane: 1 LSB
+Bit packing: MSB-first
+Stream size: 381024 bytes
+Matching flag strings: 1
+
+=== PAYLOAD LOCALIZATION ===
+Byte offset: 151302
+Bit offset: 1210416
+Pixel offset: 403472
+Start: row 300, column 272
+End:   row 300, column 338
+First image boundary: 281
+Crosses i/am seam: True
+Null terminator: VERIFIED
+
+=== FINAL FLAG ===
+BYPASS_CTF{YOu_GOt_FlaG}

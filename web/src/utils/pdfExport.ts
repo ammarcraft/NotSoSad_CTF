@@ -1,0 +1,129 @@
+import { jsPDF } from 'jspdf';
+import { ChallengeWriteup } from '../types';
+
+export function exportChallengeMarkdown(challenge: ChallengeWriteup): void {
+  const blob = new Blob([challenge.markdown], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${challenge.slug}.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function renderChallengeToDoc(doc: jsPDF, ch: ChallengeWriteup, startOnNewPage: boolean): void {
+  if (startOnNewPage) {
+    doc.addPage();
+  }
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 16;
+  const maxW = pageW - margin * 2;
+  let y = 18;
+
+  const ensureSpace = (needed: number) => {
+    if (y + needed > pageH - 16) {
+      doc.addPage();
+      y = 18;
+    }
+  };
+
+  const writeWrapped = (text: string, fontSize: number, style: 'normal' | 'bold' = 'normal', color: [number, number, number] = [34, 23, 15], mono = false) => {
+    doc.setFont(mono ? 'courier' : 'times', style);
+    doc.setFontSize(fontSize);
+    doc.setTextColor(...color);
+    const lines = doc.splitTextToSize(text || '', maxW) as string[];
+    const lineH = fontSize * 0.45 + 1.2;
+    for (const line of lines) {
+      ensureSpace(lineH);
+      doc.text(line, margin, y);
+      y += lineH;
+    }
+    y += 2;
+  };
+
+  // Header rule
+  doc.setDrawColor(168, 126, 52);
+  doc.setLineWidth(0.6);
+  doc.line(margin, y - 4, pageW - margin, y - 4);
+
+  writeWrapped(`${ch.category.toUpperCase()}  |  ${ch.points} PTS  |  ${ch.difficulty.toUpperCase()}`, 9, 'bold', [45, 92, 88]);
+  writeWrapped(ch.title, 18, 'bold', [34, 23, 15]);
+  writeWrapped(`Flag: ${ch.flag}`, 10, 'bold', [127, 41, 32], true);
+
+  if (ch.pipeline.length > 0) {
+    const chain = ch.pipeline.map((p) => p.label).join('  ->  ');
+    writeWrapped(`Pipeline: ${chain}`, 9, 'normal', [76, 57, 40]);
+  }
+
+  writeWrapped('Objective', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.objective, 10.5);
+
+  writeWrapped('Triage & Recon', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.triage, 10.5);
+
+  writeWrapped('Core Approach', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.approach, 10.5);
+
+  if (ch.keySteps.length > 0) {
+    writeWrapped('Key Steps', 12, 'bold', [45, 92, 88]);
+    ch.keySteps.forEach((step, idx) => {
+      writeWrapped(`${idx + 1}. ${step}`, 10);
+    });
+  }
+
+  if (ch.codeSnippet) {
+    writeWrapped('Key Script / Commands', 12, 'bold', [45, 92, 88]);
+    writeWrapped(ch.codeSnippet, 8.5, 'normal', [34, 23, 15], true);
+  }
+
+  writeWrapped('Takeaway', 12, 'bold', [45, 92, 88]);
+  writeWrapped(ch.takeaway, 10.5);
+}
+
+export function exportChallengePdf(challenge: ChallengeWriteup): void {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  renderChallengeToDoc(doc, challenge, false);
+  doc.save(`${challenge.slug}.pdf`);
+}
+
+export function exportCompletePdf(
+  challenges: ChallengeWriteup[],
+  meta: { teamName: string; event: string; rank: number; hintPenalty: number }
+): void {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const rawPoints = challenges.reduce((acc, c) => acc + c.points, 0);
+  const netPoints = rawPoints - meta.hintPenalty;
+
+  // Cover page
+  doc.setFillColor(242, 230, 207);
+  doc.rect(0, 0, 210, 297, 'F');
+  doc.setDrawColor(168, 126, 52);
+  doc.setLineWidth(1.2);
+  doc.rect(12, 12, 186, 273);
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(28);
+  doc.setTextColor(34, 23, 15);
+  doc.text(`TEAM ${meta.teamName.toUpperCase()}`, 105, 85, { align: 'center' });
+
+  doc.setFontSize(16);
+  doc.setTextColor(45, 92, 88);
+  doc.text(`${meta.event} — Complete Writeup Archive`, 105, 98, { align: 'center' });
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(12);
+  doc.setTextColor(76, 57, 40);
+  doc.text(`Unique Challenges Solved: ${challenges.length}`, 105, 124, { align: 'center' });
+  doc.text(`Total Score: ${netPoints} pts (${rawPoints} gross - ${meta.hintPenalty} hint penalty)`, 105, 134, { align: 'center' });
+  doc.text(`Final Rank: #${meta.rank}`, 105, 144, { align: 'center' });
+
+  // Challenges
+  challenges.forEach((ch) => {
+    renderChallengeToDoc(doc, ch, true);
+  });
+
+  doc.save(`NotSoSad_BypassCTF_Complete_Writeup.pdf`);
+}

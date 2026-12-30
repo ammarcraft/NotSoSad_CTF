@@ -1,0 +1,171 @@
+
+replay/handout/firefly_pager.bin:     file format binary
+
+
+Disassembly of section .data:
+
+00000008 <.data+0x8>:
+   8:	f000 f876 	bl	0xf8
+   c:	e7fe      	b.n	0xc
+   e:	0000      	movs	r0, r0
+  10:	2320      	movs	r3, #32
+  12:	1a5b      	subs	r3, r3, r1
+  14:	41d8      	rors	r0, r3
+  16:	4770      	bx	lr
+  18:	b5f8      	push	{r3, r4, r5, r6, r7, lr}
+  1a:	0007      	movs	r7, r0
+  1c:	001e      	movs	r6, r3
+  1e:	6800      	ldr	r0, [r0, #0]
+  20:	680b      	ldr	r3, [r1, #0]
+  22:	000c      	movs	r4, r1
+  24:	18c0      	adds	r0, r0, r3
+  26:	6038      	str	r0, [r7, #0]
+  28:	6833      	ldr	r3, [r6, #0]
+  2a:	2110      	movs	r1, #16
+  2c:	4058      	eors	r0, r3
+  2e:	0015      	movs	r5, r2
+  30:	f7ff ffee 	bl	0x10
+  34:	6030      	str	r0, [r6, #0]
+  36:	682b      	ldr	r3, [r5, #0]
+  38:	210c      	movs	r1, #12
+  3a:	18c0      	adds	r0, r0, r3
+  3c:	6028      	str	r0, [r5, #0]
+  3e:	6823      	ldr	r3, [r4, #0]
+  40:	4058      	eors	r0, r3
+  42:	f7ff ffe5 	bl	0x10
+  46:	6020      	str	r0, [r4, #0]
+  48:	683b      	ldr	r3, [r7, #0]
+  4a:	2108      	movs	r1, #8
+  4c:	18c0      	adds	r0, r0, r3
+  4e:	6038      	str	r0, [r7, #0]
+  50:	6833      	ldr	r3, [r6, #0]
+  52:	4058      	eors	r0, r3
+  54:	f7ff ffdc 	bl	0x10
+  58:	6030      	str	r0, [r6, #0]
+  5a:	682b      	ldr	r3, [r5, #0]
+  5c:	2107      	movs	r1, #7
+  5e:	18c0      	adds	r0, r0, r3
+  60:	6028      	str	r0, [r5, #0]
+  62:	6823      	ldr	r3, [r4, #0]
+  64:	4058      	eors	r0, r3
+  66:	f7ff ffd3 	bl	0x10
+  6a:	6020      	str	r0, [r4, #0]
+  6c:	bdf8      	pop	{r3, r4, r5, r6, r7, pc}
+  6e:	4b01      	ldr	r3, [pc, #4]	@ (0x74)
+  70:	4058      	eors	r0, r3
+  72:	4770      	bx	lr
+  74:	5a5a      	ldrh	r2, [r3, r1]
+  76:	5a5a      	ldrh	r2, [r3, r1]
+  78:	b510      	push	{r4, lr}
+  7a:	000c      	movs	r4, r1
+  7c:	f7ff fff7 	bl	0x6e
+  80:	2300      	movs	r3, #0
+  82:	4904      	ldr	r1, [pc, #16]	@ (0x94)
+  84:	b2c0      	uxtb	r0, r0
+  86:	5c5a      	ldrb	r2, [r3, r1]
+  88:	4042      	eors	r2, r0
+  8a:	54e2      	strb	r2, [r4, r3]
+  8c:	3301      	adds	r3, #1
+  8e:	2b1c      	cmp	r3, #28
+  90:	d1f9      	bne.n	0x86
+  92:	bd10      	pop	{r4, pc}
+  94:	0164      	lsls	r4, r4, #5
+  96:	0000      	movs	r0, r0
+  98:	b57f      	push	{r0, r1, r2, r3, r4, r5, r6, lr}
+  9a:	000d      	movs	r5, r1
+  9c:	2404      	movs	r4, #4
+  9e:	4b13      	ldr	r3, [pc, #76]	@ (0xec)
+  a0:	9000      	str	r0, [sp, #0]
+  a2:	9301      	str	r3, [sp, #4]
+  a4:	4b12      	ldr	r3, [pc, #72]	@ (0xf0)
+  a6:	4043      	eors	r3, r0
+  a8:	9302      	str	r3, [sp, #8]
+  aa:	4b12      	ldr	r3, [pc, #72]	@ (0xf4)
+  ac:	9303      	str	r3, [sp, #12]
+  ae:	4668      	mov	r0, sp
+  b0:	ab03      	add	r3, sp, #12
+  b2:	aa02      	add	r2, sp, #8
+  b4:	a901      	add	r1, sp, #4
+  b6:	3c01      	subs	r4, #1
+  b8:	f7ff ffae 	bl	0x18
+  bc:	2c00      	cmp	r4, #0
+  be:	d1f6      	bne.n	0xae
+  c0:	2603      	movs	r6, #3
+  c2:	0021      	movs	r1, r4
+  c4:	4668      	mov	r0, sp
+  c6:	4031      	ands	r1, r6
+  c8:	008a      	lsls	r2, r1, #2
+  ca:	10a3      	asrs	r3, r4, #2
+  cc:	5882      	ldr	r2, [r0, r2]
+  ce:	4033      	ands	r3, r6
+  d0:	00db      	lsls	r3, r3, #3
+  d2:	40da      	lsrs	r2, r3
+  d4:	552a      	strb	r2, [r5, r4]
+  d6:	2903      	cmp	r1, #3
+  d8:	d104      	bne.n	0xe4
+  da:	ab03      	add	r3, sp, #12
+  dc:	aa02      	add	r2, sp, #8
+  de:	a901      	add	r1, sp, #4
+  e0:	f7ff ff9a 	bl	0x18
+  e4:	3401      	adds	r4, #1
+  e6:	2c21      	cmp	r4, #33	@ 0x21
+  e8:	d1eb      	bne.n	0xc2
+  ea:	bd7f      	pop	{r0, r1, r2, r3, r4, r5, r6, pc}
+  ec:	7265      	strb	r5, [r4, #9]
+  ee:	6f70      	ldr	r0, [r6, #116]	@ 0x74
+  f0:	79b9      	ldrb	r1, [r7, #6]
+  f2:	9e37      	ldr	r6, [sp, #220]	@ 0xdc
+  f4:	6f72      	ldr	r2, [r6, #116]	@ 0x74
+  f6:	6174      	str	r4, [r6, #20]
+  f8:	b530      	push	{r4, r5, lr}
+  fa:	b09b      	sub	sp, #108	@ 0x6c
+  fc:	466a      	mov	r2, sp
+  fe:	23de      	movs	r3, #222	@ 0xde
+ 100:	7013      	strb	r3, [r2, #0]
+ 102:	3b1e      	subs	r3, #30
+ 104:	7053      	strb	r3, [r2, #1]
+ 106:	3b13      	subs	r3, #19
+ 108:	7093      	strb	r3, [r2, #2]
+ 10a:	3b6b      	subs	r3, #107	@ 0x6b
+ 10c:	70d3      	strb	r3, [r2, #3]
+ 10e:	4669      	mov	r1, sp
+ 110:	466b      	mov	r3, sp
+ 112:	7814      	ldrb	r4, [r2, #0]
+ 114:	7852      	ldrb	r2, [r2, #1]
+ 116:	0624      	lsls	r4, r4, #24
+ 118:	789b      	ldrb	r3, [r3, #2]
+ 11a:	0412      	lsls	r2, r2, #16
+ 11c:	78c9      	ldrb	r1, [r1, #3]
+ 11e:	4314      	orrs	r4, r2
+ 120:	021b      	lsls	r3, r3, #8
+ 122:	430c      	orrs	r4, r1
+ 124:	431c      	orrs	r4, r3
+ 126:	0020      	movs	r0, r4
+ 128:	a901      	add	r1, sp, #4
+ 12a:	ad08      	add	r5, sp, #32
+ 12c:	f7ff ffa4 	bl	0x78
+ 130:	0029      	movs	r1, r5
+ 132:	0020      	movs	r0, r4
+ 134:	f7ff ffb0 	bl	0x98
+ 138:	2300      	movs	r3, #0
+ 13a:	4c09      	ldr	r4, [pc, #36]	@ (0x160)
+ 13c:	a911      	add	r1, sp, #68	@ 0x44
+ 13e:	5d1a      	ldrb	r2, [r3, r4]
+ 140:	5ce8      	ldrb	r0, [r5, r3]
+ 142:	4042      	eors	r2, r0
+ 144:	545a      	strb	r2, [r3, r1]
+ 146:	3301      	adds	r3, #1
+ 148:	2b21      	cmp	r3, #33	@ 0x21
+ 14a:	d1f8      	bne.n	0x13e
+ 14c:	2280      	movs	r2, #128	@ 0x80
+ 14e:	2300      	movs	r3, #0
+ 150:	05d2      	lsls	r2, r2, #23
+ 152:	5cc8      	ldrb	r0, [r1, r3]
+ 154:	3301      	adds	r3, #1
+ 156:	6010      	str	r0, [r2, #0]
+ 158:	2b21      	cmp	r3, #33	@ 0x21
+ 15a:	d1fa      	bne.n	0x152
+ 15c:	bf30      	wfi
+ 15e:	e7fd      	b.n	0x15c
+ 160:	0180      	lsls	r0, r0, #6
+	...

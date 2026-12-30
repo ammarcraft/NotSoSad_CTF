@@ -1,0 +1,29 @@
+=== OVERLOOK MILEPOST ===
+File: Overlook_Milepost.png
+Size: 171506 bytes
+SHA256: a2139f2fd4480cefe6e56b2bb9e4d378b4ef4440abbf35d7455adf39912f2e3e
+Dimensions: 148 x 37
+Color mode: RGB
+
+=== PNG CHUNK ANALYSIS ===
+IHDR :     13 bytes | CRC32 OK
+tEXt : 168789 bytes | CRC32 OK
+IDAT :   2648 bytes | CRC32 OK
+IEND :      0 bytes | CRC32 OK
+Total chunks: 4
+Trailing bytes: 0
+
+=== HIDDEN SURVEY METADATA ===
+Metadata key: Survey
+Charts: 4
+Chart width: 37
+Terrain colors: 5
+Landmark colors: 6
+
+=== ENCRYPTED NOTEBOOK ===
+Pages: 20
+Salt: dff4763ad98603df987fbee14b366fea
+Keystream: HMAC-SHA256
+Compression: zlib
+Integrity: SHA256
+Survey extraction: SUCCESS

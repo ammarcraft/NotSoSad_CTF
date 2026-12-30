@@ -1,0 +1,3 @@
+Decoded 980 pages! total_errs=2472, max_errs=4
+Decompressed 39314 bytes!
+First 500 bytes: b'{"station":"Firefly medical acoustics / SLC","record":"MERCY / interchange archive 24","archive_note":"Receiver passes out of sequence. Channel wiring changes between passes. The redundant calibration and the original equations must reconcile before the archive opens.","acquisition":{"sample_rate":24000,"sample_type":"stereo signed PCM16, little endian; left and right form the real and imaginary axes after correcting the receiver wiring","banks":24,"passes_per_bank":10,"sources_per_bank":8,"fixe'

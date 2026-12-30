@@ -1,0 +1,18 @@
+=== SECOND-STAGE DECRYPTION ===
+Archive SHA256: VERIFIED
+Stream: SHAKE256
+Domain: WS
+Compression: zlib
+
+Recorded dispatch: DISPATCH-49B3DB2155283054E44965D0376B2853CB38D65D00662998
+Batch 01 decryption: SUCCESS
+
+=== TERMINAL BATCH ===
+Key source: recorded Batch 18 answers
+Mixed radix: 1090981695445
+Subset: 2,4,6,9,10,13,14,16,18,22,26,27,30,32,33
+Batch 19 decryption: SUCCESS
+Recovered bytes: 37
+
+=== FINAL FLAG ===
+BYPASS_CTF{0n3_m0r3_m1l3_83f0r3_d4wn}

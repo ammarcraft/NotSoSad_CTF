@@ -1,0 +1,1 @@
+FLAG: BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}

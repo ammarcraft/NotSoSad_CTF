@@ -1,0 +1,16 @@
+=== TASK 1: FUEL ROUTE ===
+Algorithm: constrained Dijkstra
+Result [time,fuel,portal]: [17, 5, 0]
+
+=== TASK 2: DISPATCH JOBS ===
+Subsets evaluated: 4096
+Algorithm: EDF exhaustive search
+Result [profit,finish,mask]: [250, 30, 3821]
+
+=== TASK 3: RELIEF ASSIGNMENT ===
+Algorithm: constrained permutation search
+Result [cost,assignment]: [72, [3, 0, 4, 6, 7, 2, 5, 1]]
+
+=== NATIVE TOKEN RECOVERY ===
+Canonical JSON: [[17,5,0],[250,30,3821],[72,[3,0,4,6,7,2,5,1]]]
+SHA256: 118b96c7e5f9b1decd189f4e6955a19baffb89e48e04ab35275c3614cf02c3ab

@@ -1,0 +1,4 @@
+Ivory Mosaic: Missing Runs
+Reconstruct a 24-by-24 nonogram. Runs describe positive lengths of consecutive filled cells, in order, separated by at least one empty cell. A null is an erased positive run length. Every line retains its total filled-cell count. Seven rows and seven columns have two missing run lengths each. The four quadrant counts are in top-left, top-right, bottom-left, bottom-right order. Two additional counts are the main and anti-diagonals. All remaining clues and counts are exact. The combined constraints establish a unique board.
+
+Canonical answer: 576 binary digits, row-major, 1 for filled and 0 for empty.

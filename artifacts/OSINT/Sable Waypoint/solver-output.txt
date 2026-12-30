@@ -1,0 +1,73 @@
+=== SABLE WAYPOINT ARCHIVE REPLAY ===
+Mode: recorded-answer cryptographic replay
+Domain: SW
+Keystream: SHAKE256
+Encrypted records: 55
+Canonical answer batches: 54
+Compression: zlib
+
+Record 01: VERIFIED | 2 puzzles
+Record 02: VERIFIED | 2 puzzles
+Record 03: VERIFIED | 2 puzzles
+Record 04: VERIFIED | 2 puzzles
+Record 05: VERIFIED | 2 puzzles
+Record 06: VERIFIED | 2 puzzles
+Record 07: VERIFIED | 2 puzzles
+Record 08: VERIFIED | 2 puzzles
+Record 09: VERIFIED | 2 puzzles
+Record 10: VERIFIED | 2 puzzles
+Record 11: VERIFIED | 2 puzzles
+Record 12: VERIFIED | 2 puzzles
+Record 13: VERIFIED | 2 puzzles
+Record 14: VERIFIED | 2 puzzles
+Record 15: VERIFIED | 2 puzzles
+Record 16: VERIFIED | 2 puzzles
+Record 17: VERIFIED | 2 puzzles
+Record 18: VERIFIED | 2 puzzles
+Record 19: VERIFIED | 2 puzzles
+Record 20: VERIFIED | 2 puzzles
+Record 21: VERIFIED | 2 puzzles
+Record 22: VERIFIED | 2 puzzles
+Record 23: VERIFIED | 2 puzzles
+Record 24: VERIFIED | 2 puzzles
+Record 25: VERIFIED | 2 puzzles
+Record 26: VERIFIED | 2 puzzles
+Record 27: VERIFIED | 2 puzzles
+Record 28: VERIFIED | 2 puzzles
+Record 29: VERIFIED | 2 puzzles
+Record 30: VERIFIED | 2 puzzles
+Record 31: VERIFIED | 2 puzzles
+Record 32: VERIFIED | 2 puzzles
+Record 33: VERIFIED | 2 puzzles
+Record 34: VERIFIED | 2 puzzles
+Record 35: VERIFIED | 2 puzzles
+Record 36: VERIFIED | 2 puzzles
+Record 37: VERIFIED | 2 puzzles
+Record 38: VERIFIED | 2 puzzles
+Record 39: VERIFIED | 2 puzzles
+Record 40: VERIFIED | 2 puzzles
+Record 41: VERIFIED | 2 puzzles
+Record 42: VERIFIED | 2 puzzles
+Record 43: VERIFIED | 2 puzzles
+Record 44: VERIFIED | 2 puzzles
+Record 45: VERIFIED | 2 puzzles
+Record 46: VERIFIED | 2 puzzles
+Record 47: VERIFIED | 2 puzzles
+Record 48: VERIFIED | 2 puzzles
+Record 49: VERIFIED | 2 puzzles
+Record 50: VERIFIED | 2 puzzles
+Record 51: VERIFIED | 2 puzzles
+Record 52: VERIFIED | 2 puzzles
+Record 53: VERIFIED | 2 puzzles
+Record 54: VERIFIED | 2 puzzles
+Record 55: VERIFIED | Terminal flag
+
+=== VERIFICATION SUMMARY ===
+Intermediate records: 54/54
+Computational puzzles: 108
+Original plaintext matches: 55/55
+Total records decrypted: 55/55
+Terminal SHA256: 5f3c716cecd34d762dbc2c0f71187f129bc144c4700cc3e99e250ae78e6cd3c1
+
+=== FINAL FLAG ===
+BYPASS_CTF{sable_waypoint_8b7d50e9025cd3bed12be7d41c92d9e6}

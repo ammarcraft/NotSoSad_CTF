@@ -1,0 +1,12 @@
+Column-compatible configurations: 1
+Genuine plates and rotations: [('G9', 1), ('M1', 3), ('W2', 2), ('H5', 3), ('K6', 3), ('F2', 1), ('C3', 2), ('D8', 0)]
+Corrupted plates: ['B7', 'Q3']
+State order: ['C3', 'K6', 'F2', 'W2', 'H5', 'M1', 'D8', 'G9']
+  N Y C I F
+  K V X M W
+  L A G H Z
+  B D Q E U
+  S R P T O
+Raw plaintext: ASHESREMEMBEREVERYFOOTSTEPTHROUGHTHESNOW
+Words: ashes remember every footstep through the snow
+FLAG: BYPASS_CTF{ashes_remember_every_footstep_through_the_snow}

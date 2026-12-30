@@ -1,0 +1,6 @@
+{
+  "algorithm": "AES",
+  "mode": "CTR",
+  "key": "89b6cd5edabddfc89a675210862ad7dd",
+  "counter": 0
+}

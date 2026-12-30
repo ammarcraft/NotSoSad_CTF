@@ -1,0 +1,4 @@
+Exponent Ledger
+Each channel has an unknown odd exponent in [1,65535]. The calibration base has order 65536. Target symbol j uses channel j mod 8; symbols are ASCII.
+
+Canonical answer: ASCII message.

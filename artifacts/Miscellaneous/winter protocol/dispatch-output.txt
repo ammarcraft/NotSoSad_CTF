@@ -1,0 +1,17 @@
+=== DISPATCH RECOVERY ===
+Algorithm: layered dynamic programming
+Layers traversed: 57
+Maximum reward: 9611
+Total cost: 228 / 228
+Tie-break: lexicographically smallest path
+Node sequence: 022012230203012212233012123030132321023113031033110130232
+
+Recovered dispatch:
+DISPATCH-F9079D285EC075D731C6DBD159CC7C484DFD95E70E09F47C
+
+=== FIRST BATCH DECRYPTION ===
+SHAKE256 XOR: SUCCESS
+Zlib inflation: SUCCESS
+Recovered bytes: 118464
+Case 1: Carry Cipher
+Case 2: Mosaic of Salt: Damaged Tesserae

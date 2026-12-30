@@ -1,0 +1,523 @@
+{
+  "description": "Short calibration traces. windows_after_each_press[t] = all wheel positions right after the keypress of plaintext[t], starting from start_windows.",
+  "records": [
+    {
+      "id": "R1",
+      "start_windows": [
+        19,
+        23,
+        8,
+        1,
+        1,
+        24,
+        7,
+        11,
+        24,
+        21
+      ],
+      "plaintext": "Q",
+      "ciphertext": "I",
+      "windows_after_each_press": [
+        [
+          19,
+          23,
+          8,
+          1,
+          1,
+          24,
+          7,
+          12,
+          24,
+          21
+        ]
+      ]
+    },
+    {
+      "id": "R2",
+      "start_windows": [
+        25,
+        8,
+        19,
+        16,
+        9,
+        9,
+        15,
+        13,
+        20,
+        7
+      ],
+      "plaintext": "Q",
+      "ciphertext": "J",
+      "windows_after_each_press": [
+        [
+          25,
+          8,
+          19,
+          16,
+          9,
+          9,
+          15,
+          13,
+          20,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "R3",
+      "start_windows": [
+        17,
+        25,
+        21,
+        12,
+        5,
+        8,
+        10,
+        18,
+        1,
+        21
+      ],
+      "plaintext": "P",
+      "ciphertext": "F",
+      "windows_after_each_press": [
+        [
+          17,
+          25,
+          21,
+          13,
+          5,
+          8,
+          10,
+          19,
+          1,
+          21
+        ]
+      ]
+    },
+    {
+      "id": "R4",
+      "start_windows": [
+        25,
+        1,
+        18,
+        23,
+        25,
+        7,
+        3,
+        12,
+        24,
+        3
+      ],
+      "plaintext": "Q",
+      "ciphertext": "C",
+      "windows_after_each_press": [
+        [
+          25,
+          1,
+          18,
+          23,
+          25,
+          7,
+          3,
+          12,
+          25,
+          3
+        ]
+      ]
+    },
+    {
+      "id": "R5",
+      "start_windows": [
+        18,
+        10,
+        18,
+        3,
+        16,
+        10,
+        1,
+        11,
+        0,
+        0
+      ],
+      "plaintext": "P",
+      "ciphertext": "V",
+      "windows_after_each_press": [
+        [
+          18,
+          10,
+          18,
+          3,
+          16,
+          10,
+          2,
+          11,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "R6",
+      "start_windows": [
+        13,
+        12,
+        11,
+        7,
+        12,
+        10,
+        4,
+        21,
+        12,
+        21
+      ],
+      "plaintext": "A",
+      "ciphertext": "O",
+      "windows_after_each_press": [
+        [
+          13,
+          13,
+          11,
+          8,
+          12,
+          10,
+          4,
+          21,
+          12,
+          21
+        ]
+      ]
+    },
+    {
+      "id": "R7",
+      "start_windows": [
+        18,
+        0,
+        12,
+        13,
+        2,
+        22,
+        18,
+        23,
+        13,
+        4
+      ],
+      "plaintext": "S",
+      "ciphertext": "N",
+      "windows_after_each_press": [
+        [
+          19,
+          1,
+          12,
+          13,
+          2,
+          22,
+          18,
+          23,
+          13,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "R8",
+      "start_windows": [
+        1,
+        17,
+        20,
+        7,
+        2,
+        19,
+        7,
+        0,
+        17,
+        16
+      ],
+      "plaintext": "Q",
+      "ciphertext": "E",
+      "windows_after_each_press": [
+        [
+          1,
+          17,
+          20,
+          7,
+          2,
+          19,
+          8,
+          0,
+          17,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "R9",
+      "start_windows": [
+        13,
+        19,
+        11,
+        23,
+        0,
+        13,
+        1,
+        16,
+        22,
+        16
+      ],
+      "plaintext": "J",
+      "ciphertext": "P",
+      "windows_after_each_press": [
+        [
+          14,
+          20,
+          12,
+          24,
+          0,
+          14,
+          1,
+          17,
+          22,
+          16
+        ]
+      ]
+    },
+    {
+      "id": "R10",
+      "start_windows": [
+        14,
+        24,
+        9,
+        8,
+        3,
+        1,
+        15,
+        3,
+        1,
+        18
+      ],
+      "plaintext": "P",
+      "ciphertext": "B",
+      "windows_after_each_press": [
+        [
+          14,
+          24,
+          9,
+          8,
+          3,
+          1,
+          15,
+          3,
+          2,
+          18
+        ]
+      ]
+    },
+    {
+      "id": "R11",
+      "start_windows": [
+        1,
+        3,
+        9,
+        22,
+        22,
+        20,
+        9,
+        19,
+        18,
+        12
+      ],
+      "plaintext": "CGY",
+      "ciphertext": "HJA",
+      "windows_after_each_press": [
+        [
+          1,
+          4,
+          9,
+          23,
+          22,
+          20,
+          9,
+          19,
+          18,
+          12
+        ],
+        [
+          1,
+          4,
+          9,
+          23,
+          22,
+          20,
+          9,
+          19,
+          18,
+          13
+        ],
+        [
+          1,
+          4,
+          9,
+          23,
+          22,
+          20,
+          9,
+          20,
+          18,
+          13
+        ]
+      ]
+    },
+    {
+      "id": "R12",
+      "start_windows": [
+        11,
+        12,
+        1,
+        4,
+        24,
+        11,
+        18,
+        2,
+        7,
+        7
+      ],
+      "plaintext": "LUC",
+      "ciphertext": "BUQ",
+      "windows_after_each_press": [
+        [
+          11,
+          12,
+          1,
+          5,
+          24,
+          11,
+          18,
+          3,
+          7,
+          7
+        ],
+        [
+          11,
+          12,
+          1,
+          6,
+          24,
+          11,
+          18,
+          2,
+          7,
+          7
+        ],
+        [
+          11,
+          12,
+          1,
+          6,
+          25,
+          11,
+          18,
+          2,
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "id": "R13",
+      "start_windows": [
+        12,
+        16,
+        16,
+        11,
+        13,
+        3,
+        25,
+        9,
+        13,
+        4
+      ],
+      "plaintext": "MSP",
+      "ciphertext": "RUU",
+      "windows_after_each_press": [
+        [
+          13,
+          17,
+          17,
+          11,
+          13,
+          4,
+          25,
+          9,
+          13,
+          4
+        ],
+        [
+          12,
+          18,
+          18,
+          11,
+          13,
+          4,
+          25,
+          9,
+          13,
+          4
+        ],
+        [
+          12,
+          19,
+          18,
+          12,
+          13,
+          4,
+          25,
+          9,
+          13,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "R14",
+      "start_windows": [
+        23,
+        10,
+        17,
+        7,
+        13,
+        3,
+        0,
+        2,
+        16,
+        3
+      ],
+      "plaintext": "SV",
+      "ciphertext": "DT",
+      "windows_after_each_press": [
+        [
+          24,
+          11,
+          17,
+          7,
+          13,
+          3,
+          0,
+          2,
+          16,
+          3
+        ],
+        [
+          25,
+          11,
+          18,
+          7,
+          13,
+          3,
+          0,
+          2,
+          16,
+          3
+        ]
+      ]
+    }
+  ]
+}

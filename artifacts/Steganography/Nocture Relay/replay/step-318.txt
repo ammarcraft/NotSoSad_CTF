@@ -1,0 +1,144 @@
+Command exited with code 0.
+
+Command output:
+TERMINAL CHUNK 61: BYPASS_CTF{nocturne_relay_155faf4e66694bf62f8d6094d2c275e6}
+
+Total chunks parsed: 60 (plus terminal chunk 61)
+Unique sub-challenge types: 73
+
+=== Sub-challenge frequency ===
+   2x  Adjacent Powers
+   2x  Archive of Echoes: Broken Directory
+   2x  Binary Lattice
+   2x  Black Pendulum: Phantom Clock
+   2x  Carry Cipher
+   2x  Circular Multiplication
+   2x  Congruence Matrix
+   2x  Differential Stream
+   2x  Exponent Ledger
+   2x  Feedback Alphabet
+   2x  Feedback Cell
+   2x  Field of Mirrors
+   2x  Frozen Recurrence
+   2x  Ghost Instrument: Coupled Sensors
+   2x  Glass Orchard: False Plates
+   2x  Integer Lifts
+   2x  Interaction Ghost
+   2x  Ivory Mosaic: Missing Runs
+   2x  Lane Permutation
+   2x  Latent Channel
+   2x  Mixed Radix
+   2x  Network Projection
+   2x  Numbered Shares
+   2x  Overlapping Export
+   2x  Parity Cathedral: Twin Choirs
+   2x  Phantom Choir: Detuned Pilot
+   2x  Phase Mesh
+   2x  Polyform Foundry
+   2x  Projection Calc
+   2x  Quiet Carrier: Overlapping Frames
+   2x  Relative Datum
+   2x  Reordered Alphabet
+   2x  Residue Chronicle
+   2x  Residue Mirror
+   2x  Resonance Kernel
+   2x  Rotated Bit Bus
+   2x  Sable Grammar: Fractured Dialects
+   2x  Scarred Inscription
+   2x  Sequence Alignment
+   2x  Serial Operators
+   2x  Sheared Codebook
+   2x  State Bus
+   2x  Textile Codec
+   2x  Trellis Echo
+   2x  Triangular Function
+   2x  Two Half-Rounds
+   2x  Unwritten Parities
+   1x  Affine Transport
+   1x  Anonymous Scans
+   1x  Broken Telegraph: Lost Codebook
+   1x  Calibration Film
+   1x  Cipher Cages
+   1x  Circular Bloom: Repeated Islands
+   1x  Cold Constellation: Twin Plates
+   1x  Column Cipher
+   1x  Composite Register
+   1x  Erased Stripes
+   1x  Fractional Press
+   1x  Mosaic of Salt: Damaged Tesserae
+   1x  Nonlinear Parity
+   1x  Postfix Scriptorium
+   1x  Prism Matrix
+   1x  Projective Alphabet
+   1x  Rational Refraction
+   1x  Reversible Loom
+   1x  Serpentine Film
+   1x  Spectrum Card
+   1x  Split Codeword
+   1x  State Echo
+   1x  Stripe Morgue
+   1x  Transposed Bitplanes
+   1x  Unglossed Register
+   1x  Weighted Syntax
+
+=== Complete Chunk Map ===
+  Chunk 01: Unwritten Parities  |  Carry Cipher
+  Chunk 02: Cold Constellation: Twin Plates  |  Circular Bloom: Repeated Islands
+  Chunk 03: Broken Telegraph: Lost Codebook  |  Nonlinear Parity
+  Chunk 04: Two Half-Rounds  |  Sheared Codebook
+  Chunk 05: Residue Chronicle  |  Polyform Foundry
+  Chunk 06: Unglossed Register  |  Trellis Echo
+  Chunk 07: Reordered Alphabet  |  Serpentine Film
+  Chunk 08: Triangular Function  |  Column Cipher
+  Chunk 09: Serial Operators  |  Sequence Alignment
+  Chunk 10: Fractional Press  |  Affine Transport
+  Chunk 11: Mixed Radix  |  Sable Grammar: Fractured Dialects
+  Chunk 12: Projection Calc  |  Weighted Syntax
+  Chunk 13: State Echo  |  Lane Permutation
+  Chunk 14: Stripe Morgue  |  Projective Alphabet
+  Chunk 15: Phase Mesh  |  Textile Codec
+  Chunk 16: Resonance Kernel  |  Anonymous Scans
+  Chunk 17: Calibration Film  |  Quiet Carrier: Overlapping Frames
+  Chunk 18: Rational Refraction  |  Circular Multiplication
+  Chunk 19: Differential Stream  |  Glass Orchard: False Plates
+  Chunk 20: Ivory Mosaic: Missing Runs  |  Integer Lifts
+  Chunk 21: Overlapping Export  |  Reversible Loom
+  Chunk 22: Frozen Recurrence  |  State Bus
+  Chunk 23: Binary Lattice  |  Composite Register
+  Chunk 24: Feedback Alphabet  |  Ghost Instrument: Coupled Sensors
+  Chunk 25: Transposed Bitplanes  |  Exponent Ledger
+  Chunk 26: Archive of Echoes: Broken Directory  |  Phantom Choir: Detuned Pilot
+  Chunk 27: Congruence Matrix  |  Field of Mirrors
+  Chunk 28: Split Codeword  |  Mosaic of Salt: Damaged Tesserae
+  Chunk 29: Feedback Cell  |  Numbered Shares
+  Chunk 30: Black Pendulum: Phantom Clock  |  Postfix Scriptorium
+  Chunk 31: Prism Matrix  |  Erased Stripes
+  Chunk 32: Scarred Inscription  |  Interaction Ghost
+  Chunk 33: Residue Mirror  |  Spectrum Card
+  Chunk 34: Rotated Bit Bus  |  Cipher Cages
+  Chunk 35: Network Projection  |  Relative Datum
+  Chunk 36: Parity Cathedral: Twin Choirs  |  Adjacent Powers
+  Chunk 37: Latent Channel  |  Field of Mirrors
+  Chunk 38: Phantom Choir: Detuned Pilot  |  Triangular Function
+  Chunk 39: Glass Orchard: False Plates  |  Feedback Cell
+  Chunk 40: Resonance Kernel  |  Black Pendulum: Phantom Clock
+  Chunk 41: Overlapping Export  |  Trellis Echo
+  Chunk 42: Feedback Alphabet  |  Unwritten Parities
+  Chunk 43: Rotated Bit Bus  |  Frozen Recurrence
+  Chunk 44: Latent Channel  |  Sable Grammar: Fractured Dialects
+  Chunk 45: Relative Datum  |  Ghost Instrument: Coupled Sensors
+  Chunk 46: Polyform Foundry  |  Two Half-Rounds
+  Chunk 47: Network Projection  |  Sheared Codebook
+  Chunk 48: Residue Chronicle  |  Circular Multiplication
+  Chunk 49: Sequence Alignment  |  Phase Mesh
+  Chunk 50: Adjacent Powers  |  Mixed Radix
+  Chunk 51: Serial Operators  |  Binary Lattice
+  Chunk 52: Textile Codec  |  Projection Calc
+  Chunk 53: Carry Cipher  |  Exponent Ledger
+  Chunk 54: Differential Stream  |  Interaction Ghost
+  Chunk 55: Residue Mirror  |  Scarred Inscription
+  Chunk 56: Numbered Shares  |  Integer Lifts
+  Chunk 57: Ivory Mosaic: Missing Runs  |  Archive of Echoes: Broken Directory
+  Chunk 58: State Bus  |  Congruence Matrix
+  Chunk 59: Lane Permutation  |  Reordered Alphabet
+  Chunk 60: Parity Cathedral: Twin Choirs  |  Quiet Carrier: Overlapping Frames

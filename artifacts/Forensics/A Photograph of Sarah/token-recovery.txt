@@ -1,0 +1,16 @@
+Coordinate modulus: 19
+Brightness modulus: 251
+
+Panel 0: geom=(14,6,13;1,15,6) scale=190 offset=176 bits=40
+Panel 1: geom=(1,5,2;17,0,14) scale=128 offset=238 bits=40
+Panel 2: geom=(10,15,1;3,4,18) scale=78 offset=81 bits=40
+Panel 3: geom=(6,8,12;4,3,1) scale=160 offset=139 bits=40
+Panel 4: geom=(0,5,2;13,6,17) scale=221 offset=242 bits=40
+Panel 5: geom=(10,9,11;6,6,4) scale=128 offset=153 bits=40
+Panel 6: geom=(6,1,17;0,9,4) scale=209 offset=129 bits=40
+Panel 7: geom=(3,2,17;18,6,17) scale=131 offset=99 bits=40
+
+All calibration checks: PASSED
+Recovered bits: 320
+Native token: 77a4226f5c81947caccc5addfaefaa10e1129e02ff8910ce05c4510aca1e4a3d6e8535bc6d528efc
+Token length: 40 bytes

@@ -1,0 +1,4 @@
+Physical Instruction Bus
+Physical four-byte instructions reorder logical opcode,a,b,c and XOR a fixed per-slot mask. Seven assembler rows have a false byte. Ops: a XOR= b XOR c; a+=b-c modulo 256; rotate a left by cell[b]&7; swap a,b. Numeric opcode mapping unknown.
+
+Canonical answer: initial sixteen registers lowercase hex.

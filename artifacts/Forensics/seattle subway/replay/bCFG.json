@@ -1,0 +1,300 @@
+{
+  "capture": {
+    "segments": [
+      {
+        "segment": 0,
+        "start_frame": 0,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 1,
+        "start_frame": 112,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 2,
+        "start_frame": 224,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 3,
+        "start_frame": 336,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 4,
+        "start_frame": 448,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 5,
+        "start_frame": 560,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 6,
+        "start_frame": 672,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 7,
+        "start_frame": 784,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 8,
+        "start_frame": 896,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 9,
+        "start_frame": 1008,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 10,
+        "start_frame": 1120,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 11,
+        "start_frame": 1232,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 12,
+        "start_frame": 1344,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      },
+      {
+        "segment": 13,
+        "start_frame": 1456,
+        "frames": 112,
+        "calibration_impulses": [
+          [
+            0,
+            0,
+            100
+          ],
+          [
+            20,
+            1,
+            100
+          ]
+        ],
+        "readout_start": 40,
+        "symbol_stride": 4,
+        "symbol_pairs": 14
+      }
+    ],
+    "layout": "Stereo signed 16-bit PCM; each segment resets. Two simultaneous sources, two microphones, unknown causal 2x2 impulse response with maximum delay 13 frames. First each source emits its printed isolated impulse, then both emit unknown sources. Output y[t]=sum_d H[d] x[t-d], exact integer with zero initial source history. The two isolated impulse responses are complete before next impulse.",
+    "readout": "At each readout instant both restored source values are multiples of 70. Divide by 70 and add 8 to obtain two nibbles, first source high nibble. Concatenate bytes by segment number; lowercase hex token."
+  },
+  "archive_chunk": "bDAT",
+  "archive": {
+    "token_encoding": "ASCII text",
+    "key": "SHA256(token)",
+    "nonce": "ca26c3edd276b073833012aa735cdf72",
+    "stream": "HMAC-SHA256(key, nonce || uint32 big-endian counter starting at zero), concatenated and truncated",
+    "operation": "XOR ciphertext with stream; zlib inflate",
+    "sha256": "9df08e898addb6499b80a567375f9656dfa08002516e3be275ea3f88a6ed2a62",
+    "bytes": 427694,
+    "filename": "Seattle Subway Echo.wav"
+  },
+  "title": "Seattle Subway Echo"
+}

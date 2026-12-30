@@ -1,0 +1,616 @@
+[
+  {
+    "record": "Stripe Morgue",
+    "specification": "A fictional rack stored independent polynomial-coded stripes over the specified prime. Shards have a ten-byte ASCII grouping tag, a one-byte evaluation coordinate, and twenty big-endian unsigned 16-bit residues. Record filenames are shard IDs. One evaluation coordinate per group is missing and two surviving shards per group contain different residues in every column. Recovered polynomial coefficients in each group are eight rows of twenty bytes, constant first; concatenate rows. Frame contains zero-based logical chunk index, one-byte length, that many ASCII characters, big-endian CRC32 of index+length+characters, then zero padding. Restore all chunks in logical order and identify corrupt surviving shard IDs.\n\nCanonical answer: all chunk text concatenated, `|`, bad shard IDs sorted ascending and comma-separated.",
+    "observations": [
+      {
+        "name": "rack-card.json",
+        "json": {
+          "field": 257,
+          "degree": 7,
+          "classification_tag_bytes": 10,
+          "value_columns": 20,
+          "missing_per_group": 1,
+          "corrupt_per_group": 2
+        }
+      },
+      {
+        "name": "shards/2FF6C65T7.bin",
+        "base64": "UE5ESjg3R1RNTA0A7wAnAMYAsAC5ANcAawCGACQAlgAnAMsAqgAZAMUAtQDUAPEACwAt"
+      },
+      {
+        "name": "shards/2FPS3DAXC.bin",
+        "base64": "TkRLWENKWlg5OAkAfQAiAD0A3ACpAC0AEgBNAFkAkQAMAAoAGgD5AMQAQgA/AHwAtABZ"
+      },
+      {
+        "name": "shards/3QFCN34QV.bin",
+        "base64": "V1lWWVpTQlFDWQsAhgDCADgAlAApAHoAFgDMAGEA4QCwAAQA2wApAAAAVgCKAHEAZADj"
+      },
+      {
+        "name": "shards/4B3JZC5JP.bin",
+        "base64": "VzY0Q0szRDdVUwwAYgBXAIQAXwBFAKsAGQBUACkAAACpAEIARgDYANEAgwACACwAGgBh"
+      },
+      {
+        "name": "shards/4PGPLM4EJ.bin",
+        "base64": "VzY0Q0szRDdVUwEA0QCmAIoBAADJAFwA+wDTAD0A8wDwAO8A1AAXAPsAxADZAPoAAQD1"
+      },
+      {
+        "name": "shards/54K534MFV.bin",
+        "base64": "UE5ESjg3R1RNTAYAwQCcANAA4AAdABYArQBAAJIBAABTAFwAYQD9AL8A6gDzAHoAygB3"
+      },
+      {
+        "name": "shards/54STBTEDL.bin",
+        "base64": "NFFSN05XODI4NwkAwQBTAKcAkgBnAH0AlwClADgAdACaAA8AMwCYABMAPQBfAI4AUACw"
+      },
+      {
+        "name": "shards/6NPBF74BA.bin",
+        "base64": "NFFSN05XODI4NwoAgQBfAFYADQAXAE8A6wBTADgALgBpABoAEwDfAOMAbwAzAG8AHwDY"
+      },
+      {
+        "name": "shards/6QJPZ2KEP.bin",
+        "base64": "NFFSN05XODI4NwIAlwAPAIYAPACtAPgAcAA5AOAANwAiAKsA4QAWADMA5gD+ABoATQDW"
+      },
+      {
+        "name": "shards/7MYHQVNM9.bin",
+        "base64": "V1lWWVpTQlFDWQUALACIAKEAJwB4AK8AawCeAGIAxADwABkARgBeAHYABQB4AJcADADS"
+      },
+      {
+        "name": "shards/7VMPDRXUB.bin",
+        "base64": "RVlBOEgyUkQyOQkAqADAAAsAuABNADgAXQC7AFMAzwD0AGwAJAB+AEIAVgA5AHcAlQD4"
+      },
+      {
+        "name": "shards/7W3GWW7H3.bin",
+        "base64": "Nk1BOVFFOVFDTAgAQQCNABMALwBqAOoA6gA3AAcAMQDlABcAbwClAHcA+gB0AP0AYwBI"
+      },
+      {
+        "name": "shards/885SE2QRQ.bin",
+        "base64": "TkRLWENKWlg5OAIAaQBhAH8AiQAgAM0AjACuAEoAPQBqAHUARACyANIAiABHAE0AiQAv"
+      },
+      {
+        "name": "shards/8LEJY95SX.bin",
+        "base64": "UE5ESjg3R1RNTAwAUgAHALUAUABsAEMAKgDaAAoAtwD6AN4A5AABAFAA/gDdAIoAXgDM"
+      },
+      {
+        "name": "shards/93T29SRUL.bin",
+        "base64": "UE5ESjg3R1RNTAMAigBsAGMA3gDbAJ0AKQD7AOQAPwCQAPUA4ABcAMgA+wA1ALUA0AAB"
+      },
+      {
+        "name": "shards/A68RSSCZG.bin",
+        "base64": "RVlBOEgyUkQyOQQAkwCdANIAzwCdAPQAfQDkAPYA5QCzAKAAtAALAMIAgABWAA0AXQDZ"
+      },
+      {
+        "name": "shards/AK7AP77MQ.bin",
+        "base64": "RVlBOEgyUkQyOQgAagCqAE8APwDkAPQAdwDqAD8AJgD5AEYAiwCnAJ4AtwCWAPoAygBM"
+      },
+      {
+        "name": "shards/ARPJCF6SS.bin",
+        "base64": "NFFSN05XODI4NwQAeQB8ABYAhAA7ALEAHADzABYACQByAD0AmABaAOoA8wA2ABMAWQDN"
+      },
+      {
+        "name": "shards/BDHZ94C6T.bin",
+        "base64": "V1lWWVpTQlFDWQwA2gAbAKYA6wBLAEoA4QC0ACMA0wDhAG4ADAC2AFgACwC9AEMAdwCf"
+      },
+      {
+        "name": "shards/BE3DT4S5X.bin",
+        "base64": "NURTTFZHS1I3VAUAygCXAEUAvACEAHUAagC8ANsAvgCJAM4AvAC/AHAAzwBDANIAjwDK"
+      },
+      {
+        "name": "shards/BX6F74Y3W.bin",
+        "base64": "V1lWWVpTQlFDWQMAuwAjAFwA1QDWAP8AKQC4ACYATwBLAOEAiADaAFkAdADEAPgA4gCm"
+      },
+      {
+        "name": "shards/BYZV6G2HZ.bin",
+        "base64": "Nk1BOVFFOVFDTA0AYgA+AB0AVgBlAGUAcQASANAAFwAUACUAzgB0AOoAZgAFAK8A1AC8"
+      },
+      {
+        "name": "shards/CAE5ZNN5Q.bin",
+        "base64": "NURTTFZHS1I3VAMAzwC5ACUA3QAuADoAggBxAIgA9QApANMAMACDAAwA+wBYAEoAHQC/"
+      },
+      {
+        "name": "shards/CCASXA76V.bin",
+        "base64": "VzY0Q0szRDdVUwQAmgB5AAgAYACfAAoACABBACcAowDpAOsAMQD+AGoAwgDrAIAAngCu"
+      },
+      {
+        "name": "shards/CFHWRSCD8.bin",
+        "base64": "VzY0Q0szRDdVUwsACQDXAKcAhABaAN4AwQBGAFQAbAC3AHkAmwBAAJ4ALgCXAG8AbgBJ"
+      },
+      {
+        "name": "shards/CXX77CZKN.bin",
+        "base64": "RVlBOEgyUkQyOQ0A4ACNAAYAdQDZAOAA0gAPAB8AggCuABMApAAzACQA0AAhAE4AqADB"
+      },
+      {
+        "name": "shards/D7HJRD4UX.bin",
+        "base64": "V1lWWVpTQlFDWQ0AqQDNAOQAggDaADUAlwCeAKkAXgCrAKcALgCwABsAwgD8AGcAvgC3"
+      },
+      {
+        "name": "shards/DJCAYMFCP.bin",
+        "base64": "NURTTFZHS1I3VAQAuACvAKcAQQAUACIAvwDbAL8A9gAhALcA6gBNABwANwCgALcA3wAo"
+      },
+      {
+        "name": "shards/DL2VGFL65.bin",
+        "base64": "NFFSN05XODI4NwMArwAGAMwAHwAQACwAUQBHAFsAOwCYAK8AWgCBAEsApgBaANAA7ABU"
+      },
+      {
+        "name": "shards/DLCHUYQ9V.bin",
+        "base64": "Nk1BOVFFOVFDTAsA8QCnAE4AgwDpAKAAqgC2AGIAvQA0ADsAsAB/ADUAEgCtAMwA2wAY"
+      },
+      {
+        "name": "shards/DLDPTHRTT.bin",
+        "base64": "NFFSN05XODI4Nw0AqADCAFYAvgAlAOYA+QAXAGcAMQAcAHcAWwBIAAEAhwDFAMoADgAb"
+      },
+      {
+        "name": "shards/DPJ3LDVGF.bin",
+        "base64": "V1lWWVpTQlFDWQYAZAB2AK0A8gAwAKgA5QDpAMIAYQARACkAAwD5AB8AcAC8AAkAHQBo"
+      },
+      {
+        "name": "shards/DXFQ2948R.bin",
+        "base64": "VzY0Q0szRDdVUwcAwwDQANQAEwAHAEAA/AD7AD0A0AD5AMMABwD5AGoAogB/AJgA/gDo"
+      },
+      {
+        "name": "shards/E5MWHXQ7N.bin",
+        "base64": "RVlBOEgyUkQyOQEA+gByAEwAzgDXAHQAzQAhACsA1QACAOIAvADpACQA5wD5AM4A+wDl"
+      },
+      {
+        "name": "shards/E9XSYE5V8.bin",
+        "base64": "NURTTFZHS1I3VAkAgwAQAAUAAACeAEAAXwDdAKcA+AARAOAA+ADMAI0ARQD0ALsAOQAH"
+      },
+      {
+        "name": "shards/ECK7N8PZ7.bin",
+        "base64": "V1lWWVpTQlFDWQcASQC4AMMApwBDANoA1ACkAAQA0gBIABoA8QCVAK8AMwDfABkAUADK"
+      },
+      {
+        "name": "shards/EESZVPAX2.bin",
+        "base64": "TkRLWENKWlg5OAwAOwCbALQA6gARAMgAvQCWAB8AswACAPIA9QCTACIA3ADrAPAAVwDQ"
+      },
+      {
+        "name": "shards/F6M23MYJW.bin",
+        "base64": "NFFSN05XODI4NwUAIAD8AKoAnADRAC4AaAC8ADgAmwAcAAMA1AAUAKQAsgBYALEArwAy"
+      },
+      {
+        "name": "shards/FC3THQLTR.bin",
+        "base64": "NURTTFZHS1I3VAgApgC0AAQAYwAPAPUABgC4AIMAwAAOAFIADAAkAHoAygCsAA8AVABa"
+      },
+      {
+        "name": "shards/G599785UR.bin",
+        "base64": "NURTTFZHS1I3VAsALgDuANMAYQAaAM4A3wDzAGYAeAAQAHYAygD/ABAAGgBZAJ0AZwA8"
+      },
+      {
+        "name": "shards/G82753R9V.bin",
+        "base64": "UE5ESjg3R1RNTAsA/wCpANYAgQDaAH0ARQDkAIcAYwAXAGkAkwA8ALcA3ADWAGcA7wAB"
+      },
+      {
+        "name": "shards/GB9H9LLZB.bin",
+        "base64": "RVlBOEgyUkQyOQYA/gBBAKoA1ADBAIcA/QBTAGIAewDNANIAsABMALoAqQAzADUA4QCl"
+      },
+      {
+        "name": "shards/GP8QX48WH.bin",
+        "base64": "NURTTFZHS1I3VAYArwA2ADwArAB2AMAA7ACIAJYA5gDPACwAIQCFAHMANQCoAEwAwgBB"
+      },
+      {
+        "name": "shards/GPSN42MMY.bin",
+        "base64": "V1lWWVpTQlFDWQQAbQB8ADcAvgCfAM0AfQBNAGIABwAVAKoAuwDtAGQA0ADlAGAAAQDh"
+      },
+      {
+        "name": "shards/H34S52XMH.bin",
+        "base64": "NFFSN05XODI4NwgA2AAwAMEAOgCbAPMAswAvALQAFQCdAMMAvQD7AIgAwAB3AFMA9AAm"
+      },
+      {
+        "name": "shards/H5YRUUCYF.bin",
+        "base64": "RVlBOEgyUkQyOQoAaQEAAP8AJQAnABYA6QAAANkAIwA7AEwAVQCoAHgAOgAiANAAyQBu"
+      },
+      {
+        "name": "shards/HADJ9M26R.bin",
+        "base64": "NURTTFZHS1I3VAwAtgA0AIIA1gAmANkArwBfAO4AjgCbALEAhgDXAE4AMQBpAQAASAAq"
+      },
+      {
+        "name": "shards/HBCWF3FKT.bin",
+        "base64": "VzY0Q0szRDdVUwkAtgDdAF4A3QAQAKIAdwC5AAQABgB7AEgAlABoABAAXABfAL0AZQCG"
+      },
+      {
+        "name": "shards/HDQJLFRZZ.bin",
+        "base64": "RVlBOEgyUkQyOQcAwQBgADwA8wAOAJwA9wAwAEsAlgDaAOQATABKAGwAwQBMAAUA2QDY"
+      },
+      {
+        "name": "shards/HLC75VEAQ.bin",
+        "base64": "UE5ESjg3R1RNTAUAyQD4AHwAvwDbAN8AMwCrADoACwAiAPAATwCUAEkAhwAAAD0AVAA/"
+      },
+      {
+        "name": "shards/J3SW48LEW.bin",
+        "base64": "VzY0Q0szRDdVUwoAsQEAAKQA5QAZAOoAzQCoACIA7gDmACYAdQDYAGMAHADtAK8ADgDY"
+      },
+      {
+        "name": "shards/JRHBGB25U.bin",
+        "base64": "UE5ESjg3R1RNTAIA6AAdAHoADQBMAO4AIwBoAIsAogDrAHQAQgCaAIYATQB3AMYA4ADx"
+      },
+      {
+        "name": "shards/JW5F94Z5E.bin",
+        "base64": "NURTTFZHS1I3VAoANwDOAO4AWAAdADUAzwCXAFUAAQCEAKQA5wCFAHAAFgAXAEMASQD2"
+      },
+      {
+        "name": "shards/K8F3CXX4J.bin",
+        "base64": "VzY0Q0szRDdVUwMAiADMAFYAeQC/AD4A3gDlADsA5gBDAKQAcwDdACMADgC6AHYApQCq"
+      },
+      {
+        "name": "shards/KDNCELXWV.bin",
+        "base64": "VzY0Q0szRDdVUw0AUQCAAPgAoQBPABcAwADZAJcA7wDoAKgA2wC5AEwAtgD8AIYATAA2"
+      },
+      {
+        "name": "shards/KGDFDX382.bin",
+        "base64": "Nk1BOVFFOVFDTAYA5QCGAHIAXQCSAIEAWwC3AEYARwDKAFgACACwAOQAKwCXADYAYQD1"
+      },
+      {
+        "name": "shards/KLKQEL4AL.bin",
+        "base64": "RVlBOEgyUkQyOQIAyADmAAYAYwCJAFcAEACvAN4ARwCRAC0A2QDHAMQAmgDpAHsA/wB0"
+      },
+      {
+        "name": "shards/LU3SJQ9F8.bin",
+        "base64": "VzY0Q0szRDdVUwIA5gCeAGsAugCFAKYA/AAhAEIAfgCWAAsAYQAZACMA2gALAGEADQDc"
+      },
+      {
+        "name": "shards/MB2HPQUBY.bin",
+        "base64": "V1lWWVpTQlFDWQIALQAjAB4AmwDbABwASwDSAD4ACQCBAMEAegDzABcAHQC5AAwAAwC7"
+      },
+      {
+        "name": "shards/MCHW9HQ4J.bin",
+        "base64": "TkRLWENKWlg5OAQAJADYAMcAwwBQAAgAOAD2AAIAQADGAIQAjQAuAAcAmwB7ANIA2QDu"
+      },
+      {
+        "name": "shards/MLY8A2JN6.bin",
+        "base64": "TkRLWENKWlg5OAoAdQDIAEcAjQBzAFAA6QDhAPUAKwAyALIAoAAPAKEAVQAUAIUAXQCd"
+      },
+      {
+        "name": "shards/MZ4PC27UU.bin",
+        "base64": "RVlBOEgyUkQyOQwAzADUAB0APAAVAKkAsAC1AI8AVQDfALMAbwCPALIAtgDtAKQAnwDZ"
+      },
+      {
+        "name": "shards/N6RAFLAA4.bin",
+        "base64": "TkRLWENKWlg5OAMAZgDmAPQAYgD+AIYAXgBkAIUAUgAUAJcA+gDpAKQAjgA4ALYAWwAb"
+      },
+      {
+        "name": "shards/N9RR37B6T.bin",
+        "base64": "NFFSN05XODI4NwYAKABtALoAoABDAOMAwQArAPIA2wCLADEAmgDPAFYAsQADANoA2QCr"
+      },
+      {
+        "name": "shards/NCFXQPTXY.bin",
+        "base64": "UE5ESjg3R1RNTAcAvwCCADwAqgBTALoAagBfABIAqADRAMAACwBgANsAlQAQADUA5ACo"
+      },
+      {
+        "name": "shards/NERD26KK5.bin",
+        "base64": "UE5ESjg3R1RNTAkAfADUAPwANQDDAKYAUwCAAKYAeABcAPMAkwCYAE0AfQADAHYA3QD6"
+      },
+      {
+        "name": "shards/NGVHHJ3EQ.bin",
+        "base64": "NURTTFZHS1I3VA0ADAB8AKsAGABjALYAWADhANEA3wA1AH4A0wD+AOQAjwDKAOwABwBG"
+      },
+      {
+        "name": "shards/NHCDV4DKC.bin",
+        "base64": "NFFSN05XODI4NwEA5ABoAD0A7QCnAEkA5AAbAOsAKAD4ANYADgDyAJ4AEwARAMQACgDr"
+      },
+      {
+        "name": "shards/PPHNY7BCD.bin",
+        "base64": "VzY0Q0szRDdVUwgAVADiAPoAmAAwAAcAzwAEAHsAXwB9AN4AxgCHALEA0gChAIgAgwCc"
+      },
+      {
+        "name": "shards/Q3TPWDDM7.bin",
+        "base64": "Nk1BOVFFOVFDTAwAIQCYABMAUgCeALsAwgDYAP4ApAAaANkAvgB2ACUAAwAnAOUA0gCg"
+      },
+      {
+        "name": "shards/Q6W6RUYXV.bin",
+        "base64": "UE5ESjg3R1RNTAQAQgA1AJwATABQAIsAOABtADsAQACmAMsA7ABNAEQAMgBTAD4AKgCh"
+      },
+      {
+        "name": "shards/QSJJDPZPN.bin",
+        "base64": "RVlBOEgyUkQyOQsAkgBVAKMAkQDwAIkAjQDzAN0AMQCUAGcAoAB2AAwABQAwAPsAeQAv"
+      },
+      {
+        "name": "shards/R5EQ276CA.bin",
+        "base64": "TkRLWENKWlg5OAcAdABLALoA2QAyALAAvQA3AHYA4gBPAEkAKgDrAIkAPAAmAI8ARAAh"
+      },
+      {
+        "name": "shards/R9FNUWBQB.bin",
+        "base64": "Nk1BOVFFOVFDTAUAGgA1ADEAxQCRAFcAbQDQAM4AwQDuAGkAzwCuAOcAQgC6AEsAfgBA"
+      },
+      {
+        "name": "shards/RACEEFFY7.bin",
+        "base64": "NURTTFZHS1I3VAcA5gCdAP4AyQCGAAgApADdAH4ArwCwAOMA5QBvAFAAhAC0AMwANADK"
+      },
+      {
+        "name": "shards/SEKHW2HMR.bin",
+        "base64": "TkRLWENKWlg5OAEAnAB/ANQA8gCAANgA1AACAAQANwAFABUA3gD8AAsAGAAAACIA0AAE"
+      },
+      {
+        "name": "shards/SP4DRD8BJ.bin",
+        "base64": "Nk1BOVFFOVFDTAkAmwBgAKkBAABgAHEAOQDtAPMAggCbABEAmQCmAFYALwAnAN4AtgBD"
+      },
+      {
+        "name": "shards/SV8XLVWFP.bin",
+        "base64": "V1lWWVpTQlFDWQEADQCRAFAA/ACGAPkAvwDGABgBAAAaABAAFwDkAPQA5wDcALkA8AD1"
+      },
+      {
+        "name": "shards/UBYHN9NGF.bin",
+        "base64": "UE5ESjg3R1RNTAEACQCBAOwAewCdALsAAQDWANsAHAAIABoAMwDYACAA9gAQAP4AyAAH"
+      },
+      {
+        "name": "shards/UKMKG8CST.bin",
+        "base64": "V1lWWVpTQlFDWQgA3QCDAHQAbQDTAGYAPwBaAJIATgBrAAAATQDMABgAAgBCAGcA/gA7"
+      },
+      {
+        "name": "shards/VC8GSGBT9.bin",
+        "base64": "TkRLWENKWlg5OAYAbgCUAAEARABMAPEAYwBYABYAWQCxAGIASQBrAFQAtAAQAKUAEQBE"
+      },
+      {
+        "name": "shards/VGL4UGDEA.bin",
+        "base64": "NFFSN05XODI4NwcA2gDcABkAHwBeAJQAfwCIAP0AkQDcAIkAAACBAG4AHAD6AA8AkQDJ"
+      },
+      {
+        "name": "shards/VHDLAYGX9.bin",
+        "base64": "Nk1BOVFFOVFDTAoAigCMAAUA7gDQAKMAzQCXADYAeABSADIAvwDCALkA1AC6AMsASAAp"
+      },
+      {
+        "name": "shards/VLJ64GKZ3.bin",
+        "base64": "RVlBOEgyUkQyOQMA2QCUAFYABgABAMAAiwCvAMUAjgDAAKgA/wA5ALcAnwDLAMEAQQBs"
+      },
+      {
+        "name": "shards/WMFGWSUN7.bin",
+        "base64": "TkRLWENKWlg5OAUAjQB8ADQAVwByAEkAaABhAKsAbABnAH0AFgAIALkAewD5AHQAtQAj"
+      },
+      {
+        "name": "shards/WMG3PQ5ZX.bin",
+        "base64": "Nk1BOVFFOVFDTAMASADaAPUA/QCEAPAApwAYAM0AWgBYAG4A9gBLAJMA4gD7ANIAuwD1"
+      },
+      {
+        "name": "shards/WXDA2EV4X.bin",
+        "base64": "Nk1BOVFFOVFDTAcAAADtAMwAxwAeAB0AXQBhAFIAdgApADIACgD1AEMA9wAvAJMAtQD2"
+      },
+      {
+        "name": "shards/X8LRMFRFQ.bin",
+        "base64": "TkRLWENKWlg5OA0AzwCJAHoAdgArABgATQBiAMAATgAKAPcArABhADEAPgDWAP0AlwAs"
+      },
+      {
+        "name": "shards/XKWMM8TFV.bin",
+        "base64": "UE5ESjg3R1RNTAgAKAB5AK0AswBoAKcA2ADcAGgAtgBOAJMAoACcALwAPwAJABoAoAA3"
+      },
+      {
+        "name": "shards/XPK25WDNG.bin",
+        "base64": "NURTTFZHS1I3VAEAPwBxADQAUgCOAE8AIwDoANgBAADzAB4A8QD2APoA/gDOABEABwA9"
+      },
+      {
+        "name": "shards/Y5D75HWUA.bin",
+        "base64": "Nk1BOVFFOVFDTAIAeAAWAMgA+wDMAO0AGwB9AOAAAQAZAAoABgCMAMQAeQAxALsATQBk"
+      },
+      {
+        "name": "shards/YQRR4LFUK.bin",
+        "base64": "TkRLWENKWlg5OAsAfADbAHoA4wAoAB0AHwCqAMMAsABFANoAQACsAAkA5ABNANwA4AC8"
+      },
+      {
+        "name": "shards/Z4YRCZYZ9.bin",
+        "base64": "V1lWWVpTQlFDWQkAjgAPACEAsABgAIQACABqAFUA6wB5ANkAbQB5ALYAMgB7AEoA1QBm"
+      },
+      {
+        "name": "shards/Z5T3LSVNL.bin",
+        "base64": "NFFSN05XODI4NwsA9QC6AN4ASAChAEMAWwC/AJAARABIAL8ARwDPALcAPwB2ADkAOgDW"
+      },
+      {
+        "name": "shards/ZM9F9N4LM.bin",
+        "base64": "VzY0Q0szRDdVUwUAawBxALwABAABAIAA0QACADUAhgDlAJcAnAAmAJ4AlAAlAF0ADQAH"
+      },
+      {
+        "name": "shards/ZRFFKJVCQ.bin",
+        "base64": "Nk1BOVFFOVFDTAQAcwDhAA4ApQAvAKMAEQBlAOAA8gACAJsANwAHAMcAAwAgAJoAcADg"
+      }
+    ]
+  },
+  {
+    "record": "Projective Alphabet",
+    "specification": "One invertible fractional-linear map over F257 acts on all cells; value 257 means infinity. Nine calibration entries are false.\n\nCanonical answer: ASCII message.",
+    "observations": [
+      {
+        "name": "observations.json",
+        "json": {
+          "p": 257,
+          "probes": [
+            [
+              223,
+              34
+            ],
+            [
+              95,
+              211
+            ],
+            [
+              6,
+              86
+            ],
+            [
+              140,
+              234
+            ],
+            [
+              98,
+              197
+            ],
+            [
+              202,
+              140
+            ],
+            [
+              35,
+              54
+            ],
+            [
+              45,
+              113
+            ],
+            [
+              175,
+              209
+            ],
+            [
+              149,
+              184
+            ],
+            [
+              40,
+              151
+            ],
+            [
+              54,
+              106
+            ],
+            [
+              24,
+              194
+            ],
+            [
+              74,
+              243
+            ],
+            [
+              113,
+              65
+            ],
+            [
+              212,
+              43
+            ],
+            [
+              215,
+              99
+            ],
+            [
+              125,
+              241
+            ],
+            [
+              158,
+              160
+            ],
+            [
+              205,
+              56
+            ],
+            [
+              82,
+              214
+            ],
+            [
+              240,
+              254
+            ],
+            [
+              81,
+              110
+            ],
+            [
+              63,
+              200
+            ],
+            [
+              169,
+              167
+            ],
+            [
+              25,
+              44
+            ],
+            [
+              203,
+              206
+            ],
+            [
+              217,
+              78
+            ],
+            [
+              218,
+              145
+            ],
+            [
+              94,
+              79
+            ],
+            [
+              239,
+              108
+            ],
+            [
+              71,
+              125
+            ],
+            [
+              132,
+              250
+            ],
+            [
+              79,
+              142
+            ],
+            [
+              144,
+              152
+            ],
+            [
+              117,
+              223
+            ],
+            [
+              56,
+              247
+            ],
+            [
+              11,
+              176
+            ],
+            [
+              234,
+              172
+            ],
+            [
+              124,
+              94
+            ],
+            [
+              253,
+              13
+            ]
+          ],
+          "target": [
+            141,
+            110,
+            247,
+            135,
+            204,
+            42,
+            114,
+            96,
+            23,
+            243,
+            104,
+            37,
+            38,
+            214,
+            15,
+            180,
+            110,
+            248,
+            15,
+            135,
+            15,
+            147,
+            83,
+            248,
+            125,
+            162,
+            114,
+            31,
+            247,
+            83,
+            106,
+            147
+          ],
+          "answer_sha256": "866346dcb52918e212bb8e917dd0ca3e79a840543e25c177f297b0b239c9e6b5"
+        }
+      }
+    ]
+  }
+]

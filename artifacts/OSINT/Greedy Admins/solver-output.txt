@@ -1,0 +1,15 @@
+=== QR CODE ANALYSIS ===
+Decoder: OpenCV QRCodeDetector
+Preprocessing: color inversion + quiet zone
+QR decoding: SUCCESS
+Payload: upi://pay?pa=singh.make.me.richh@fam
+
+=== NAME CLUE ===
+Original handle: singh.make.me.richh@fam
+Removed prefix: singh.
+Remaining handle: make.me.richh@fam
+Original spelling preserved: YES
+Payment performed: NO
+
+=== FLAG CANDIDATE ===
+BYPASS_CTF{make.me.richh@fam}

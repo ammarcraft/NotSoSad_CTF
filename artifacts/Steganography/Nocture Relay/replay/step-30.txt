@@ -1,0 +1,15 @@
+Command exited with code 1.
+
+Command output:
+chunk: b'nARC', size: 6861744
+Reconstructed stream len: 1715436
+Parsed 61 records, consumed 1715436/1715436 bytes
+First 5 record lengths: [5040, 29102, 2229, 2508, 3486]
+Last 5 record lengths: [9492, 1439, 4667, 60401, 67]
+Traceback (most recent call last):
+  File "<string>", line 43, in <module>
+    r1 = decrypt_record(1, init, records[0])
+  File "<string>", line 39, in decrypt_record
+    assert ln1 == ln2, f'len mismatch: {ln1} != {ln2}'
+           ^^^^^^^^^^
+AssertionError: len mismatch: 14345 != 1701978747

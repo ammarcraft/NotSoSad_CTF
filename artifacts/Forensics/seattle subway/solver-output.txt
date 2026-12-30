@@ -1,0 +1,17 @@
+=== ENCRYPTED ARCHIVE REPLAY ===
+Encrypted layers: 19
+Mode: cached canonical answers
+
+Layers 1-01: DECRYPTED | Records: 2
+Layers 1-03: DECRYPTED | Records: 6
+Layers 1-06: DECRYPTED | Records: 12
+Layers 1-09: DECRYPTED | Records: 18
+Layers 1-12: DECRYPTED | Records: 24
+Layers 1-15: DECRYPTED | Records: 30
+Layers 1-18: DECRYPTED | Records: 36
+
+Technical records recovered: 36
+Layers decrypted: 19/19
+
+=== FINAL FLAG ===
+BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}

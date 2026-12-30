@@ -1,0 +1,19 @@
+=== SEED RECONSTRUCTION ===
+Seed bytes: de c0 ad 42
+Seed: 0xdec0ad42
+
+=== DECOY ROUTINE: 0x0078 ===
+XOR key: 0x18
+Decoded: BYPASS_CTF{WR0NG_D3C0Y_PATH}
+Destination: unused stack buffer
+
+=== REAL ARX ROUTINE: 0x0098 ===
+Initial state: dec0ad42 6f707265 40f7d4fb 61746f72
+Rotation constants: 16, 12, 8, 7
+Initial quarter-rounds: 4
+Keystream bytes: 33
+Decrypted bytes: 33
+Firmware MMIO destination: 0x40000000
+
+=== FINAL FLAG ===
+BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}

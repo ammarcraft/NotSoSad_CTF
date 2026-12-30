@@ -1,0 +1,3 @@
+
+=== FINAL (seq 55) ===
+BYPASS_CTF{obsidian_lattice_585116ffe1087faf5185db9c00b2f23a}

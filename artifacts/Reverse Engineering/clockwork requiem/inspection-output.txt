@@ -1,0 +1,25 @@
+=== CLOCKWORK REQUIEM ===
+Magic: CVM3
+Size: 702333 bytes
+SHA256: a48dbf7198c211dc2ac7e5e0dde423b2548cd27104aecd218f4bb33dcd0923ff
+
+=== CVM3 CHUNK TABLE ===
+HEAD       383 bytes
+ASMB       288 bytes
+TRCE     17165 bytes
+PROG     19500 bytes
+TERM        80 bytes
+ARCI       418 bytes
+ARCV    664439 bytes
+Trailing bytes: 0
+
+=== VIRTUAL MACHINE ===
+Registers: 80 byte cells
+Instructions: 6500
+Arithmetic: modulo 256
+
+=== CHAINED ARCHIVE ===
+Encrypted records: 61
+Domain: CR
+Keystream: SHAKE256
+Compression: zlib

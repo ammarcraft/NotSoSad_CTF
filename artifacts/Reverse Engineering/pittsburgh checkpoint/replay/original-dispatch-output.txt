@@ -1,0 +1,9 @@
+Command exited with code 0.
+
+Command output:
+Export mapping is a valid bijection of 80 cells!
+FOUND OPCODE MAPPING: ('ROL', 'XOR', 'XORMIX', 'MUL', 'MIX', 'SWAP', 'ADD')
+Inverting 6500 instructions...
+Initial frame: b'CV9DISPATCH-83A816B536DFDD9B5F1E01B16335DFB5E8C015769C961B9D8|\xff\xc3\x03l\xc6\x16k\x81\xdb\xc8\xe5\x1d}n\xc9\x00\x89\xfb'
+Magic: b'CV', len=57, payload=b'DISPATCH-83A816B536DFDD9B5F1E01B16335DFB5E8C015769C961B9D'
+CRC stored=387cffc3, calc=387cffc3, match=True

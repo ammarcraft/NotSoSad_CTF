@@ -1,0 +1,1 @@
+BYPASS_CTF{sable_waypoint_8b7d50e9025cd3bed12be7d41c92d9e6}

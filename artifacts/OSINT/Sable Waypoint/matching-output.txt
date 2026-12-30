@@ -1,0 +1,28 @@
+=== DIHEDRAL PLATE MATCHING ===
+Atlas: 96 x 96 cells
+Plates: 6 x (11 x 11)
+Orientations: 8 per plate
+Metric: mean absolute RGB error
+
+Plate A: [(44, 2), (44, 72), (72, 58)]
+Plate B: [(16, 16), (44, 30), (58, 58)]
+Plate C: [(2, 58), (30, 16), (72, 72)]
+Plate D: [(30, 2), (58, 2), (72, 30)]
+Plate E: [(2, 16), (16, 30), (72, 2)]
+Plate F: [(2, 44), (16, 2), (16, 72)]
+
+=== DISTANCE CONSTRAINTS ===
+Candidate combinations: 729
+Valid constraints: 14 /15
+Unique layout: 1
+Corrupted pair: AF
+Reported squared distance: 5233
+Corrected squared distance: 5096
+
+=== RECOVERED POSITIONS ===
+A: (72,58) rot=0 flip=0
+B: (16,16) rot=270 flip=1
+C: (2,58) rot=0 flip=0
+D: (58,2) rot=90 flip=1
+E: (2,16) rot=0 flip=1
+F: (2,44) rot=0 flip=1

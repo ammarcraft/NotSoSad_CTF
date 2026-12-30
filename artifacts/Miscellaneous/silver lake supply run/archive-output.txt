@@ -1,0 +1,15 @@
+=== SEALED ARCHIVE RESTORATION ===
+Key: SHA256(archive token)
+Stream: HMAC-SHA256
+Ciphertext bytes: 100794
+Zlib inflation: SUCCESS
+Recovered bytes: 129686
+SHA256: 5c6344480ba85359536eec9c0f88eee089daf58d3b20b3dee116b6825d733d56
+Archive integrity: VERIFIED
+
+=== SECOND STAGE ===
+Archive lines: 20
+Dispatch header: present
+Encrypted batches: 19
+SHAKE256 domain: WS
+Saved: replay/Silver Lake Supply Run.txt

@@ -1,0 +1,6 @@
+Command exited with code 0.
+
+Command output:
+R54.1 SOLVED! CRC32 matched!
+=== RECORD 55 UNWRAPPED! ===
+BYPASS_CTF{hollow_automaton_02be89f94ee7acaa85671ca7c3b50e9f}

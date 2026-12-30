@@ -1,0 +1,28 @@
+=== PLX4 ARCHIVE ===
+Complete sequences: 17
+Valid unique parts: 400
+Mode: cached-answer replay
+
+Sequence 01: 2 records | DECRYPTED
+Sequence 02: 2 records | DECRYPTED
+Sequence 03: 2 records | DECRYPTED
+Sequence 04: 2 records | DECRYPTED
+Sequence 05: 2 records | DECRYPTED
+Sequence 06: 2 records | DECRYPTED
+Sequence 07: 2 records | DECRYPTED
+Sequence 08: 2 records | DECRYPTED
+Sequence 09: 2 records | DECRYPTED
+Sequence 10: 2 records | DECRYPTED
+Sequence 11: 2 records | DECRYPTED
+Sequence 12: 2 records | DECRYPTED
+Sequence 13: 2 records | DECRYPTED
+Sequence 14: 2 records | DECRYPTED
+Sequence 15: 2 records | DECRYPTED
+Sequence 16: 2 records | DECRYPTED
+
+Technical records decrypted: 32
+Rec 0 VERIFIED: XAYQFMDN5V677LJHENZ3JUNXVXZ6NRW5ETE4II7MPW4BX2OL
+Rec 1 VERIFIED: VT24CKBJ2LNPJBWCO7JPXGWTBYCG4XTKSSUTZ3KA42BAKB3I
+
+=== UNLOCKING SEQ 17 (FINAL FLAG!) ===
+BYPASS_CTF{7h3_c17y_n3v3r_w0k3}

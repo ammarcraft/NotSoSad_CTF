@@ -1,0 +1,23 @@
+=== SABLE WAYPOINT ===
+File: Sable_Waypoint.png
+Size: 1335404 bytes
+SHA256: d17d88c6272a1f9e4b23a4f56000b9afc782bc604d3ee38a95d9933f14b427d4
+Dimensions: 1910 x 1280
+Color mode: RGB
+
+=== PNG CHUNK DISTRIBUTION ===
+IHDR    : 1
+tEXt    : 2
+IDAT    : 1
+aSTr    : 55
+IEND    : 1
+Chunk CRC32 validation: PASSED
+Trailing bytes: 0
+
+=== HIDDEN ARCHIVE ===
+Encrypted chunks: 55
+Ciphertext bytes: 1168391
+Domain: SW
+Keystream: SHAKE256
+Compression: zlib
+Terminal: UTF-8 flag

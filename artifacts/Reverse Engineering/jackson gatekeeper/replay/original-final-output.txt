@@ -1,0 +1,10 @@
+Command exited with code 0.
+
+Command output:
+assembly len: 40 sample: [[193, 12, 14, 7], [62, 91, 213, 109]]
+P20 packing: [0, 3, 1, 2] masks: [255, 92, 217, 99]
+P20 opcodes: [29, 87, 184, 193]
+P20 opmap: {29: 'SWAP', 87: 'ADD', 184: 'ROL', 193: 'XOR'}
+P20 SOLVED! SHA256 verified!
+=== PAGE 21 (FLAG) ===
+BYPASS_CTF{7h3_l47ch_k3p7_175_pr0m153}
