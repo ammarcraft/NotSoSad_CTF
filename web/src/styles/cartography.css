@@ -574,6 +574,15 @@ body {
   margin: 1.35rem 0 0.55rem 0;
 }
 
+pre,
+code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 .flag-banner {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.9rem;
@@ -582,7 +591,11 @@ body {
   color: #f4e7ca;
   border: 1px solid var(--brass);
   border-radius: 5px;
-  word-break: break-all;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .code-scroll {
@@ -594,8 +607,24 @@ body {
   color: #efe2c8;
   border: 1px solid #8a6730;
   border-radius: 5px;
-  overflow-x: auto;
-  white-space: pre;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+@media print {
+  pre,
+  code,
+  .code-scroll,
+  .flag-banner {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+  }
 }
 
 /* Fixed Bottom-Right Master Export Button */
