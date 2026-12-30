@@ -1,4 +1,4 @@
-# Cordyceps Census (Misc, 200 pts, Author: jesuskixd)
+# Cordyceps Census
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous

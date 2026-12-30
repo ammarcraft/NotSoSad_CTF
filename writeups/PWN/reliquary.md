@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** PWN
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** RSA, ELF / Binary RE, Heap / ROP Pwn, SAT / Z3 Solver
 

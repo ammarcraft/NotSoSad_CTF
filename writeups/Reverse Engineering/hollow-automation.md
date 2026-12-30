@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, RANSAC, DSP / Audio
 

@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Reed-Solomon / ECC, RANSAC, LSB / Stego
 
 ## Objective

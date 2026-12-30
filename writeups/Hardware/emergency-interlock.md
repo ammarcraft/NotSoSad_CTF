@@ -1,4 +1,4 @@
-# Emergency Interlock (Hardware, 100 pts, Author: jasuskixd)
+# Emergency Interlock
 
 - **Team:** NotSoSad
 - **Category:** Hardware

@@ -1,4 +1,4 @@
-# The Brick Tax (Steganography)
+# The Brick Tax
 
 - **Team:** NotSoSad
 - **Category:** Steganography

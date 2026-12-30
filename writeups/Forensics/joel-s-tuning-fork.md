@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Reed-Solomon / ECC, RANSAC, VCD / Logic Trace
 
 ## Objective

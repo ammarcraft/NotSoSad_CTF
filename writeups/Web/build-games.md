@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** Web
-- **Points:** 150
-- **Difficulty:** Medium
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, SQLi / Web
 
 ## Objective

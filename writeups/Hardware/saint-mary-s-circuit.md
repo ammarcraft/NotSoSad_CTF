@@ -1,8 +1,8 @@
-# Saint Mary's Circuit (Hardware, 150 pts, Author: jasuskixd)
+# Saint Mary's Circuit
 
 - **Team:** NotSoSad
 - **Category:** Hardware
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
 

@@ -1,8 +1,8 @@
-# Quarantine Ward Six (Forensics, Bypass CTF 2026–27)
+# Quarantine Ward Six
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** SQLite Forensics, Heap / ROP Pwn, SQLi / Web
 

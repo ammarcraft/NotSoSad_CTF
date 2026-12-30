@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, GF(2) / Linear Algebra, RANSAC, PCAP / Network
 
 ## Objective

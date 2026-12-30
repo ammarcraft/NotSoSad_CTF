@@ -1,8 +1,8 @@
-# GreyHaven: The Last Evacuation (Forensics, 150 pts, Author: 4NSH-007)
+# GreyHaven: The Last Evacuation
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** RANSAC, PCAP / Network, SQLite Forensics, SQLi / Web
 

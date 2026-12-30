@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** PWN
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Heap / ROP Pwn
 
 ## Objective

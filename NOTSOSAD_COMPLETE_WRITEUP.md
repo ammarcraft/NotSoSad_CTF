@@ -3,7 +3,7 @@
 - **Team:** NotSoSad
 - **Event:** Bypass CTF 2026–27
 - **Unique Challenges Solved:** 73
-- **Total Points:** 12130 pts (12150 gross − 20 hint deduction)
+- **Total Points:** 12080 pts (12100 gross − 20 hint deduction)
 - **Final Rank:** #72
 
 ---
@@ -190,7 +190,7 @@ BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
 
 ---
 
-### Forbidden Signal (Cryptography, Bypass CTF 2026–27, 150 pts, Author: Jack Sparrow)
+### Forbidden Signal
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
@@ -298,8 +298,8 @@ The description, exact input parameters, commands, code excerpts, terminal outpu
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, GF(2) / Linear Algebra, RANSAC, PCAP / Network
 
 ## Objective
@@ -352,7 +352,7 @@ The following items are not available in the recovered conversation/environment 
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** RSA, Heap / ROP Pwn
 
@@ -394,7 +394,7 @@ BYPASS_CTF{sm00th_ord3rs_sp1ll_th3_wh0le_s3cr3t}
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -512,7 +512,7 @@ BYPASS_CTF{7h3_7ru7h_5urv1v35_7h3_f1r3}
 
 ---
 
-### The Broken Compass (Cryptography, Bypass CTF 2026–27)
+### The Broken Compass
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
@@ -553,7 +553,7 @@ Handshake & Integrity Checks: Always validate known-plaintext handshake headers 
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Heap / ROP Pwn
 
@@ -698,11 +698,11 @@ The following items are unavailable from this conversation and should be recover
 
 ---
 
-### The Vaccine Courier (Cryptography, Bypass CTF 2026–27)
+### The Vaccine Courier
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Reed-Solomon / ECC, RANSAC
 
@@ -733,7 +733,7 @@ Authenticated Chaining Guardrails: Authenticate every intermediate link in chain
 
 ---
 
-### VANTAGE (Cryptography, 200 pts)
+### VANTAGE
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
@@ -775,7 +775,7 @@ Adopt Standard Primitives: Use a standardized, vetted authenticated cipher (AES-
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL
 
@@ -826,8 +826,8 @@ The recovered flag is: Verification: The computed HMAC-SHA256 exactly matches th
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** AES-GCM, Lattice / LLL, RSA, GF(2) / Linear Algebra
 
 ## Objective
@@ -968,7 +968,7 @@ BYPASS_CTF{ashen_testament_f2bb92ca22d2d6683f745cf3da6b7e86}
 
 ---
 
-### Boston Ash Archive (Forensics, 150 pts, Author: jesuskixd)
+### Boston Ash Archive
 
 - **Team:** NotSoSad
 - **Category:** Forensics
@@ -1007,7 +1007,7 @@ Recovery Guardrails: In multi-stage sequential chains (SHAKE256('BI' || seq || p
 
 ---
 
-### Crosstalk (Forensics, Bypass CTF 2026–27, 200 pts, Author: devjr, 274 solves)
+### Crosstalk
 
 - **Team:** NotSoSad
 - **Category:** Forensics
@@ -1120,11 +1120,11 @@ BYPASS_CTF{7h3_c17y_n3v3r_w0k3}
 
 ---
 
-### Firefly Darkroom (Forensics, 150 pts, Author: jesuskixd)
+### Firefly Darkroom
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, Reed-Solomon / ECC, LSB / Stego
 
@@ -1195,11 +1195,11 @@ Covert Channel Telemetry: Monitor differential (L−R) channels and low-nibble L
 
 ---
 
-### GreyHaven: The Last Evacuation (Forensics, 150 pts, Author: 4NSH-007)
+### GreyHaven: The Last Evacuation
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** RANSAC, PCAP / Network, SQLite Forensics, SQLi / Web
 
@@ -1239,8 +1239,8 @@ Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Reed-Solomon / ECC, RANSAC, VCD / Logic Trace
 
 ## Objective
@@ -1501,11 +1501,11 @@ Automated stage-by-stage verification and hash checking ensured exact recovery o
 
 ---
 
-### Quarantine Ward Six (Forensics, Bypass CTF 2026–27)
+### Quarantine Ward Six
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** SQLite Forensics, Heap / ROP Pwn, SQLi / Web
 
@@ -1617,7 +1617,7 @@ BYPASS_CTF{7h3_w4ll5_wh15p3r_84ck}
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** PCAP / Network, DSP / Audio, LSB / Stego, Heap / ROP Pwn
 
@@ -1804,7 +1804,7 @@ BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 
 ---
 
-### Emergency Interlock (Hardware, 100 pts, Author: jasuskixd)
+### Emergency Interlock
 
 - **Team:** NotSoSad
 - **Category:** Hardware
@@ -1843,7 +1843,7 @@ Non-Mutating Capture Analysis: Maintain read-only access to raw VCD captures (Em
 
 ---
 
-### Feral Circuit (Hardware, 200 pts, Author: jesuskixd)
+### Feral Circuit
 
 - **Team:** NotSoSad
 - **Category:** Hardware
@@ -1957,11 +1957,11 @@ BYPASS_CTF{F0LLOW_THE_C4LL_GR4PH}
 
 ---
 
-### Saint Mary's Circuit (Hardware, 150 pts, Author: jasuskixd)
+### Saint Mary's Circuit
 
 - **Team:** NotSoSad
 - **Category:** Hardware
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
 
@@ -1994,7 +1994,7 @@ Layer-by-Layer Integrity Gates: Validate intermediate layer artifacts (stage2.vc
 
 ---
 
-### The Last Witness (Hardware, 250 pts)
+### The Last Witness
 
 - **Team:** NotSoSad
 - **Category:** Hardware
@@ -2077,7 +2077,7 @@ BYPASS_CTF{YOu_GOt_FlaG}
 
 ---
 
-### Cordyceps Census (Misc, 200 pts, Author: jesuskixd)
+### Cordyceps Census
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous
@@ -2152,7 +2152,7 @@ BYPASS_CTF{7h3_1mp05518l3_m4ch1n3_dr34m3d}
 
 ---
 
-### Residual Signal (Misc, 250 pts, Author: devjr)
+### Residual Signal
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous
@@ -2309,8 +2309,8 @@ This writeup has been exported to: `/mnt/data/GY/Study/MISC/Hackathon/Bypass CTF
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, RANSAC, ELF / Binary RE, Heap / ROP Pwn
 
 ## Objective
@@ -2375,7 +2375,7 @@ BYPASS_CTF{c4rry_7h3_w319h7_70937h3r}
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -2480,7 +2480,7 @@ The following items are not present in the available conversation history and sh
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC, RANSAC
 
@@ -2640,8 +2640,8 @@ Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Reed-Solomon / ECC, RANSAC, LSB / Stego
 
 ## Objective
@@ -2701,7 +2701,7 @@ BYPASS_CTF{7h3_r04d_83nd5_70w4rd_h0m3}
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -2774,7 +2774,7 @@ BYPASS_CTF{sable_waypoint_8b7d50e9025cd3bed12be7d41c92d9e6}
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Heap / ROP Pwn, Geolocation / OSINT
 
@@ -2813,8 +2813,8 @@ Visual Sanitization: Crop or blur background architectural markers, street numbe
 
 - **Team:** NotSoSad
 - **Category:** PWN
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, Heap / ROP Pwn
 
 ## Objective
@@ -2885,7 +2885,7 @@ Verified flag extraction for Cuttlefish.
 
 - **Team:** NotSoSad
 - **Category:** PWN
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** RSA, ELF / Binary RE, Heap / ROP Pwn, SAT / Z3 Solver
 
@@ -2960,7 +2960,7 @@ q(G["ret"]) q(G["pop_rax"], 257)                    # openat q(G["pop_rdi"], (-1
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -3035,7 +3035,7 @@ BYPASS_CTF{clockwork_requiem_f38c7f1ac5e4b2e2c79f95b27d2120c6}
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, RANSAC, DSP / Audio
 
@@ -3208,7 +3208,7 @@ BYPASS_CTF{7h3_8r0k3n_9473_r3m3m83r5}
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** RSA, LSB / Stego, ELF / Binary RE, Heap / ROP Pwn
 
@@ -3277,7 +3277,7 @@ BYPASS_CTF{the_machine_that_never_ran_remembers_who_moved_first}
 
 ---
 
-### Tweaked (Reverse Engineering, 200 pts)
+### Tweaked
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
@@ -3322,8 +3322,8 @@ Custom Bijective S-Boxes: Never assume a 256-byte lookup table is standard AES w
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, LSB / Stego, Heap / ROP Pwn
 
 ## Objective
@@ -3383,7 +3383,7 @@ BYPASS_CTF{endure_and_survive}
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -3456,7 +3456,7 @@ BYPASS_CTF{dead_air_hymn_1d946854842a069aa56e4dec90da72fb}
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
@@ -3521,7 +3521,7 @@ BYPASS_CTF{nocturne_relay_155faf4e66694bf62f8d6094d2c275e6}
 
 ---
 
-### The Brick Tax (Steganography)
+### The Brick Tax
 
 - **Team:** NotSoSad
 - **Category:** Steganography
@@ -3560,11 +3560,11 @@ Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
 ---
 
-### The Colours We Lost (Steganography + OSINT, 150 pts, Author: ANSH-007)
+### The Colours We Lost
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** LSB / Stego, Heap / ROP Pwn, Geolocation / OSINT, SAT / Z3 Solver
 
@@ -3603,7 +3603,7 @@ Precision & Formatting: Verify exact coordinate precision requirements (3 decima
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Reed-Solomon / ECC, LSB / Stego, SAT / Z3 Solver
 
@@ -3714,7 +3714,7 @@ BYPASS_CTF{gr4v17y_h45_n0_jur15d1c710n}
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** RSA, LSB / Stego, Heap / ROP Pwn
 
@@ -3753,8 +3753,8 @@ Differential Frame Auditing: Flag near-duplicate frames with identical HUD metad
 
 - **Team:** NotSoSad
 - **Category:** Web
-- **Points:** 150
-- **Difficulty:** Medium
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, SQLi / Web
 
 ## Objective
@@ -3852,7 +3852,7 @@ Zero Trust in Client Gating: Never rely on UI conditional rendering (role === 'a
 
 ---
 
-### Paper Trail (Vantage Markets) — Web, 250 pts, Author: devjr
+### Paper Trail (Vantage Markets)
 
 - **Team:** NotSoSad
 - **Category:** Web

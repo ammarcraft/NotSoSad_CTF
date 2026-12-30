@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** AES-GCM, Lattice / LLL, RSA, GF(2) / Linear Algebra
 
 ## Objective

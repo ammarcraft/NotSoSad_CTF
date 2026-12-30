@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** RSA, LSB / Stego, ELF / Binary RE, Heap / ROP Pwn
 

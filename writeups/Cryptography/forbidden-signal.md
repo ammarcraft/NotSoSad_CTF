@@ -1,4 +1,4 @@
-# Forbidden Signal (Cryptography, Bypass CTF 2026–27, 150 pts, Author: Jack Sparrow)
+# Forbidden Signal
 
 - **Team:** NotSoSad
 - **Category:** Cryptography

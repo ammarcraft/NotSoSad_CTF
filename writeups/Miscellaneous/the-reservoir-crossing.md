@@ -2,8 +2,8 @@
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous
-- **Points:** 150
-- **Difficulty:** Hard
+- **Points:** 100
+- **Difficulty:** Easy
 - **Techniques:** RSA, RANSAC, ELF / Binary RE, Heap / ROP Pwn
 
 ## Objective

@@ -1,8 +1,8 @@
-# The Vaccine Courier (Cryptography, Bypass CTF 2026–27)
+# The Vaccine Courier
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Reed-Solomon / ECC, RANSAC
 

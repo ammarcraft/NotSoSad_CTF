@@ -1,4 +1,4 @@
-# Crosstalk (Forensics, Bypass CTF 2026–27, 200 pts, Author: devjr, 274 solves)
+# Crosstalk
 
 - **Team:** NotSoSad
 - **Category:** Forensics

@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** PCAP / Network, DSP / Audio, LSB / Stego, Heap / ROP Pwn
 

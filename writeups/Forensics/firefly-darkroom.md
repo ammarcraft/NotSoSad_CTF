@@ -1,8 +1,8 @@
-# Firefly Darkroom (Forensics, 150 pts, Author: jesuskixd)
+# Firefly Darkroom
 
 - **Team:** NotSoSad
 - **Category:** Forensics
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, GF(2) / Linear Algebra, Reed-Solomon / ECC, LSB / Stego
 

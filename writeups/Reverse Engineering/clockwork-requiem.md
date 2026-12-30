@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering
-- **Points:** 150
+- **Points:** 250
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 

@@ -1,8 +1,8 @@
-# The Colours We Lost (Steganography + OSINT, 150 pts, Author: ANSH-007)
+# The Colours We Lost
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** LSB / Stego, Heap / ROP Pwn, Geolocation / OSINT, SAT / Z3 Solver
 

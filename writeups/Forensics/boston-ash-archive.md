@@ -1,4 +1,4 @@
-# Boston Ash Archive (Forensics, 150 pts, Author: jesuskixd)
+# Boston Ash Archive
 
 - **Team:** NotSoSad
 - **Category:** Forensics

@@ -1,4 +1,4 @@
-# Tweaked (Reverse Engineering, 200 pts)
+# Tweaked
 
 - **Team:** NotSoSad
 - **Category:** Reverse Engineering

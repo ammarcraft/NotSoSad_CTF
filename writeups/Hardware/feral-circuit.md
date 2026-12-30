@@ -1,4 +1,4 @@
-# Feral Circuit (Hardware, 200 pts, Author: jesuskixd)
+# Feral Circuit
 
 - **Team:** NotSoSad
 - **Category:** Hardware

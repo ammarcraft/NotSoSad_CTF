@@ -1,4 +1,4 @@
-# Residual Signal (Misc, 250 pts, Author: devjr)
+# Residual Signal
 
 - **Team:** NotSoSad
 - **Category:** Miscellaneous

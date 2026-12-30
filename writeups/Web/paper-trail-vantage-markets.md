@@ -1,4 +1,4 @@
-# Paper Trail (Vantage Markets) — Web, 250 pts, Author: devjr
+# Paper Trail (Vantage Markets)
 
 - **Team:** NotSoSad
 - **Category:** Web

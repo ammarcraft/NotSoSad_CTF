@@ -1,4 +1,4 @@
-# The Last Witness (Hardware, 250 pts)
+# The Last Witness
 
 - **Team:** NotSoSad
 - **Category:** Hardware

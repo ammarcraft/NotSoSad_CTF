@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Steganography
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** RSA, LSB / Stego, Heap / ROP Pwn
 

@@ -1,4 +1,4 @@
-# The Broken Compass (Cryptography, Bypass CTF 2026–27)
+# The Broken Compass
 
 - **Team:** NotSoSad
 - **Category:** Cryptography

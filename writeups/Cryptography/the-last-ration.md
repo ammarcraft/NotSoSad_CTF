@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** Cryptography
-- **Points:** 150
+- **Points:** 200
 - **Difficulty:** Hard
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Heap / ROP Pwn
 

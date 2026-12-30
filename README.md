@@ -3,7 +3,7 @@
 Official unified technical writeup archive and ancient-cartography interactive showcase for **Team NotSoSad** at **Bypass CTF 2026–27**.
 
 - **Unique Challenges Solved:** 73
-- **Total Score:** 12,130 pts *(12,150 gross − 20 hint deduction)*
+- **Total Score:** 12,080 pts *(12,100 gross − 20 hint deduction)*
 - **Final Rank:** #72
 - **Live Showcase:** Build & deploy `web/` to GitHub Pages, Vercel, or Netlify (`https://ammarcraft.github.io/NotSoSad_CTF/`)
 
@@ -45,7 +45,7 @@ NotSoSad_CTF/
 | Reverse Engineering | 6 | [`writeups/Reverse Engineering/`](writeups/Reverse%20Engineering/) |
 | Steganography | 9 | [`writeups/Steganography/`](writeups/Steganography/) |
 | Web | 4 | [`writeups/Web/`](writeups/Web/) |
-| **Total** | **73** | **12,130 pts (after −20 hint adjustment)** |
+| **Total** | **73** | **12,080 pts (after −20 hint adjustment)** |
 
 ---
 

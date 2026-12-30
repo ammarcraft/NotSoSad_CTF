@@ -1,4 +1,4 @@
-# VANTAGE (Cryptography, 200 pts)
+# VANTAGE
 
 - **Team:** NotSoSad
 - **Category:** Cryptography

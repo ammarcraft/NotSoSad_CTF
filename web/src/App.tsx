@@ -215,19 +215,9 @@ export const App: React.FC = () => {
                       className={`challenge-card card-${ch.difficulty}`}
                       onClick={() => setActiveChallenge(ch)}
                     >
-                      <div>
-                        <div className="card-top">
-                          <h3 className="card-title">{ch.title}</h3>
-                          <span className="card-pts">{ch.points} pts</span>
-                        </div>
-                        <p className="card-summary">{ch.summary}</p>
-                      </div>
-                      <div className="card-tags">
-                        {ch.techniques.slice(0, 3).map((tech) => (
-                          <span key={tech} className="card-tag">
-                            {tech}
-                          </span>
-                        ))}
+                      <div className="card-top">
+                        <h3 className="card-title">{ch.title}</h3>
+                        <span className="card-pts">{ch.points} PTS</span>
                       </div>
                     </button>
                   ))}

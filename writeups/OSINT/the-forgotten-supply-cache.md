@@ -2,7 +2,7 @@
 
 - **Team:** NotSoSad
 - **Category:** OSINT
-- **Points:** 200
+- **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** Heap / ROP Pwn, Geolocation / OSINT
 
