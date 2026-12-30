@@ -4348,47 +4348,6 @@ Systematic Forensics analysis and verification resolved Quarantine Ward Six.
 
 ---
 
-### Saint Mary's Circuit
-
-- **Team:** NotSoSad
-- **Category:** Forensics
-- **Points:** 150
-- **Difficulty:** Hard
-- **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
-
-## Challenge Description
-> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-File: Artifact required
-
-## Triage & Core Vulnerability Summary
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-## Chronological Investigation & Execution
-### Step 1: Saint Mary's Circuit
-Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving
-
-### Step 2: Executive Summary
-Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).
-
-### Step 3: Step-by-Step Technical Walkthrough
-3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.
-
-### Step 4: Lessons Learned
-Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.
-
-## Verified Flag
-```text
-BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}
-```
-
-## Takeaway
-Systematic Forensics analysis and verification resolved Saint Mary's Circuit.
-
----
-
 ### Seattle Subway Echo
 
 - **Team:** NotSoSad
@@ -4845,44 +4804,6 @@ BYPASS_CTF{B4UD_R4T3_1S_NOT_G1V3N}
 
 ## Takeaway
 Deterministic verification across all Hardware stages recovered Dead Air.
-
----
-
-### Emergency Interlock
-
-- **Team:** NotSoSad
-- **Category:** Hardware
-- **Points:** 100
-- **Difficulty:** Easy
-- **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio
-
-## Challenge Description
-> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-File: Artifact required
-
-## Triage & Core Vulnerability Summary
-Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
-
-## Chronological Investigation & Execution
-### Step 1: Emergency Interlock
-Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain
-
-### Step 2: Executive Summary
-Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).
-
-### Step 3: Lessons Learned
-Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.
-
-## Verified Flag
-```text
-BYPASS_CTF{0n3_m0r3_h34r78347}
-```
-
-## Takeaway
-Systematic Hardware analysis and verification resolved Emergency Interlock.
 
 ---
 
@@ -7804,6 +7725,44 @@ Deterministic verification across all Reverse Engineering stages recovered Clock
 
 ---
 
+### Emergency Interlock
+
+- **Team:** NotSoSad
+- **Category:** Reverse Engineering
+- **Points:** 100
+- **Difficulty:** Easy
+- **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio
+
+## Challenge Description
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+File: Artifact required
+
+## Triage & Core Vulnerability Summary
+Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+## Chronological Investigation & Execution
+### Step 1: Emergency Interlock
+Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain
+
+### Step 2: Executive Summary
+Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).
+
+### Step 3: Lessons Learned
+Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.
+
+## Verified Flag
+```text
+BYPASS_CTF{0n3_m0r3_h34r78347}
+```
+
+## Takeaway
+Systematic Hardware analysis and verification resolved Emergency Interlock.
+
+---
+
 ### Hollow Automation
 
 - **Team:** NotSoSad
@@ -8019,6 +7978,47 @@ BYPASS_CTF{7h3_8r0k3n_9473_r3m3m83r5}
 
 ## Takeaway
 Deterministic verification across all Reverse Engineering stages recovered Pittsburgh Checkpoint.
+
+---
+
+### Saint Mary's Circuit
+
+- **Team:** NotSoSad
+- **Category:** Reverse Engineering
+- **Points:** 150
+- **Difficulty:** Hard
+- **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
+
+## Challenge Description
+> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+File: Artifact required
+
+## Triage & Core Vulnerability Summary
+Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
+
+## Chronological Investigation & Execution
+### Step 1: Saint Mary's Circuit
+Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving
+
+### Step 2: Executive Summary
+Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).
+
+### Step 3: Step-by-Step Technical Walkthrough
+3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.
+
+### Step 4: Lessons Learned
+Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.
+
+## Verified Flag
+```text
+BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}
+```
+
+## Takeaway
+Systematic Forensics analysis and verification resolved Saint Mary's Circuit.
 
 ---
 

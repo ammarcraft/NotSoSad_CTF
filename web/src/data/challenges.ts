@@ -2439,62 +2439,6 @@ export const CHALLENGES: ChallengeWriteup[] = [
     ]
   },
   {
-    "id": "forensics-saint-mary-s-circuit",
-    "slug": "saint-mary-s-circuit",
-    "title": "Saint Mary's Circuit",
-    "category": "Forensics",
-    "points": 150,
-    "difficulty": "hard",
-    "flag": "BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}",
-    "techniques": [
-      "GF(2) / Linear Algebra",
-      "Reed-Solomon / ECC",
-      "VCD / Logic Trace",
-      "Heap / ROP Pwn"
-    ],
-    "takeaway": "Systematic Forensics analysis and verification resolved Saint Mary's Circuit.",
-    "pipeline": [
-      {
-        "label": "Saint Mary's Circuit",
-        "detail": "Approach-First Hardware & "
-      },
-      {
-        "label": "Executive Summary",
-        "detail": "Saint Mary's Circuit is a "
-      },
-      {
-        "label": "Step-by-Step Technic",
-        "detail": "3.1 Layer 1 — CONFIG9 Cali"
-      },
-      {
-        "label": "Lessons Learned",
-        "detail": "Solver Reusability: Modula"
-      }
-    ],
-    "markdown": "# Saint Mary's Circuit\n\n- **Team:** NotSoSad\n- **Category:** Forensics\n- **Points:** 150\n- **Difficulty:** Hard\n- **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn\n\n## Challenge Description\n> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\nFile: Artifact required\n\n## Triage & Core Vulnerability Summary\nFigure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n## Chronological Investigation & Execution\n### Step 1: Saint Mary's Circuit\nApproach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving\n\n### Step 2: Executive Summary\nSaint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).\n\n### Step 3: Step-by-Step Technical Walkthrough\n3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.\n\n### Step 4: Lessons Learned\nSolver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.\n\n## Verified Flag\n```text\nBYPASS_CTF{7h3_pul53_r3fu53d_70_d13}\n```\n\n## Takeaway\nSystematic Forensics analysis and verification resolved Saint Mary's Circuit.\n",
-    "description": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "overview": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "mechanism": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "steps": [
-      {
-        "title": "Saint Mary's Circuit",
-        "explanation": "Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving"
-      },
-      {
-        "title": "Executive Summary",
-        "explanation": "Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd)."
-      },
-      {
-        "title": "Step-by-Step Technical Walkthrough",
-        "explanation": "3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload."
-      },
-      {
-        "title": "Lessons Learned",
-        "explanation": "Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py."
-      }
-    ]
-  },
-  {
     "id": "forensics-seattle-subway-echo",
     "slug": "seattle-subway-echo",
     "title": "Seattle Subway Echo",
@@ -2759,54 +2703,6 @@ export const CHALLENGES: ChallengeWriteup[] = [
             "caption": "Descrambling Flag Recovery"
           }
         ]
-      }
-    ]
-  },
-  {
-    "id": "hardware-emergency-interlock",
-    "slug": "emergency-interlock",
-    "title": "Emergency Interlock",
-    "category": "Hardware",
-    "points": 100,
-    "difficulty": "easy",
-    "flag": "BYPASS_CTF{0n3_m0r3_h34r78347}",
-    "techniques": [
-      "GF(2) / Linear Algebra",
-      "RANSAC",
-      "VCD / Logic Trace",
-      "DSP / Audio"
-    ],
-    "takeaway": "Systematic Hardware analysis and verification resolved Emergency Interlock.",
-    "pipeline": [
-      {
-        "label": "Emergency Interlock",
-        "detail": "Approach-First Hardware & "
-      },
-      {
-        "label": "Executive Summary",
-        "detail": "Emergency Interlock is a h"
-      },
-      {
-        "label": "Lessons Learned",
-        "detail": "Per-Module Physical Calibr"
-      }
-    ],
-    "markdown": "# Emergency Interlock\n\n- **Team:** NotSoSad\n- **Category:** Hardware\n- **Points:** 100\n- **Difficulty:** Easy\n- **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio\n\n## Challenge Description\n> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\nFile: Artifact required\n\n## Triage & Core Vulnerability Summary\nFigure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n## Chronological Investigation & Execution\n### Step 1: Emergency Interlock\nApproach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain\n\n### Step 2: Executive Summary\nEmergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).\n\n### Step 3: Lessons Learned\nPer-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.\n\n## Verified Flag\n```text\nBYPASS_CTF{0n3_m0r3_h34r78347}\n```\n\n## Takeaway\nSystematic Hardware analysis and verification resolved Emergency Interlock.\n",
-    "description": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "overview": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "mechanism": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
-    "steps": [
-      {
-        "title": "Emergency Interlock",
-        "explanation": "Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain"
-      },
-      {
-        "title": "Executive Summary",
-        "explanation": "Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd)."
-      },
-      {
-        "title": "Lessons Learned",
-        "explanation": "Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads."
       }
     ]
   },
@@ -4445,6 +4341,54 @@ export const CHALLENGES: ChallengeWriteup[] = [
     ]
   },
   {
+    "id": "reverse-engineering-emergency-interlock",
+    "slug": "emergency-interlock",
+    "title": "Emergency Interlock",
+    "category": "Reverse Engineering",
+    "points": 100,
+    "difficulty": "easy",
+    "flag": "BYPASS_CTF{0n3_m0r3_h34r78347}",
+    "techniques": [
+      "GF(2) / Linear Algebra",
+      "RANSAC",
+      "VCD / Logic Trace",
+      "DSP / Audio"
+    ],
+    "takeaway": "Systematic Hardware analysis and verification resolved Emergency Interlock.",
+    "pipeline": [
+      {
+        "label": "Emergency Interlock",
+        "detail": "Approach-First Reverse Engineering & "
+      },
+      {
+        "label": "Executive Summary",
+        "detail": "Emergency Interlock is a h"
+      },
+      {
+        "label": "Lessons Learned",
+        "detail": "Per-Module Physical Calibr"
+      }
+    ],
+    "markdown": "# Emergency Interlock\n\n- **Team:** NotSoSad\n- **Category:** Reverse Engineering\n- **Points:** 100\n- **Difficulty:** Easy\n- **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio\n\n## Challenge Description\n> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\nFile: Artifact required\n\n## Triage & Core Vulnerability Summary\nFigure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n## Chronological Investigation & Execution\n### Step 1: Emergency Interlock\nApproach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain\n\n### Step 2: Executive Summary\nEmergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).\n\n### Step 3: Lessons Learned\nPer-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.\n\n## Verified Flag\n```text\nBYPASS_CTF{0n3_m0r3_h34r78347}\n```\n\n## Takeaway\nSystematic Hardware analysis and verification resolved Emergency Interlock.\n",
+    "description": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "overview": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "mechanism": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "steps": [
+      {
+        "title": "Emergency Interlock",
+        "explanation": "Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain"
+      },
+      {
+        "title": "Executive Summary",
+        "explanation": "Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd)."
+      },
+      {
+        "title": "Lessons Learned",
+        "explanation": "Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads."
+      }
+    ]
+  },
+  {
     "id": "reverse-engineering-hollow-automation",
     "slug": "hollow-automation",
     "title": "Hollow Automation",
@@ -4700,6 +4644,62 @@ export const CHALLENGES: ChallengeWriteup[] = [
           "language": "python",
           "content": "import hashlib\nimport struct\nimport json\nfrom pathlib import Path\n\nb = Path(\"Pittsburgh_Checkpoint.cvm\").read_bytes()\nassert b[:4] == b\"CVM9\"\n\nn = struct.unpack_from(\"<I\", b, 4)[0]\ndoc = json.loads(b[8:8+n])\n\nprint(\"=== PITTSBURGH CHECKPOINT ===\")\nprint(\"Magic:\", b[:4])\nprint(\"File size:\", len(b), \"bytes\")\nprint(\"SHA256:\", hashlib.sha256(b).hexdigest())\nprint(\"JSON header:\", n, \"bytes\")\nprint(\"VM modules:\", len(doc[\"modules\"]))\nprint(\"Programs:\", sum(len(m[\"programs\"]) for m in doc[\"modules\"]))\nprint(\"Bytecode:\", doc[\"bytecode_length\"], \"bytes\")\nprint(\"Container parsed successfully.\")"
         }
+      }
+    ]
+  },
+  {
+    "id": "reverse-engineering-saint-mary-s-circuit",
+    "slug": "saint-mary-s-circuit",
+    "title": "Saint Mary's Circuit",
+    "category": "Reverse Engineering",
+    "points": 150,
+    "difficulty": "hard",
+    "flag": "BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}",
+    "techniques": [
+      "GF(2) / Linear Algebra",
+      "Reed-Solomon / ECC",
+      "VCD / Logic Trace",
+      "Heap / ROP Pwn"
+    ],
+    "takeaway": "Systematic Forensics analysis and verification resolved Saint Mary's Circuit.",
+    "pipeline": [
+      {
+        "label": "Saint Mary's Circuit",
+        "detail": "Approach-First Hardware & "
+      },
+      {
+        "label": "Executive Summary",
+        "detail": "Saint Mary's Circuit is a "
+      },
+      {
+        "label": "Step-by-Step Technic",
+        "detail": "3.1 Layer 1 — CONFIG9 Cali"
+      },
+      {
+        "label": "Lessons Learned",
+        "detail": "Solver Reusability: Modula"
+      }
+    ],
+    "markdown": "# Saint Mary's Circuit\n\n- **Team:** NotSoSad\n- **Category:** Reverse Engineering\n- **Points:** 150\n- **Difficulty:** Hard\n- **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn\n\n## Challenge Description\n> Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\nFile: Artifact required\n\n## Triage & Core Vulnerability Summary\nFigure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n**Core Mechanism:** Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.\n\n## Chronological Investigation & Execution\n### Step 1: Saint Mary's Circuit\nApproach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving\n\n### Step 2: Executive Summary\nSaint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd).\n\n### Step 3: Step-by-Step Technical Walkthrough\n3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload.\n\n### Step 4: Lessons Learned\nSolver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py.\n\n## Verified Flag\n```text\nBYPASS_CTF{7h3_pul53_r3fu53d_70_d13}\n```\n\n## Takeaway\nSystematic Forensics analysis and verification resolved Saint Mary's Circuit.\n",
+    "description": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "overview": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "mechanism": "Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.",
+    "steps": [
+      {
+        "title": "Saint Mary's Circuit",
+        "explanation": "Approach-First Hardware & Digital Logic Forensics: CONFIG9/SEALED9 Hamming(12,8) Unwrapping, stage2.vcd Bus Calibration & 21-Record Chained FWR3 Solving"
+      },
+      {
+        "title": "Executive Summary",
+        "explanation": "Saint Mary's Circuit is a three-layer hardware logic-analyzer challenge packaged as an IEEE 1364 VCD capture (Saint_Marys_Circuit.vcd, 662 KB; handout path Round 1/ctf/misc/Saint_Marys_Circuit.vcd)."
+      },
+      {
+        "title": "Step-by-Step Technical Walkthrough",
+        "explanation": "3.1 Layer 1 — CONFIG9 Calibration, Hamming(12,8) & SEALED9 Decryption Parsing Saint_Marys_Circuit.vcd (662 KB) reveals CONFIG9 metadata and a SEALED9 encrypted payload."
+      },
+      {
+        "title": "Lessons Learned",
+        "explanation": "Solver Reusability: Modularize FWR3/VCD solvers across challenges—12 of the sub-puzzles in Saint Mary's Circuit were solved immediately by reusing Ferrite_Cathedral/solver.py."
       }
     ]
   },

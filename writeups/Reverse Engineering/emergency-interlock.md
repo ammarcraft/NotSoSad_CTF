@@ -1,7 +1,7 @@
 # Emergency Interlock
 
 - **Team:** NotSoSad
-- **Category:** Hardware
+- **Category:** Reverse Engineering
 - **Points:** 100
 - **Difficulty:** Easy
 - **Techniques:** GF(2) / Linear Algebra, RANSAC, VCD / Logic Trace, DSP / Audio

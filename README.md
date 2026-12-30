@@ -37,12 +37,12 @@ NotSoSad_CTF/
 | Category | Solved | Writeup Directory |
 |---|---:|---|
 | Cryptography | 16 | [`writeups/Cryptography/`](writeups/Cryptography/) |
-| Forensics | 17 | [`writeups/Forensics/`](writeups/Forensics/) |
-| Hardware | 5 | [`writeups/Hardware/`](writeups/Hardware/) |
+| Forensics | 16 | [`writeups/Forensics/`](writeups/Forensics/) |
+| Hardware | 4 | [`writeups/Hardware/`](writeups/Hardware/) |
 | Miscellaneous | 9 | [`writeups/Miscellaneous/`](writeups/Miscellaneous/) |
 | OSINT | 6 | [`writeups/OSINT/`](writeups/OSINT/) |
 | PWN | 2 | [`writeups/PWN/`](writeups/PWN/) |
-| Reverse Engineering | 6 | [`writeups/Reverse Engineering/`](writeups/Reverse%20Engineering/) |
+| Reverse Engineering | 8 | [`writeups/Reverse Engineering/`](writeups/Reverse%20Engineering/) |
 | Steganography | 8 | [`writeups/Steganography/`](writeups/Steganography/) |
 | Web | 4 | [`writeups/Web/`](writeups/Web/) |
 | **Total** | **73** | **12,080 pts (after −20 hint adjustment)** |

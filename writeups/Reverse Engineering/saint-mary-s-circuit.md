@@ -1,7 +1,7 @@
 # Saint Mary's Circuit
 
 - **Team:** NotSoSad
-- **Category:** Forensics
+- **Category:** Reverse Engineering
 - **Points:** 150
 - **Difficulty:** Hard
 - **Techniques:** GF(2) / Linear Algebra, Reed-Solomon / ECC, VCD / Logic Trace, Heap / ROP Pwn
