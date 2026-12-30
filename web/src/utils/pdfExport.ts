@@ -60,21 +60,85 @@ async function loadImage(src: string): Promise<LoadedImg | null> {
   }
 }
 
-function drawCompassRose(doc: jsPDF, cx: number, cy: number, r: number, strokeCol: [number, number, number], fillCol?: [number, number, number]): void {
-  doc.setDrawColor(...strokeCol);
+function drawCompassRose(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  r: number,
+  inkLight: [number, number, number],
+  inkDark: [number, number, number],
+  showLabels = true
+): void {
+  // Concentric degree rings
+  doc.setDrawColor(...inkLight);
   doc.setLineWidth(0.35);
   doc.circle(cx, cy, r);
-  doc.circle(cx, cy, r * 0.78);
-  // Cardinal crosshairs & diagonals
-  for (let i = 0; i < 8; i++) {
-    const ang = (i * Math.PI) / 4;
-    const len = i % 2 === 0 ? r * 1.1 : r * 0.85;
-    doc.line(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+  doc.setLineWidth(0.2);
+  doc.circle(cx, cy, r * 0.88);
+  doc.circle(cx, cy, r * 0.62);
+
+  // 36 subtle degree tick marks around outer ring
+  for (let i = 0; i < 36; i++) {
+    const ang = (i * Math.PI) / 18;
+    const inner = i % 3 === 0 ? r * 0.88 : r * 0.93;
+    doc.setLineWidth(i % 9 === 0 ? 0.4 : 0.16);
+    doc.line(
+      cx + Math.cos(ang) * inner,
+      cy + Math.sin(ang) * inner,
+      cx + Math.cos(ang) * r,
+      cy + Math.sin(ang) * r
+    );
   }
-  if (fillCol) {
-    doc.setFillColor(...fillCol);
-    doc.triangle(cx, cy - r * 0.95, cx - r * 0.14, cy, cx + r * 0.14, cy, 'F');
-    doc.triangle(cx, cy + r * 0.95, cx - r * 0.14, cy, cx + r * 0.14, cy, 'S');
+
+  // Secondary intercardinal 4-point star (NE, SE, SW, NW)
+  for (let i = 0; i < 4; i++) {
+    const ang = Math.PI / 4 + (i * Math.PI) / 2;
+    const tip = r * 0.72;
+    const side = r * 0.13;
+    const tx = cx + Math.cos(ang) * tip;
+    const ty = cy + Math.sin(ang) * tip;
+    const lx = cx + Math.cos(ang + Math.PI / 2) * side;
+    const ly = cy + Math.sin(ang + Math.PI / 2) * side;
+    const rx = cx + Math.cos(ang - Math.PI / 2) * side;
+    const ry = cy + Math.sin(ang - Math.PI / 2) * side;
+    doc.setFillColor(...inkLight);
+    doc.triangle(cx, cy, tx, ty, lx, ly, 'F');
+    doc.setDrawColor(...inkDark);
+    doc.setLineWidth(0.18);
+    doc.triangle(cx, cy, tx, ty, rx, ry, 'S');
+  }
+
+  // Primary cardinal 4-point star (N, E, S, W)
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2 - Math.PI / 2;
+    const tip = r * 0.96;
+    const side = r * 0.16;
+    const tx = cx + Math.cos(ang) * tip;
+    const ty = cy + Math.sin(ang) * tip;
+    const lx = cx + Math.cos(ang + Math.PI / 2) * side;
+    const ly = cy + Math.sin(ang + Math.PI / 2) * side;
+    const rx = cx + Math.cos(ang - Math.PI / 2) * side;
+    const ry = cy + Math.sin(ang - Math.PI / 2) * side;
+    doc.setFillColor(...inkDark);
+    doc.triangle(cx, cy, tx, ty, lx, ly, 'F');
+    doc.setFillColor(...inkLight);
+    doc.triangle(cx, cy, tx, ty, rx, ry, 'F');
+  }
+
+  // Center brass pivot
+  doc.setFillColor(...inkDark);
+  doc.circle(cx, cy, r * 0.08, 'F');
+  doc.setFillColor(229, 206, 164);
+  doc.circle(cx, cy, r * 0.035, 'F');
+
+  if (showLabels) {
+    doc.setFont('times', 'bold');
+    doc.setFontSize(Math.max(7, r * 0.2));
+    doc.setTextColor(...inkDark);
+    doc.text('N', cx, cy - r - 2.2, { align: 'center' });
+    doc.text('S', cx, cy + r + 4.4, { align: 'center' });
+    doc.text('E', cx + r + 3.2, cy + 1.2, { align: 'center' });
+    doc.text('W', cx - r - 3.6, cy + 1.2, { align: 'center' });
   }
 }
 
@@ -82,55 +146,58 @@ function paintParchmentPage(doc: jsPDF, pageNum?: number): void {
   const w = doc.internal.pageSize.getWidth();
   const h = doc.internal.pageSize.getHeight();
 
-  // Warm aged parchment base
-  doc.setFillColor(238, 222, 186);
+  // Deeper vintage aged parchment outer wash
+  doc.setFillColor(199, 165, 112);
   doc.rect(0, 0, w, h, 'F');
 
-  // Soft sepia vignette border wash
-  doc.setDrawColor(214, 184, 132);
-  doc.setLineWidth(14);
-  doc.rect(0, 0, w, h);
-  doc.setDrawColor(196, 160, 104);
-  doc.setLineWidth(5);
-  doc.rect(0, 0, w, h);
+  // Tea-stained edge vignette layering
+  doc.setFillColor(212, 182, 132);
+  doc.roundedRect(2.5, 2.5, w - 5, h - 5, 2, 2, 'F');
+  doc.setFillColor(222, 196, 150);
+  doc.roundedRect(5.5, 5.5, w - 11, h - 11, 1.5, 1.5, 'F');
 
-  // Inner lighter vellum sheet
-  doc.setFillColor(244, 232, 203);
+  // Seamless single-column aged vellum sheet (NO center vertical seam/gap!)
+  doc.setFillColor(231, 209, 168);
   doc.rect(9, 9, w - 18, h - 18, 'F');
 
-  // Faint cartographic rhumb-line watermark
-  doc.setDrawColor(176, 146, 100);
-  doc.setLineWidth(0.15);
-  doc.line(9, h / 2, w - 9, h / 2);
-  doc.line(w / 2, 9, w / 2, h - 9);
-  doc.circle(w / 2, h / 2, 42);
-  doc.circle(w / 2, h / 2, 62);
+  // Subtle deterministic paper fiber speckles (very light sepia)
+  doc.setFillColor(196, 168, 122);
+  for (let i = 0; i < 65; i++) {
+    const sx = 12 + ((i * 37 + (pageNum ?? 0) * 19) % Math.floor(w - 24));
+    const sy = 12 + ((i * 53 + (pageNum ?? 0) * 29) % Math.floor(h - 24));
+    doc.circle(sx, sy, (i % 3 === 0 ? 0.45 : 0.25), 'F');
+  }
 
-  // Double-line dark umber / brass cartographic frame
-  doc.setDrawColor(90, 57, 33);
-  doc.setLineWidth(0.8);
+  // Crisp low-contrast cartographic compass rose watermark centered behind text
+  drawCompassRose(doc, w / 2, h / 2, 38, [212, 188, 146], [202, 174, 128], true);
+
+  // Double-line dark umber / antique brass cartographic frame
+  doc.setDrawColor(74, 46, 26);
+  doc.setLineWidth(0.95);
   doc.rect(9, 9, w - 18, h - 18);
 
-  doc.setDrawColor(154, 116, 56);
-  doc.setLineWidth(0.35);
-  doc.rect(11.5, 11.5, w - 23, h - 23);
+  doc.setDrawColor(140, 101, 44);
+  doc.setLineWidth(0.4);
+  doc.rect(11.6, 11.6, w - 23.2, h - 23.2);
 
-  // Corner filigree diamonds
+  // Corner filigree ornaments (double-nested squares)
   const corners = [
-    [11.5, 11.5],
-    [w - 11.5, 11.5],
-    [11.5, h - 11.5],
-    [w - 11.5, h - 11.5],
+    [11.6, 11.6],
+    [w - 11.6, 11.6],
+    [11.6, h - 11.6],
+    [w - 11.6, h - 11.6],
   ];
-  doc.setFillColor(90, 57, 33);
   for (const [cx, cy] of corners) {
-    doc.rect(cx - 1.3, cy - 1.3, 2.6, 2.6, 'F');
+    doc.setFillColor(74, 46, 26);
+    doc.rect(cx - 1.5, cy - 1.5, 3, 3, 'F');
+    doc.setFillColor(198, 155, 72);
+    doc.rect(cx - 0.65, cy - 0.65, 1.3, 1.3, 'F');
   }
 
   if (pageNum !== undefined) {
     doc.setFont('times', 'italic');
     doc.setFontSize(8.5);
-    doc.setTextColor(102, 72, 42);
+    doc.setTextColor(92, 62, 34);
     doc.text(`Team NotSoSad  ·  Bypass CTF 2026–27  ·  Page ${pageNum}`, w / 2, h - 13.5, { align: 'center' });
   }
 }
@@ -377,7 +444,7 @@ export async function exportCompletePdf(
 
   // === COVER PAGE ===
   paintParchmentPage(doc);
-  drawCompassRose(doc, pageW / 2, 108, 30, [154, 116, 56], [127, 41, 32]);
+  drawCompassRose(doc, pageW / 2, 108, 28, [168, 126, 52], [116, 46, 30], true);
 
   doc.setFont('times', 'bold');
   doc.setFontSize(13);
