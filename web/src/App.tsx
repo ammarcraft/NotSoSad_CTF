@@ -7,6 +7,7 @@ import { ChallengeWriteup } from './types';
 import { InteractiveCompass } from './components/InteractiveCompass';
 import { AboutTeamDrawer } from './components/AboutTeamDrawer';
 import { ChallengeReaderModal } from './components/ChallengeReaderModal';
+import { HeaderOcean } from './components/HeaderOcean';
 import { exportCompletePdf } from './utils/pdfExport';
 
 const CATEGORY_ORDER = [
@@ -106,6 +107,7 @@ export const App: React.FC = () => {
   return (
     <>
       <header className="atlas-header">
+        <HeaderOcean />
         <div className="atlas-header-inner">
           {/* Top-left Brand Mark */}
           <div className="brand-mark">
