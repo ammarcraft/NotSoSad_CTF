@@ -1,14 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Download, Music, Search, Users, VolumeX } from 'lucide-react';
 import { MusicMode, startAmbientMusic, stopAmbientMusic } from './utils/audioEngine';
 import { CHALLENGES } from './data/challenges';
 import { CTF_META } from './data/team';
 import { ChallengeWriteup } from './types';
 import { InteractiveCompass } from './components/InteractiveCompass';
-import { AboutTeamDrawer } from './components/AboutTeamDrawer';
-import { ChallengeReaderModal } from './components/ChallengeReaderModal';
 import { HeaderOcean } from './components/HeaderOcean';
-import { exportCompletePdf } from './utils/pdfExport';
+
+const AboutTeamDrawer = React.lazy(() =>
+  import('./components/AboutTeamDrawer').then((m) => ({ default: m.AboutTeamDrawer }))
+);
+const ChallengeReaderModal = React.lazy(() =>
+  import('./components/ChallengeReaderModal').then((m) => ({ default: m.ChallengeReaderModal }))
+);
 
 const CATEGORY_ORDER = [
   'Cryptography',
@@ -45,7 +49,16 @@ export const App: React.FC = () => {
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 110);
+    let tick = false;
+    const onScroll = () => {
+      if (tick) return;
+      tick = true;
+      window.requestAnimationFrame(() => {
+        const next = window.scrollY > 110;
+        setIsScrolled((prev) => (prev === next ? prev : next));
+        tick = false;
+      });
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -74,8 +87,10 @@ export const App: React.FC = () => {
     return ['All', ...ordered, ...extras];
   }, []);
 
+  const deferredSearch = useDeferredValue(search);
+
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return CHALLENGES.filter((ch) => {
       if (selectedCategory !== 'All' && ch.category !== selectedCategory) return false;
       if (!q) return true;
@@ -88,7 +103,7 @@ export const App: React.FC = () => {
         ch.techniques.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [search, selectedCategory]);
+  }, [deferredSearch, selectedCategory]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, ChallengeWriteup[]>();
@@ -317,6 +332,7 @@ export const App: React.FC = () => {
         onClick={async () => {
           setExportingAll(true);
           try {
+            const { exportCompletePdf } = await import('./utils/pdfExport');
             await exportCompletePdf(CHALLENGES, CTF_META);
           } finally {
             setExportingAll(false);
@@ -328,14 +344,18 @@ export const App: React.FC = () => {
         {exportingAll ? 'Rendering Parchment PDF…' : 'Download Complete Writeup (PDF)'}
       </button>
 
-      {/* Challenge Reader Modal */}
-      <ChallengeReaderModal
-        challenge={activeChallenge}
-        onClose={() => setActiveChallenge(null)}
-      />
+      {/* Lazy-Loaded Challenge Reader Modal */}
+      <Suspense fallback={null}>
+        <ChallengeReaderModal
+          challenge={activeChallenge}
+          onClose={() => setActiveChallenge(null)}
+        />
+      </Suspense>
 
-      {/* Top-Right About Team Drawer */}
-      <AboutTeamDrawer open={teamOpen} onClose={() => setTeamOpen(false)} sfxMuted={!musicOn} />
+      {/* Lazy-Loaded About Team Scroll Modal */}
+      <Suspense fallback={null}>
+        <AboutTeamDrawer open={teamOpen} onClose={() => setTeamOpen(false)} sfxMuted={!musicOn} />
+      </Suspense>
     </>
   );
 };

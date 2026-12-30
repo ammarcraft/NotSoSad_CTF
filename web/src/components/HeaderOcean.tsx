@@ -25,6 +25,8 @@ export const HeaderOcean: React.FC = () => {
     let time = 0;
     let shipX = 140;
     let lastPointerX: number | null = null;
+    let isVisible = true;
+    let isIntersecting = true;
     const ripples: Ripple[] = [];
 
     const resize = () => {
@@ -32,7 +34,7 @@ export const HeaderOcean: React.FC = () => {
       const rect = headerEl.getBoundingClientRect();
       width = Math.max(300, Math.floor(rect.width));
       height = Math.max(54, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -231,23 +233,61 @@ export const HeaderOcean: React.FC = () => {
 
     let lastTs = performance.now();
     const tick = (ts: number) => {
+      if (!isVisible || !isIntersecting || reducedMotion) {
+        rafId = 0;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
       renderFrame(dt);
       rafId = window.requestAnimationFrame(tick);
     };
 
-    if (!reducedMotion) {
-      rafId = window.requestAnimationFrame(tick);
+    const startLoop = () => {
+      if (!rafId && isVisible && isIntersecting && !reducedMotion) {
+        lastTs = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      isVisible = !document.hidden;
+      if (isVisible) startLoop();
+      else stopLoop();
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (headerEl && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          isIntersecting = entries.some((e) => e.isIntersecting);
+          if (isIntersecting) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0 }
+      );
+      observer.observe(headerEl);
     }
 
+    startLoop();
+
     window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     headerEl?.addEventListener('mousemove', onPointerMove, { passive: true });
     headerEl?.addEventListener('mouseleave', onPointerLeave, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      stopLoop();
+      observer?.disconnect();
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       headerEl?.removeEventListener('mousemove', onPointerMove);
       headerEl?.removeEventListener('mouseleave', onPointerLeave);
     };

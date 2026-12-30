@@ -16,7 +16,6 @@ import {
 import { ChallengeWriteup, ScreenshotEntry, ScriptEntry } from '../types';
 import { CartographyPipeline } from './CartographyPipeline';
 import { RichText } from './RichText';
-import { exportChallengeMarkdown, exportChallengePdf } from '../utils/pdfExport';
 
 interface Props {
   challenge: ChallengeWriteup | null;
@@ -402,6 +401,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
                               src={shot.src}
                               alt={shot.caption}
                               loading="lazy"
+                              decoding="async"
                               style={{
                                 width: '100%',
                                 height: 'auto',
@@ -478,7 +478,10 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
           </span>
           <div style={{ display: 'flex', gap: '0.6rem' }}>
             <button
-              onClick={() => exportChallengeMarkdown(challenge)}
+              onClick={async () => {
+                const { exportChallengeMarkdown } = await import('../utils/pdfExport');
+                exportChallengeMarkdown(challenge);
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -502,6 +505,7 @@ export const ChallengeReaderModal: React.FC<Props> = ({ challenge, onClose }) =>
               onClick={async () => {
                 setExportingPdf(true);
                 try {
+                  const { exportChallengePdf } = await import('../utils/pdfExport');
                   await exportChallengePdf(challenge);
                 } finally {
                   setExportingPdf(false);
