@@ -23,7 +23,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 Inspecting the RIFF chunks with Python revealed the `MRCY` chunk containing the register parameters (`sample_rate: 24000`, `symbol_frames: 96`, `symbols_per_page: 35`, `page_count: 980`, `field: 257`, `compressed_bytes: 23514`, `capture_offset_frames: 3292800`).
 
 ```bash
-mkdir -p mercy && tar -tzvf media_1798298015932_a388ea42.gz && tar -xzvf media_1798298015932_a388ea42.gz -C mercy && ls -la mercy
+mkdir -p mercy && tar -tzvf challenge_artifact && tar -xzvf challenge_artifact -C mercy && ls -la mercy
 ```
 
 - Screenshot: Wav Register Inspection (`./evidence/mercy-s-last-resonance/01-wav-register-inspection.png`)

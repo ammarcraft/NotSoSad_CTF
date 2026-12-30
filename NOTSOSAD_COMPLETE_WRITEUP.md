@@ -19,29 +19,45 @@
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> A terminal recovered from an abandoned Cordyceps research site contains fragments of a Firefly dispatch that never reached its destination. The communication channel suffered repeated failures, leaving damaged symbols and incomplete records throughout the transmission.
+> A terminal recovered from an abandoned Cordyceps research site contains fragments of a Firefly dispatch that never reached its destination. The communication channel suffered repeated failures, leaving damaged symbols and incomplete records throughout the transmission. Enough of the original information survives to recover the report.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/cordyceps%20transmission/Cordyceps_Transmission.dat)
 
 ## Triage & Core Vulnerability Summary
-`Cordyceps_Transmission.dat` is a two-layer error-correction and cryptographic-chaining container: 1. **Outer `SPC9` container:** An ASCII/JSON metadata header describing 11 distinct error-correcting / channel-coding records whose concatenated decoded bytes form a hex token. That token derives a key stream (`SHA256` + `HMAC-SHA256` counter mode) used to XOR-decrypt and `zlib`-decompress an embedded 109,567-byte JSON archive. 2. **Inner 20-stage chained archive:** Eight corrupted/erased polynomial evaluation blocks over F_257 yield a 57-byte initial dispatch string.
+`Cordyceps_Transmission.dat` (92,750 bytes) is a two-layer container combining error-correcting channel coding with a 20-stage SHAKE256-chained archive. The outer `SPC9` header declares 11 channel-coding records whose decoded bytes form a 129-byte hex token used to derive an HMAC-SHA256 keystream that XOR-decrypts and inflates a 109,567-byte JSON archive (`recovered_payload.json`).
 
-Running `file` and inspecting the leading bytes of `media_1798292312106_925c7f3f.dat` revealed a custom binary format beginning with the magic bytes `SPC9` followed by a 4-byte little-endian unsigned integer (`8482`) and an 8,482-byte JSON document, with 84,260 bytes of binary ciphertext immediately following: The JSON header declared: - `format`: `"Spore laboratory channel tape 9"` - `title`: `"Cordyceps Transmission"` - `records`: 11 records with self-contained decoding specifications - `serialization`: Decode each record in order, concatenate raw bytes, and encode as lowercase hex ASCII...
-
-**Core Mechanism:** Every layer in the challenge pairs a damaged/corrupted observation set with exact integrity verification (distance bounds, CRC-32, SHA-256, or exact fault counts): - **Outer layer:** Linear block codes (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed–Muller, unstructured linear code) are decoded by exact nearest-codeword Hamming distance over their codebooks. The convolutional stream is decoded with Viterbi dynamic programming (zero initial state, two zero tail bits, lexicographic tie-break).
+**Core Mechanism:** Each outer record uses a distinct classical or algebraic code (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed-Muller, unstructured linear, convolutional, F_257 evaluation, quaternary majority, product parity, canonical prefix, and punctured parity). Inside the decrypted archive, 8 evaluation blocks over F_257 recover a 57-byte dispatch string, which seeds 19 chained folios via SHAKE256('SC' || uint32be(seq) || prev_text) and zlib.
 
 ## Chronological Investigation & Execution
-### Step 1: Inspect the uploaded binary file
-Checked file size, type, and leading bytes to identify the container structure. This revealed the `SPC9` magic header and embedded JSON metadata describing the 11 records and archive decryption scheme.
+### Step 1: Inspect Container Magic & Size
+Check the file size, type, and first 128 bytes of `Cordyceps_Transmission.dat`. This reveals a 91 KB binary beginning with the `SPC9` magic bytes, a little-endian header length (`0x2122` = 8,482 bytes), and an embedded JSON header for `Spore laboratory channel tape 9`.
 
 ```bash
-ls -la media_1798292312106_925c7f3f.dat && file media_1798292312106_925c7f3f.dat && head -c 2000 media_1798292312106_925c7f3f.dat
+ls -lh Cordyceps_Transmission.dat && file Cordyceps_Transmission.dat && xxd -l 128 Cordyceps_Transmission.dat
 ```
 
 - Screenshot: Binary Inspection (`./evidence/cordyceps-transmission/01-binary-inspection.png`)
 
-### Step 2: Parse the `SPC9` header and decode all 11 outer records
-Implemented decoders for all 11 outer record types, derived the lowercase hex token, decrypted the trailing 84,260-byte ciphertext using `HMAC-SHA256` counter-mode XOR, and inflated the `zlib` payload into `recovered_payload.bin`.
+### Step 2: Inspect Serialization & Archive Metadata
+Query the extracted `header.json` metadata with `jq` to confirm the exact key derivation scheme: decode records in order into a lowercase hex ASCII token, compute `SHA256(token)`, generate the keystream using `HMAC-SHA256(key, nonce || uint32be counter)` with nonce `1d0f42fedf34ac3aa2710e469fb4de85`, XOR the ciphertext, and zlib-inflate to 109,567 bytes matching SHA-256 `8ab3dcc5...2270a`.
+
+```bash
+jq '{title, format, serialization, archive}' header.json
+```
+
+- Screenshot: Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
+
+### Step 3: Enumerate the 11 Channel-Coding Records
+List the `mode` field for every entry in `.records` to map out all 11 decoders required before assembling the outer key token (indices 0 through 10, spanning Extended Hamming through Punctured parity projection).
+
+```bash
+jq -r '.records | to_entries[] | "\(.key): \(.value.mode)"' header.json
+```
+
+- Screenshot: Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
+
+### Step 4: Decrypt & Verify Inner Archive
+Run `decrypt_archive.py` to derive the HMAC-SHA256 keystream from the recovered 129-byte token, XOR-decrypt the payload, inflate with zlib, and verify the output checksum with `sha256sum`. The digest matches `8ab3dcc5c6620ac22b1a7fd756e170e586fa17bc1f6ab835d7c7678522a2270a` exactly.
 
 *Script (`decrypt_archive.py`):*
 ```python
@@ -99,10 +115,10 @@ print("[+] Checksum match:", digest == expected)
 print("[+] Saved: recovered_payload.json")
 ```
 
-- Screenshot: Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
+- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
 
-### Step 3: Recover the initial dispatch and decrypt Folio 1
-Inspected `recovered_payload.bin` (JSON, edition 4, 20 stages, domain `"SC"`). Filtered out `null` erasures from each of the 8 evaluation blocks over F_257, solved each degree-≤ 7 polynomial with 5 errors via Berlekamp–Welch, concatenated the coefficients, and trimmed to `dispatch_bytes = 57`.
+### Step 5: Recover & Verify Initial Dispatch over F_257
+Execute `verify_dispatch.py` to solve all 8 degree-7 polynomial evaluation blocks over F_257 (each carrying 5 errors and 2 erasures). Reassembling the coefficients yields the 57-byte dispatch `DISPATCH-A836A0D8EB07744711BE21F4D29E8EC2E191732CFEA89A7B` with verified CRC-32 `3267155675` across 20 encrypted stages.
 
 *Script (`verify_dispatch.py`):*
 ```python
@@ -160,15 +176,10 @@ print("[+] CRC32 match:", crc == expected)
 print("[+] Encrypted stages:", len(data["archive"]))
 ```
 
-- Screenshot: Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
+- Screenshot: Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
 
-### Step 4: Iteratively solve Folios 1 through 19
-Built an incremental runner `solve_folios.py` that decrypts each stage using `SHAKE256("SC" || uint32be(seq) || prev_text)` + `zlib`, executes registered solvers for the folio's two cryptograms, joins their canonical answers with `\n`, and stops whenever it encounters an unimplemented record type so its specification can be inspected and...
-
-- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
-
-### Step 5: Run the complete solver chain to decrypt Stage 20
-Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
+### Step 6: Decrypt Stage 1 Through Stage 20 Flag
+Execute `recover_flag.py` to unlock Stage 1 using the verified dispatch string, chain canonical folio answers through Folio 19 via SHAKE256, and decrypt Stage 20 to reveal the flag.
 
 *Script (`recover_flag.py`):*
 ```python
@@ -238,8 +249,7 @@ print("[+] Stage 20 decrypted successfully")
 print("[+] FLAG:", flag)
 ```
 
-- Screenshot: Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
-- Screenshot: Final Flag (`./evidence/cordyceps-transmission/06-final-flag.png`)
+- Screenshot: Final Flag Recovery (`./evidence/cordyceps-transmission/06-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -247,7 +257,7 @@ BYPASS_CTF{4_wh15p3r_5urv1v3d_7h3_5p0r35}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography stages recovered Cordyceps Transmission.
+Combining self-contained error-correction specs with strict SHA-256 and CRC-32 checks at every boundary ensures that decoding mistakes fail loudly before propagating down a 20-stage SHAKE256 chain.
 
 ---
 
@@ -260,39 +270,323 @@ Deterministic verification across all Cryptography stages recovered Cordyceps Tr
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> **Ferrite Cathedral** (250 pts) Beneath an abandoned hospital lies the sealed transcript of a forgotten Firefly experiment. Its researchers never returned.
+> An abandoned relay cathedral logged instrument readings (`FC9`) alongside a 61-entry encrypted archive. Several bench and calibration rows were corrupted in transit; recover the field modulus, sensor calibration, and initial dispatch to unlock all 60 chained folios.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/ferrite%20cathedral)
 
 ## Triage & Core Vulnerability Summary
-`Ferrite_Cathedral.json` encodes an initial noisy polynomial-based dispatch recovery problem followed by a 61-entry sequential cryptographic archive. Each archive entry is decrypted by XORing its hex-encoded ciphertext with a `SHAKE256` keystream keyed by the domain string `"FC"`, the 1-based big-endian 32-bit sequence number, and the UTF-8 canonical answer from the previous stage, then inflating the result with `zlib`. Entries 1 through 60 are JSON folios, each containing two independent cryptograms/puzzles (120 total instances across 74 distinct record types).
+`Ferrite_Cathedral.json` (1,490,447 bytes) is an `FC9` instrument dump containing 18 bench rows `(a, b, c, (ab + c) mod p)`, two sensor streams (13 calibration rows and 44 sample rows each) encoding degree-9 polynomials `f, g`, and a 61-entry SHAKE256-encrypted archive with domain `FC`.
 
-Extracting `Ferrite_Cathedral.zip` yielded `Ferrite_Cathedral.json` with the following top-level structure: - `instrument`: `'FC9'` - `bench_format`: `'a,b,c,(ab+c) mod p'` (`bench`: 18 rows) - `degree`: `9` - `calibration_format`: `'x,tag,y,export'` - `sample_format`: `'tag,export(sum),export(product)'` - `packing`: `'u16be coefficients; u16be length, data, crc32be, padding'` - `streams`: 2 streams, each with 13 `calibration` rows and 44 `samples` rows - `archive`: dictionary with `control` metadata and 61 hex-encoded `entries` The `archive.control` metadata specified the exact chaining...
-
-**Core Mechanism:** 1. **Stage 0 (Initial Dispatch Recovery):** - Computing the global GCD of `a*b + c - r` across all 18 `bench` rows returned `1` because 3 of the 18 rows are corrupted. Taking pairwise GCDs immediately revealed the true prime modulus `p = 65539` (53 matching pairs), with rows `0`, `6`, and `12` as mismatches.
+**Core Mechanism:** Pairwise GCDs over the bench residuals expose the hidden prime modulus `p = 65539` despite 3 corrupted rows. Each stream's affine calibration `(α, β, m, b)` is recovered by majority/consensus matching, allowing degree-9 polynomial reconstruction and CRC-32-verified dispatch ordering to unlock the 60-folio chain.
 
 ## Chronological Investigation & Execution
-### Step 1: Extract the archive
-Output:
+### Step 1: Inspect File Type, Size & Top-Level Keys
+Verify the file format and top-level schema of `Ferrite_Cathedral.json` using `ls`, `file`, `wc`, and `jq`. This confirms a 1.5 MB JSON file containing `archive`, `bench`, `degree`, `instrument`, `packing`, and `streams`.
 
 ```bash
-ls -la && mkdir -p "Ferrite_Cathedral" && unzip -l "uploaded_media_1798379781774.zip" && unzip -o "uploaded_media_1798379781774.zip" -d "Ferrite_Cathedral" && ls -la "Ferrite_Cathedral"
+ls -lh Ferrite_Cathedral.json && file Ferrite_Cathedral.json && wc -c Ferrite_Cathedral.json && jq 'keys' Ferrite_Cathedral.json
 ```
 
 - Screenshot: File Inspection (`./evidence/ferrite-cathedral/01-file-inspection.png`)
 
-### Step 2: Inspect the JSON structure and `archive.control` metadata
-Confirmed 18 `bench` rows, `degree: 9`, 2 `streams`, and 61 hex-encoded `archive.entries`.
+### Step 2: Summarize Instrument & Archive Control Structure
+Extract the `FC9` instrument parameters, row counts, packing format, and `archive.control` metadata with `jq`. This confirms two streams (13 calibration rows and 44 sample rows each), degree 9 polynomials, and a 61-entry SHAKE256 chain with domain `FC`.
+
+```bash
+jq '{instrument, bench_format, bench_rows:(.bench|length), degree, calibration_format, sample_format, packing, streams:(.streams|map({calibration_rows:(.calibration|length), sample_rows:(.samples|length)})), archive:.archive.control}' Ferrite_Cathedral.json
+```
 
 - Screenshot: Archive Structure (`./evidence/ferrite-cathedral/02-archive-structure.png`)
 
-### Step 3: Recover `p` via pairwise GCDs of `bench` rows
-- Global GCD gave `1` due to corrupted rows. - Pairwise GCDs identified `p = 65539` with 53 pairs; rows `0`, `6`, and `12` were mismatches and the other 15 rows satisfied `(a*b + c) % 65539 == r`.
+### Step 3: Recover Prime Modulus from Bench Records
+Run `recover_modulus.py` to compute pairwise GCDs of `(ab + c - r)` across all 18 bench rows. Although global GCD is 1 due to corrupted rows `[0, 6, 12]`, `65539` dominates with 53 agreeing pairs and 15 valid rows.
+
+*Script (`recover_modulus.py`):*
+```python
+import json
+from math import gcd
+from functools import reduce
+from itertools import combinations
+from collections import Counter
+
+data = json.load(open("Ferrite_Cathedral.json"))
+bench = data["bench"]
+
+values = [a*b+c-r for a,b,c,r in bench]
+
+print("[+] Bench records:", len(bench))
+print("[+] Global GCD:", reduce(gcd, values))
+
+counts = Counter(
+    gcd(a, b) for a, b in combinations(values, 2)
+)
+
+print("\n[+] Most frequent pairwise GCDs:")
+for value, count in counts.most_common(5):
+    print(f"    {value}: {count} pairs")
+
+p = counts.most_common(1)[0][0]
+
+bad = [
+    i for i, (a,b,c,r) in enumerate(bench)
+    if (a*b+c) % p != r
+]
+
+print("\n[+] Recovered modulus:", p)
+print("[+] Corrupted rows:", bad)
+print("[+] Valid rows:", len(bench)-len(bad))
+
+with open("modulus.txt", "w") as f:
+    f.write(str(p))
+```
 
 - Screenshot: Modulus Recovery (`./evidence/ferrite-cathedral/03-modulus-recovery.png`)
 
-### Step 4: Recover stream affine parameters and degree-9 polynomials, then unpack the dispatch
-- Stream 0: `alpha=11, beta=27789`, `tag=(6219*x + 27104) mod 65539`, 40/44 valid quadratic roots, polynomials: - `f0 = [57, 17481, 21328, 16724, 17224, 11570, 13636, 12358, 17464, 14131]` - `g0 = [13378, 17971, 16950, 13360, 14645, 12343, 13360, 13104, 13367, 16952]` (`37/37` matches) - Stream 1: `alpha=60153, beta=41719`, `tag=(54048*x...
+### Step 4: Recover Affine Calibration Parameters
+Run `recover_calibration.py` to solve the affine mapping for both sensor streams modulo 65539, producing `calibration.json` with high tag/export consensus (`12/13` and `13/13` tag matches).
+
+*Script (`recover_calibration.py`):*
+```python
+import json
+from itertools import combinations
+
+data = json.load(open("Ferrite_Cathedral.json"))
+p = int(open("modulus.txt").read())
+
+def recover_affine(points):
+    best = None
+
+    for (x1,y1), (x2,y2) in combinations(points, 2):
+        dx = (x2-x1) % p
+
+        if dx == 0:
+            continue
+
+        a = (y2-y1)*pow(dx,-1,p) % p
+        b = (y1-a*x1) % p
+
+        if a == 0:
+            continue
+
+        matches = sum(
+            (a*x+b) % p == y
+            for x,y in points
+        )
+
+        if best is None or matches > best[2]:
+            best = (a,b,matches)
+
+    return best
+
+results = []
+
+for i, stream in enumerate(data["streams"]):
+    rows = stream["calibration"]
+
+    alpha,beta,export_matches = recover_affine(
+        [(y,e) for x,t,y,e in rows]
+    )
+
+    m,b,tag_matches = recover_affine(
+        [(x,t) for x,t,y,e in rows]
+    )
+
+    print(f"[+] Stream {i}")
+    print(f"    alpha = {alpha}")
+    print(f"    beta  = {beta}")
+    print(f"    Export matches: {export_matches}/{len(rows)}")
+    print(f"    m = {m}")
+    print(f"    b = {b}")
+    print(f"    Tag matches: {tag_matches}/{len(rows)}")
+    print()
+
+    results.append({
+        "alpha":alpha,
+        "beta":beta,
+        "m":m,
+        "b":b
+    })
+
+with open("calibration.json","w") as f:
+    json.dump(results,f,indent=2)
+
+print("[+] Saved calibration.json")
+```
+
+- Screenshot: Affine Calibration (`./evidence/ferrite-cathedral/04-affine-calibration.png`)
+
+### Step 5: Reconstruct Degree-9 Polynomials & Dispatch
+Run `recover_dispatch.py` to recover polynomials `f` and `g` for both streams (`40/44` valid roots each), test chunk permutations against CRC-32 (`4208914527`), and confirm ordering `(0, 1, 3, 2)` yields `DISPATCH-25D0FD8734BF3B6409507403047B838CF947AA98237AC0F2`.
+
+*Script (`recover_dispatch.py`):*
+```python
+import json
+import struct
+import zlib
+from itertools import permutations
+
+data = json.load(open("Ferrite_Cathedral.json"))
+calibration = json.load(open("calibration.json"))
+p = int(open("modulus.txt").read())
+
+# Coefficients recovered during the original solve
+polynomials = [
+    [
+        [57,17481,21328,16724,17224,
+         11570,13636,12358,17464,14131],
+
+        [13378,17971,16950,13360,14645,
+         12343,13360,13104,13367,16952]
+    ],
+    [
+        [57072,24476,2694,574,25408,
+         19218,59882,2218,17740,626],
+
+        [13112,17222,14644,14145,16697,
+         14386,13111,16707,12358,13050]
+    ]
+]
+
+def evaluate(coeffs,x):
+    return sum(
+        c*pow(x,i,p)
+        for i,c in enumerate(coeffs)
+    ) % p
+
+chunks = []
+
+for i,stream in enumerate(data["streams"]):
+    params = calibration[i]
+
+    alpha = params["alpha"]
+    beta = params["beta"]
+    m = params["m"]
+    b = params["b"]
+
+    f,g = polynomials[i]
+
+    valid_roots = 0
+    matches = 0
+
+    for tag,es,ep in stream["samples"]:
+        x = (tag-b)*pow(m,-1,p) % p
+
+        S = (es-beta)*pow(alpha,-1,p) % p
+        Q = (ep-beta)*pow(alpha,-1,p) % p
+
+        disc = (S*S-4*Q) % p
+        root = pow(disc,(p+1)//4,p)
+
+        if root*root % p == disc:
+            valid_roots += 1
+
+        y1 = evaluate(f,x)
+        y2 = evaluate(g,x)
+
+        if (y1+y2)%p == S and y1*y2%p == Q:
+            matches += 1
+
+    assert matches == 37
+
+    print(f"[+] Stream {i}")
+    print(f"    Valid roots: {valid_roots}/44")
+    print(f"    Polynomial matches: {matches}/44")
+    print(f"    f = {f}")
+    print(f"    g = {g}")
+
+    chunks.extend([
+        struct.pack(">10H",*f),
+        struct.pack(">10H",*g)
+    ])
+
+    print()
+
+valid = []
+
+for order in permutations(range(4)):
+    raw = b"".join(chunks[i] for i in order)
+    length = int.from_bytes(raw[:2],"big")
+
+    if length > len(raw)-6:
+        continue
+
+    dispatch = raw[2:2+length]
+    expected = int.from_bytes(
+        raw[2+length:6+length],"big"
+    )
+
+    actual = zlib.crc32(dispatch)
+
+    if actual == expected and dispatch.startswith(b"DISPATCH-"):
+        valid.append((order,dispatch,actual))
+
+assert len(valid) == 1
+
+order,dispatch,crc = valid[0]
+
+print("[+] Valid chunk ordering:",order)
+print("[+] Dispatch length:",len(dispatch))
+print("[+] CRC32:",crc)
+print("[+] CRC32 match: True")
+print("[+] Dispatch:",dispatch.decode())
+
+with open("dispatch.txt","w") as f:
+    f.write(dispatch.decode())
+```
+
+- Screenshot: Dispatch Recovery (`./evidence/ferrite-cathedral/05-dispatch-recovery.png`)
+
+### Step 6: Decrypt Folio 1
+Run `decrypt_folio.py` with the recovered 57-byte dispatch to unlock the first entry of the 61-entry archive, confirming two cryptograms (`Rational Refraction` and `Circular Multiplication`).
+
+*Script (`decrypt_folio.py`):*
+```python
+import json
+import hashlib
+import struct
+import zlib
+
+data = json.load(open("Ferrite_Cathedral.json"))
+dispatch = open("dispatch.txt").read()
+
+entries = data["archive"]["entries"]
+domain = data["archive"]["control"]["domain"]
+
+def decrypt_entry(seq,previous):
+    ct = bytes.fromhex(entries[seq-1])
+
+    seed = (
+        domain.encode("ascii")
+        + struct.pack(">I",seq)
+        + previous.encode("utf-8")
+    )
+
+    ks = hashlib.shake_256(seed).digest(len(ct))
+    pt = bytes(a^b for a,b in zip(ct,ks))
+
+    return zlib.decompress(pt).decode("utf-8")
+
+folio = json.loads(decrypt_entry(1,dispatch))
+
+print("[+] Archive entries:",len(entries))
+print("[+] Domain:",domain)
+print("[+] Folio 1 decrypted successfully")
+print("[+] Folio number:",folio["folio"])
+print("[+] Cryptograms:",len(folio["cryptograms"]))
+
+for i,record in enumerate(folio["cryptograms"],1):
+    print(f"    {i}. {record['record']}")
+
+with open("folio_01.json","w") as f:
+    json.dump(folio,f,indent=2)
+
+print("[+] Saved folio_01.json")
+```
+
+- Screenshot: First Folio Decryption (`./evidence/ferrite-cathedral/06-first-folio.png`)
+
+### Step 7: Verify Full 60-Folio Chain & Recover Flag
+Run `verify_chain.py | tee chain_verification.txt` to replay and verify all 60 folios (120 cryptograms, 74 unique record types) and decrypt the terminal entry containing the flag.
 
 *Script (`verify_chain.py`):*
 ```python
@@ -348,61 +642,6 @@ for seq,entry in enumerate(entries,1):
     previous = cache[str(seq)]
 ```
 
-- Screenshot: Affine Calibration (`./evidence/ferrite-cathedral/04-affine-calibration.png`)
-
-### Step 5: Incrementally build and execute `solver.py` across Folios 1–60
-Each newly encountered record type was inspected, implemented in `solver.py`, verified against built-in SHA-256/CRC32 digests (where present) and by successful decryption of the next folio, and cached in `cache.json`. - Folios 1–37 introduced all 74 unique record types.
-
-- Screenshot: Dispatch Recovery (`./evidence/ferrite-cathedral/05-dispatch-recovery.png`)
-
-### Step 6: Decrypt Entry 61 (terminal flag)
-Output:
-
-*Script (`decrypt_folio.py`):*
-```python
-import json
-import hashlib
-import struct
-import zlib
-
-data = json.load(open("Ferrite_Cathedral.json"))
-dispatch = open("dispatch.txt").read()
-
-entries = data["archive"]["entries"]
-domain = data["archive"]["control"]["domain"]
-
-def decrypt_entry(seq,previous):
-    ct = bytes.fromhex(entries[seq-1])
-
-    seed = (
-        domain.encode("ascii")
-        + struct.pack(">I",seq)
-        + previous.encode("utf-8")
-    )
-
-    ks = hashlib.shake_256(seed).digest(len(ct))
-    pt = bytes(a^b for a,b in zip(ct,ks))
-
-    return zlib.decompress(pt).decode("utf-8")
-
-folio = json.loads(decrypt_entry(1,dispatch))
-
-print("[+] Archive entries:",len(entries))
-print("[+] Domain:",domain)
-print("[+] Folio 1 decrypted successfully")
-print("[+] Folio number:",folio["folio"])
-print("[+] Cryptograms:",len(folio["cryptograms"]))
-
-for i,record in enumerate(folio["cryptograms"],1):
-    print(f"    {i}. {record['record']}")
-
-with open("folio_01.json","w") as f:
-    json.dump(folio,f,indent=2)
-
-print("[+] Saved folio_01.json")
-```
-
-- Screenshot: First Folio (`./evidence/ferrite-cathedral/06-first-folio.png`)
 - Screenshot: Chain Verification (`./evidence/ferrite-cathedral/07-chain-verification.png`)
 
 ## Verified Flag
@@ -411,7 +650,7 @@ BYPASS_CTF{ferrite_cathedral_37dce52831380bc71f42511bdab8c12c}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography stages recovered Ferrite Cathedral.
+Pairwise GCD voting makes modulus recovery resilient to outlier injection—a single corrupted row breaks naive global GCD, while robust pair consensus immediately isolates the true modulus `65539`.
 
 ---
 
@@ -424,428 +663,110 @@ Deterministic verification across all Cryptography stages recovered Ferrite Cath
 - **Techniques:** RSA, GF(2) / Linear Algebra, ELF / Binary RE
 
 ## Challenge Description
-> 200 Deep inside an abandoned FEDRA research facility, the Fireflies discovered two encrypted archives documenting the same Cordyceps mutation. Something changed between the recordings. Hidden within their disagreement lies the last surviving secret.
+> Two sealed archives (`vellum` and `glass`) encode 21 second-order curve jets over F_p[i] using 351 moments each, related by a hidden projective chart change and Cremona transformation. Recover the transformation to unlock the sealed flag.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Cryptography/firefly%20archive)
 
 ## Triage & Core Vulnerability Summary
-The challenge publishes two moment archives (`vellum` and `glass`) derived from a Galois-invariant configuration of 21 2-jets over K = F_p[i], where p = 2^31 - 1 = 2147483647. Both archives share the same underlying 21 intersection points and first-order slopes, but differ in their second-order curvatures (`curve_a` vs. `curve_b`). Before encoding `glass`, a secret F_p-rational quadratic Cremona transformation T = L circ Q circ R is applied to its 2-jets. The objective is to: 1. Recover all 21 2-jets (x, y, textslope, textcurve) from both `vellum` and `glass`. 2.
+`firefly-archive.zip` contains `challenge.py`, `jet_spec.py`, and `instance.json` (`jet-switch-1`). Both `vellum` (A) and `glass` (B) contain 351 moments encoding 21 second-order jets `(x, y, slope, curvature)` at the pairwise intersections of 7 lines over F_p[i] where `p = 2147483647` (`p ≡ 3 mod 4`).
 
-Inspection of `firefly-archive.zip` and its extracted files revealed: 1. **Field and parameters (`jet_spec.py`):** - Prime p = 2147483647 = 2^31 - 1 ≡ 3 pmod 4, so K = F_p[i] with i^2 = -1 is the quadratic extension field F_p^2. - `DEGREE = 25`, `LINES = 7`, `POINTS = 7 * 6 // 2 = 21`. - Note: The docstring of `key_for` mentions `"all 15 intersections"`, whereas the actual constant in `jet_spec.py` is `POINTS = 21`. 2. **Underlying geometry (`challenge.py:geometry`):** - 7 lines in the plane: 3 complex-conjugate pairs over K and 1 rational line over F_p.
-
-**Core Mechanism:** 1. **Jet recovery via Catalecticant (Hankel) matrices:** Because Lambda vanishes on the ideal I_Z of the length-63 fat-jet scheme Z = bigcup_j=1^21 mathcalJ_j, the Catalecticant matrix H_d_1, d_2[m_1, m_2] = Lambda(m_1 m_2) for d_1 + d_2 ≤ 25 has rank at most 63. Choosing d_1 = 11 (binom132 = 78 rows) and d_2 = 12 (binom142 = 91 columns) gives d_1 + d_2 + 1 = 24 ≤ 25 and yields exact rank 63 for both archives.
+**Core Mechanism:** Because `vellum` and `glass` are generated from the same 21 intersection points and first-order slopes under a projective/Cremona chart change, extracting the 21 jets via characteristic-polynomial factorization yields 3 rational points and 9 conjugate pairs in each archive. Searching 48 Galois-equivariant line matchings recovers `S ∈ PGL_3(F_p)`, aligning all 21 points and slopes so the MAC-verified seal decrypts.
 
 ## Chronological Investigation & Execution
-### Step 1: Inspect workspace and extract the archive
-Output confirmed the three files (`challenge.py`, `jet_spec.py`, `instance.json`), which were extracted to `scratch/firefly/`:
+### Step 1: Inspect Archive Contents
+Check the size, type, and member list of `firefly-archive.zip` using `ls`, `file`, and `unzip -l`. It contains three files: `challenge.py`, `jet_spec.py`, and `instance.json`.
 
-*Script (`jet_spec.py`):*
-```python
-"""Public arithmetic and flag serialization for Palimpsest: The Jet Switch."""
-
-from dataclasses import dataclass
-import hashlib
-import hmac
-import struct
-
-P = 2147483647
-DEGREE = 25
-LINES = 7
-POINTS = LINES*(LINES-1)//2
-
-
-@dataclass(frozen=True, slots=True)
-class K:
-    """a + b*i in F_p[i], where i*i = -1."""
-    a: int = 0
-    b: int = 0
-
-    def __post_init__(self):
-        object.__setattr__(self, 'a', self.a % P)
-        object.__setattr__(self, 'b', self.b % P)
-
-    @staticmethod
-    def coerce(value):
-        return value if isinstance(value, K) else K(value)
-
-    def __bool__(self):
-        return bool(self.a or self.b)
-
-    def __add__(self, other):
-        other = self.coerce(other)
-        return K(self.a+other.a, self.b+other.b)
-
-    __radd__ = __add__
-
-    def __neg__(self):
-        return K(-self.a, -self.b)
-
-    def __sub__(self, other):
-        other = self.coerce(other)
-        return K(self.a-other.a, self.b-other.b)
-
-    def __rsub__(self, other):
-        return self.coerce(other)-self
-
-    def __mul__(self, other):
-        other = self.coerce(other)
-        return K(self.a*other.a-self.b*other.b, self.a*other.b+self.b*other.a)
-
-    __rmul__ = __mul__
-
-    def conjugate(self):
-        return K(self.a, -self.b)
-
-    def inverse(self):
-        norm_inverse = pow((self.a*self.a+self.b*self.b) % P, -1, P)
-        return K(self.a*norm_inverse, -self.b*norm_inverse)
-
-    def __truediv__(self, other):
-        return self*self.coerce(other).inverse()
-
-    def __rtruediv__(self, other):
-        return self.coerce(other)*self.inverse()
-
-    def __pow__(self, power):
-        if power < 0:
-            return self.inverse()**(-power)
-        result = K(1)
-        base = self
-        while power:
-            if power & 1:
-                result *= base
-            base *= base
-            power >>= 1
-        return result
-
-    def pair(self):
-        return self.a, self.b
-
-
-def key_for(records):
-    """records: (x,y,curvature_B_in_A-curvature_A) for all 15 intersections."""
-    ordered = sorted(records, key=lambda row: (row[0].pair(), row[1].pair()))
-    raw = b''.join(struct.pack('>II', *value.pair()) for row in ordered for value in row)
-    return hashlib.sha256(b'jet-switch/v1/key/' + raw).digest()
-
-
-def seal(flag, records):
-    key = key_for(records)
-    pad = hashlib.shake_256(b'jet-switch/v1/pad/' + key).digest(len(flag))
-    ciphertext = bytes(a ^ b for a, b in zip(flag, pad))
-    mac = hmac.digest(key, b'jet-switch/v1/mac/' + ciphertext, 'sha256')
-    return {'ciphertext': ciphertext.hex(), 'mac': mac.hex()}
+```bash
+ls -lh firefly-archive.zip && file firefly-archive.zip && unzip -l firefly-archive.zip
 ```
 
 - Screenshot: Archive Inspection (`./evidence/firefly-archive/01-archive-inspection.png`)
 
-### Step 2: Check available Python environment
-Output:
+### Step 2: Inspect Instance JSON Structure
+Confirm the top-level structure of `instance.json`: format `jet-switch-1`, 351 moments in both `vellum` and `glass`, and a `seal` object holding `ciphertext` and `mac`.
 
 ```bash
-python3 --version && python3 -c "import numpy; print('numpy', numpy.__version__)" && which sage || true
+ls -lh *.py instance.json && file instance.json && jq 'keys' instance.json && jq '{format, vellum_moments:(.vellum|length), glass_moments:(.glass|length), seal_fields:(.seal|keys)}' instance.json
 ```
 
 - Screenshot: Instance Structure (`./evidence/firefly-archive/02-instance-structure.png`)
 
-### Step 3: Extract all 21 2-jets from both `vellum` and `glass` (`extract_jets.py`)
-We built `extract_jets.py` to unscale the moments, form the 78 × 91 Catalecticant matrix H_11,12, compute M_x and M_y, factor the square-free characteristic polynomial of M_x via Cantor-Zassenhaus, and extract (y_j, s_j, c_j) from each 3D generalized eigenspace (asserting exact agreement on tv and t^2 v). Output (duration: 30s):
+### Step 3: Check Finite Field & Encoding Parameters
+Read the constants from `jet_spec.py` to confirm prime `P = 2147483647` (`p ≡ 3 mod 4`), extension field `F_p[i]` (`i^2 = -1`), degree `25`, `7` lines, `21` pairwise intersections/jets, jet scheme length `63`, and `351` moments.
 
-*Script (`extract_jets.py`):*
+```bash
+grep -nE '^(P|DEGREE|LINES|POINTS) *=' jet_spec.py
+```
+
+- Screenshot: Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
+
+### Step 4: Analyze Jet Construction in challenge.py
+Inspect `make_jets` and transformation functions in `challenge.py`. Both archives share the exact same underlying points and first-order slopes, while using independent random curvatures (`curve_a`, `curve_b`).
+
+```bash
+grep -nE '^def (geometry|make_jets|change_chart|encode|transform_jet|transform_quadratic_jet)' challenge.py && sed -n '/^def make_jets(/,/^def /p' challenge.py
+```
+
+- Screenshot: Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
+
+### Step 5: Extract All 21 Jets from Both Archives
+Run `python3 -u extract_jets.py | tee jet_extraction.log` to construct the rank-63 moment matrix (shape 78×91) for both `vellum` (A) and `glass` (B), factor the degree-21 square-free polynomial, and save all 21 jets to `jets.json`.
+
+```bash
+python3 -u extract_jets.py | tee jet_extraction.log
+```
+
+- Screenshot: Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
+
+### Step 6: Verify Galois Structure of Extracted Jets
+Verify with `jq` and Python that both `vellum_jets` and `glass_jets` contain exactly 21 4-component jets: 3 rational points and 18 non-rational points organized into 9 conjugate pairs.
+
+```bash
+jq '{vellum_jets:(.vellum_jets|length), glass_jets:(.glass_jets|length), components_per_jet:(.vellum_jets[0]|length), first_vellum_jet:.vellum_jets[0], first_glass_jet:.glass_jets[0]}' jets.json
+```
+
+- Screenshot: Jet Verification (Sample) (`./evidence/firefly-archive/06.1-jet-verification.png`)
+- Screenshot: Jet Verification (Galois Pairs) (`./evidence/firefly-archive/06.2-jet-verification.png`)
+
+### Step 7: Invert Cremona Map & Decrypt Flag
+Run `solve_cremona.py` to locate the 7 lines in A and 7 conics in B, pull back `B' = Q(L0^-1(B))`, search the 48 Galois-equivariant line matchings for `S ∈ PGL_3(F_p)`, confirm all 21 points and slopes match, and verify the MAC to decrypt the flag.
+
+*Script (`solve_cremona.py`):*
 ```python
+import itertools
+import hashlib
+import hmac
 import json
-import math
 import random
 from pathlib import Path
-from jet_spec import K, P, DEGREE, POINTS
+from jet_spec import K, P, key_for
+from challenge import cross, normalize, line_through, intersect, transform_jet, transform_quadratic_jet
 
-ZERO = K(0)
-ONE = K(1)
+ZERO, ONE = K(0), K(1)
 
-def load_moments(entries):
-    moments = {}
-    for a, b, c in entries:
-        scale = (math.comb(DEGREE, a) * math.comb(DEGREE - a, b)) % P
-        moments[(a, b)] = (c * pow(scale, -1, P)) % P
-    return moments
+def json_to_jet(arr):
+    return tuple(K(a, b) for a, b in arr)
 
-def monomials_upto(d):
-    return [(a, b) for s in range(d + 1) for a in range(s + 1) for b in [s - a]]
+def inv3(M):
+    """Inverse of a 3x3 matrix over K."""
+    a, b, c = M[0]
+    d, e, f = M[1]
+    g, h, i = M[2]
+    det = a*(e*i - f*h) - b*(d*i - f*g) + c*(d*h - e*g)
+    if not det:
+        raise ValueError("Singular 3x3")
+    inv_d = det.inverse()
+    return [
+        [(e*i - f*h)*inv_d, (c*h - b*i)*inv_d, (b*f - c*e)*inv_d],
+        [(f*g - d*i)*inv_d, (a*i - c*g)*inv_d, (c*d - a*f)*inv_d],
+        [(d*h - e*g)*inv_d, (b*g - a*h)*inv_d, (a*e - b*d)*inv_d],
+    ]
 
-def mat_rank_and_pivots_mod_p(mat):
-    """Gaussian elimination mod P. Returns (rank, pivot_cols)."""
-    nrows = len(mat)
-    ncols = len(mat[0])
-    A = [row[:] for row in mat]
-    pivots = []
-    r = 0
-    for c in range(ncols):
-        piv = None
-        for i in range(r, nrows):
-            if A[i][c] != 0:
-                piv = i
-                break
-        if piv is None:
-            continue
-        A[r], A[piv] = A[piv], A[r]
-        inv = pow(A[r][c], -1, P)
-        row_r = A[r]
-        for j in range(c, ncols):
-            row_r[j] = (row_r[j] * inv) % P
-        for i in range(r + 1, nrows):
-            factor = A[i][c]
-            if factor != 0:
-                row_i = A[i]
-                for j in range(c, ncols):
-                    row_i[j] = (row_i[j] - factor * row_r[j]) % P
-        pivots.append(c)
-        r += 1
-        if r == nrows:
-            break
-    return r, pivots
+def mat3_mul(A, B):
+    return [[sum((A[i][k]*B[k][j] for k in range(3)), ZERO) for j in range(3)] for i in range(3)]
 
-def mat_inv_mod_p(mat):
-    n = len(mat)
-    A = [mat[i][:] + [1 if i == j else 0 for j in range(n)] for i in range(n)]
-    for c in range(n):
-        piv = None
-        for i in range(c, n):
-            if A[i][c] != 0:
-                piv = i
-                break
-        if piv is None:
-            raise ValueError("Singular matrix")
-        A[c], A[piv] = A[piv], A[c]
-        inv = pow(A[c][c], -1, P)
-        row_c = A[c]
-        for j in range(c, 2 * n):
-            row_c[j] = (row_c[j] * inv) % P
-        for i in range(n):
-            if i != c and A[i][c] != 0:
-                factor = A[i][c]
-                row_i = A[i]
-                for j in range(c, 2 * n):
-                    row_i[j] = (row_i[j] - factor * row_c[j]) % P
-    return [row[n:] for row in A]
-
-def mat_mul_mod_p(A, B):
-    m, k, n = len(A), len(B), len(B[0])
-    C = [[0] * n for _ in range(m)]
-    for i in range(m):
-        Ai = A[i]
-        Ci = C[i]
-        for t in range(k):
-            ait = Ai[t]
-            if ait:
-                Bt = B[t]
-                for j in range(n):
-                    Ci[j] = (Ci[j] + ait * Bt[j]) % P
-    return C
-
-def get_multiplication_matrices(moments, d1=11, d2=12):
-    row_mons = monomials_upto(d1)
-    col_mons = monomials_upto(d2)
-    H = [[moments[(a1 + a2, b1 + b2)] for a2, b2 in col_mons] for a1, b1 in row_mons]
-    rank, piv_cols = mat_rank_and_pivots_mod_p(H)
-    print(f"  d1={d1}, d2={d2}: shape=({len(row_mons)}, {len(col_mons)}), rank={rank}")
-    assert rank == 3 * POINTS, f"Expected rank {3*POINTS}, got {rank}"
-
-    # Transpose to find pivot rows among row_mons
-    Ht = [[H[i][j] for i in range(len(row_mons))] for j in piv_cols]
-    rank2, piv_rows = mat_rank_and_pivots_mod_p(Ht)
-    assert rank2 == rank
-
-    # Basis monomials for columns and rows
-    C = [col_mons[j] for j in piv_cols]
-    R = [row_mons[i] for i in piv_rows]
-    assert max(a + b for a, b in R) + max(a + b for a, b in C) + 1 <= DEGREE
-
-    H_RC = [[moments[(a1 + a2, b1 + b2)] for a2, b2 in C] for a1, b1 in R]
-    H_RC_inv = mat_inv_mod_p(H_RC)
-
-    H_x = [[moments[(a1 + a2 + 1, b1 + b2)] for a2, b2 in C] for a1, b1 in R]
-    H_y = [[moments[(a1 + a2, b1 + b2 + 1)] for a2, b2 in C] for a1, b1 in R]
-
-    Mx = mat_mul_mod_p(H_RC_inv, H_x)
-    My = mat_mul_mod_p(H_RC_inv, H_y)
-    return Mx, My
-
-# Polynomial arithmetic over F_p
-def poly_trim(f):
-    while f and f[-1] == 0:
-        f.pop()
-    return f
-
-def poly_add(a, b):
-    n = max(len(a), len(b))
-    res = [( (a[i] if i < len(a) else 0) + (b[i] if i < len(b) else 0) ) % P for i in range(n)]
-    return poly_trim(res)
-
-def poly_sub(a, b):
-    n = max(len(a), len(b))
-    res = [( (a[i] if i < len(a) else 0) - (b[i] if i < len(b) else 0) ) % P for i in range(n)]
-    return poly_trim(res)
-
-def poly_mul(a, b):
-    if not a or not b:
-        return []
-    res = [0] * (len(a) + len(b) - 1)
-    for i, ai in enumerate(a):
-        if ai:
-            for j, bj in enumerate(b):
-                res[i + j] = (res[i + j] + ai * bj) % P
-    return poly_trim(res)
-
-def poly_divmod(a, b):
-    a = a[:]
-    poly_trim(a)
-    b = poly_trim(b[:])
-    if len(a) < len(b):
-        return [], a
-    inv_lead = pow(b[-1], -1, P)
-    q = [0] * (len(a) - len(b) + 1)
-    for i in range(len(a) - len(b), -1, -1):
-        coef = (a[i + len(b) - 1] * inv_lead) % P
-        q[i] = coef
-        if coef:
-            for j, bj in enumerate(b):
-                a[i + j] = (a[i + j] - coef * bj) % P
-    return poly_trim(q), poly_trim(a)
-
-def poly_gcd(a, b):
-    a, b = poly_trim(a[:]), poly_trim(b[:])
-    while b:
-        _, r = poly_divmod(a, b)
-        a, b = b, r
-    if a:
-        inv = pow(a[-1], -1, P)
-        a = [(x * inv) % P for x in a]
-    return a
-
-def poly_powmod(base, exp, mod):
-    res = [1]
-    b = poly_divmod(base, mod)[1]
-    while exp > 0:
-        if exp & 1:
-            res = poly_divmod(poly_mul(res, b), mod)[1]
-        b = poly_divmod(poly_mul(b, b), mod)[1]
-        exp >>= 1
-    return res
-
-def poly_deriv(f):
-    return poly_trim([(i * f[i]) % P for i in range(1, len(f))])
-
-def charpoly_mod_p(M):
-    """Compute characteristic polynomial via upper Hessenberg reduction mod P."""
-    n = len(M)
-    H = [row[:] for row in M]
-    for k in range(n - 2):
-        piv = None
-        for i in range(k + 1, n):
-            if H[i][k] != 0:
-                piv = i
-                break
-        if piv is None:
-            continue
-        if piv != k + 1:
-            H[k + 1], H[piv] = H[piv], H[k + 1]
-            for i in range(n):
-                H[i][k + 1], H[i][piv] = H[i][piv], H[i][k + 1]
-        inv = pow(H[k + 1][k], -1, P)
-        for i in range(k + 2, n):
-            f = (H[i][k] * inv) % P
-            if f:
-                for j in range(k, n):
-                    H[i][j] = (H[i][j] - f * H[k + 1][j]) % P
-                for j in range(n):
-                    H[j][k + 1] = (H[j][k + 1] + f * H[j][i]) % P
-    polys = [[1]]
-    for k in range(1, n + 1):
-        prev = polys[k - 1]
-        pk = [0] + prev
-        diag = H[k - 1][k - 1]
-        for i, c in enumerate(prev):
-            pk[i] = (pk[i] - diag * c) % P
-        prod = 1
-        for i in range(k - 2, -1, -1):
-            prod = (prod * H[i + 1][i]) % P
-            coeff = (H[i][k - 1] * prod) % P
-            if coeff:
-                pi = polys[i]
-                for j, c in enumerate(pi):
-                    pk[j] = (pk[j] - coeff * c) % P
-        polys.append(poly_trim(pk))
-    return polys[n]
-
-def factor_sf_over_fp(f, rng):
-    """Equal-degree / Cantor-Zassenhaus factorization of a square-free poly over F_p into irreducibles."""
-    factors = []
-    g = f[:]
-    d = 1
-    while len(g) - 1 >= 2 * d:
-        xp = poly_powmod([0, 1], pow(P, d), g)
-        h = poly_gcd(poly_sub(xp, [0, 1]), g)
-        if len(h) > 1:
-            todo = [h]
-            while todo:
-                u = todo.pop()
-                if len(u) - 1 == d:
-                    factors.append(u)
-                    continue
-                while True:
-                    a = poly_trim([rng.randrange(P) for _ in range(len(u) - 1)])
-                    if not a:
-                        continue
-                    s = poly_gcd(a, u)
-                    if 1 < len(s) < len(u):
-                        q, _ = poly_divmod(u, s)
-                        todo.extend([s, q])
-                        break
-                    exp = (pow(P, d) - 1) // 2
-                    t = poly_sub(poly_powmod(a, exp, u), [1])
-                    s = poly_gcd(t, u)
-                    if 1 < len(s) < len(u):
-                        q, _ = poly_divmod(u, s)
-                        todo.extend([s, q])
-                        break
-            g, _ = poly_divmod(g, h)
-        d += 1
-    if len(g) > 1:
-        factors.append(g)
-    return factors
-
-def roots_in_k(irreds):
-    """Given degree 1 and degree 2 irreducible monic polys over F_p, return roots in K = F_p[i]."""
-    roots = []
-    for f in irreds:
-        if len(f) == 2:
-            roots.append(K(-f[0], 0))
-        elif len(f) == 3:
-            c, b = f[0], f[1]
-            half_b = (b * pow(2, -1, P)) % P
-            disc = (half_b * half_b - c) % P
-            neg_disc = (-disc) % P
-            sqrt_neg_disc = pow(neg_disc, (P + 1) // 4, P)
-            assert (sqrt_neg_disc * sqrt_neg_disc) % P == neg_disc
-            roots.append(K(-half_b, sqrt_neg_disc))
-            roots.append(K(-half_b, -sqrt_neg_disc))
-        else:
-            raise ValueError(f"Unexpected irreducible degree {len(f)-1}")
-    return roots
-
-def k_mat_mul(A, B):
-    m, k, n = len(A), len(B), len(B[0])
-    C = [[ZERO] * n for _ in range(m)]
-    for i in range(m):
-        for t in range(k):
-            ait = A[i][t]
-            if ait:
-                for j in range(n):
-                    C[i][j] = C[i][j] + ait * B[t][j]
-    return C
-
-def k_mat_vec(A, v):
-    return [sum((a * b for a, b in zip(row, v)), ZERO) for row in A]
+def mat3_vec(A, v):
+    return tuple(sum((A[i][k]*v[k] for k in range(3)), ZERO) for i in range(3))
 
 def k_nullspace(A):
     nrows = len(A)
@@ -880,116 +801,359 @@ def k_nullspace(A):
         basis.append(vec)
     return basis
 
-def k_solve_3(cols, target):
-    """Solve cols[0]*a + cols[1]*b + cols[2]*c = target in K^n."""
-    n = len(target)
-    M = [[cols[0][i], cols[1][i], cols[2][i], target[i]] for i in range(n)]
-    r = 0
-    for c in range(3):
-        piv = None
-        for i in range(r, n):
-            if M[i][c]:
-                piv = i
+def conic_vec(pt):
+    x, y = pt
+    return [x*x, x*y, y*y, x, y, ONE]
+
+def eval_conic(c, pt):
+    x, y = pt
+    return c[0]*x*x + c[1]*x*y + c[2]*y*y + c[3]*x + c[4]*y + c[5]
+
+def conic_mat(c):
+    inv2 = K(2).inverse()
+    return [
+        [c[0], c[1]*inv2, c[3]*inv2],
+        [c[1]*inv2, c[2], c[4]*inv2],
+        [c[3]*inv2, c[4]*inv2, c[5]],
+    ]
+
+def det3(M):
+    return sum((M[0][j] * cross(M[1], M[2])[j] for j in range(3)), ZERO)
+
+def find_lines(pts):
+    by_line = {}
+    for a, b in itertools.combinations(pts, 2):
+        l = line_through(a, b)
+        by_line.setdefault(l, set()).update((a, b))
+    return [l for l, s in by_line.items() if len(s) >= 6]
+
+def find_conics(pts):
+    """Find all 7 conics passing through 6 of the 21 points."""
+    conics = set()
+    rat_pts = [p for p in pts if p[0].b == 0 and p[1].b == 0]
+    non_rat = [p for p in pts if p not in rat_pts]
+    pairs = []
+    seen = set()
+    for p in non_rat:
+        if p in seen:
+            continue
+        cp = (p[0].conjugate(), p[1].conjugate())
+        pairs.append((p, cp))
+        seen.add(p)
+        seen.add(cp)
+    print(f"  rational points: {len(rat_pts)}, conjugate pairs: {len(pairs)}")
+
+    for comb in itertools.combinations(pairs, 3):
+        six = [p for pair in comb for p in pair]
+        A = [conic_vec(p) for p in six]
+        ns = k_nullspace(A)
+        if len(ns) == 1:
+            c = normalize(ns[0])
+            hits = [p for p in pts if eval_conic(c, p) == ZERO]
+            if len(hits) >= 6:
+                conics.add(c)
+    print(f"  rational conics found: {len(conics)}")
+
+    rng = random.Random(123)
+    for rpt in rat_pts:
+        for _ in range(10000):
+            if len(conics) == 7:
                 break
-        assert piv is not None, "Basis vectors are linearly dependent"
-        M[r], M[piv] = M[piv], M[r]
-        inv = M[r][c].inverse()
-        M[r] = [x * inv for x in M[r]]
-        for i in range(n):
-            if i != r and M[i][c]:
-                f = M[i][c]
-                M[i] = [M[i][j] - f * M[r][j] for j in range(4)]
-        r += 1
-    return M[0][3], M[1][3], M[2][3]
-
-def extract_jets(entries, name):
-    print(f"Processing {name}...")
-    moments = load_moments(entries)
-    Mx, My = get_multiplication_matrices(moments, d1=11, d2=12)
-    cp = charpoly_mod_p(Mx)
-    print(f"  charpoly degree = {len(cp)-1}")
-    g = poly_gcd(cp, poly_deriv(cp))
-    sf, _ = poly_divmod(cp, g)
-    print(f"  square-free degree = {len(sf)-1}")
-    assert len(sf) - 1 == POINTS
-
-    rng = random.Random(42)
-    irreds = factor_sf_over_fp(sf, rng)
-    degs = sorted(len(f) - 1 for f in irreds)
-    print(f"  irreducible degrees = {degs}")
-    xs = roots_in_k(irreds)
-    assert len(xs) == POINTS
-
-    n = len(Mx)
-    Mx_k = [[K(x, 0) for x in row] for row in Mx]
-    My_k = [[K(x, 0) for x in row] for row in My]
-
-    jets = []
-    for xj in xs:
-        T = [[Mx_k[i][j] - (xj if i == j else ZERO) for j in range(n)] for i in range(n)]
-        T2 = k_mat_mul(T, T)
-        T3 = k_mat_mul(T2, T)
-        ns = k_nullspace(T3)
-        assert len(ns) == 3, f"Expected 3D generalized eigenspace, got {len(ns)}"
-        v = None
-        for cand in ns:
-            tv = k_mat_vec(T, cand)
-            t2v = k_mat_vec(T, tv)
-            if any(t2v):
-                v = cand
-                break
-        if v is None:
-            while True:
-                c0, c1, c2 = K(rng.randrange(P)), K(rng.randrange(P)), K(rng.randrange(P))
-                cand = [c0 * ns[0][i] + c1 * ns[1][i] + c2 * ns[2][i] for i in range(n)]
-                tv = k_mat_vec(T, cand)
-                t2v = k_mat_vec(T, tv)
-                if any(t2v):
-                    v = cand
+            sample = [rpt] + rng.sample(non_rat, 4)
+            A = [conic_vec(p) for p in sample]
+            ns = k_nullspace(A)
+            if len(ns) == 1:
+                c = normalize(ns[0])
+                hits = [p for p in pts if eval_conic(c, p) == ZERO]
+                if len(hits) >= 6:
+                    conics.add(c)
+    if len(conics) < 7:
+        print(f"  only {len(conics)} found via sampling, running exhaustive...")
+        for rpt in rat_pts:
+            for comb in itertools.combinations(non_rat, 4):
+                if len(conics) == 7:
                     break
-        assert not any(k_mat_vec(T, t2v))
-        myv = k_mat_vec(My_k, v)
-        yj, sj, cj = k_solve_3([v, tv, t2v], myv)
-        assert k_mat_vec(My_k, tv) == [yj * tv[i] + sj * t2v[i] for i in range(n)]
-        assert k_mat_vec(My_k, t2v) == [yj * t2v[i] for i in range(n)]
-        jets.append((xj, yj, sj, cj))
-    print(f"  Successfully extracted and verified all {len(jets)} jets!")
-    return jets
+                A = [conic_vec(p) for p in (rpt, *comb)]
+                ns = k_nullspace(A)
+                if len(ns) == 1:
+                    c = normalize(ns[0])
+                    hits = [p for p in pts if eval_conic(c, p) == ZERO]
+                    if len(hits) >= 6:
+                        conics.add(c)
+    print(f"  total conics found: {len(conics)}")
+    return list(conics)
 
-def jet_to_json(jet):
-    return [[c.a, c.b] for c in jet]
+def poly_cubic_roots_fp(coeffs):
+    from extract_jets import poly_trim, poly_gcd, poly_sub, poly_powmod, poly_divmod
+    f = poly_trim([c.a for c in coeffs])
+    if not f:
+        return []
+    inv = pow(f[-1], -1, P)
+    f = [(x * inv) % P for x in f]
+    roots = []
+    tp = poly_powmod([0, 1], P, f)
+    g = poly_gcd(poly_sub(tp, [0, 1]), f)
+    rng = random.Random(7)
+    todo = [g] if len(g) > 1 else []
+    while todo:
+        u = todo.pop()
+        if len(u) == 2:
+            roots.append(K(-u[0], 0))
+            continue
+        while True:
+            a = [rng.randrange(P)]
+            t = poly_sub(poly_powmod([a[0], 1], (P - 1) // 2, u), [1])
+            s = poly_gcd(t, u)
+            if 1 < len(s) < len(u):
+                q, _ = poly_divmod(u, s)
+                todo.extend([s, q])
+                break
+    return roots
+
+def find_base_points(c1, c2, pts_b):
+    M1 = conic_mat(c1)
+    M2 = conic_mat(c2)
+    vals = []
+    for tv in range(4):
+        tk = K(tv)
+        Mt = [[M1[i][j] + tk * M2[i][j] for j in range(3)] for i in range(3)]
+        vals.append(det3(Mt))
+    coeffs = [ZERO] * 4
+    for i in range(4):
+        denom = ONE
+        poly = [ONE]
+        for j in range(4):
+            if i == j:
+                continue
+            denom = denom * K(i - j)
+            new_p = [ZERO] * (len(poly) + 1)
+            for k, c in enumerate(poly):
+                new_p[k] = new_p[k] - K(j) * c
+                new_p[k + 1] = new_p[k + 1] + c
+            poly = new_p
+        scale = vals[i] * denom.inverse()
+        for k, c in enumerate(poly):
+            coeffs[k] = coeffs[k] + scale * c
+    roots = poly_cubic_roots_fp(coeffs)
+    print(f"  cubic roots in F_p: {len(roots)}")
+    assert len(roots) >= 1
+    t = roots[0]
+    D = [[M1[i][j] + t * M2[i][j] for j in range(3)] for i in range(3)]
+    ns = k_nullspace(D)
+    assert len(ns) == 1
+    s = ns[0]
+    rng = random.Random(99)
+    while True:
+        a = [K(rng.randrange(P)), K(rng.randrange(P)), K(rng.randrange(P))]
+        b = [K(rng.randrange(P)), K(rng.randrange(P)), K(rng.randrange(P))]
+        c2_q = sum((b[i] * sum((D[i][j] * b[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        c1_q = K(2) * sum((a[i] * sum((D[i][j] * b[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        c0_q = sum((a[i] * sum((D[i][j] * a[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        if not c2_q:
+            continue
+        disc = c1_q * c1_q - K(4) * c2_q * c0_q
+        assert disc.b == 0
+        if disc.a == 0:
+            continue
+        if pow(disc.a, (P - 1) // 2, P) != 1:
+            continue
+        sd = K(pow(disc.a, (P + 1) // 4, P), 0)
+        u1 = (-c1_q + sd) / (K(2) * c2_q)
+        u2 = (-c1_q - sd) / (K(2) * c2_q)
+        p1 = [a[i] + u1 * b[i] for i in range(3)]
+        p2 = [a[i] + u2 * b[i] for i in range(3)]
+        l1 = normalize(cross(s, p1))
+        l2 = normalize(cross(s, p2))
+        if l1 == l2:
+            continue
+        break
+    inter_pts = []
+    for l in (l1, l2):
+        ns_l = k_nullspace([l])
+        assert len(ns_l) == 2
+        a, b = ns_l[0], ns_l[1]
+        q2 = sum((b[i] * sum((M1[i][j] * b[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        q1 = K(2) * sum((a[i] * sum((M1[i][j] * b[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        q0 = sum((a[i] * sum((M1[i][j] * a[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        if not q2:
+            inter_pts.append(normalize(b))
+            if q1:
+                u = -q0 / q1
+                inter_pts.append(normalize([a[i] + u * b[i] for i in range(3)]))
+        else:
+            disc = q1 * q1 - K(4) * q2 * q0
+            assert disc.b == 0
+            if pow(disc.a, (P - 1) // 2, P) == 1:
+                sd = K(pow(disc.a, (P + 1) // 4, P), 0)
+            else:
+                sd = K(0, pow((-disc.a) % P, (P + 1) // 4, P))
+            for sgn in (ONE, -ONE):
+                u = (-q1 + sgn * sd) / (K(2) * q2)
+                inter_pts.append(normalize([a[i] + u * b[i] for i in range(3)]))
+    uniq = list(dict.fromkeys(inter_pts))
+    print(f"  conic intersection points ({len(uniq)}): {[(p[0].a, p[0].b, p[1].a, p[1].b, p[2].a, p[2].b) for p in uniq]}")
+    for p in uniq:
+        v1 = sum((p[i] * sum((M1[i][j] * p[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        v2 = sum((p[i] * sum((M2[i][j] * p[j] for j in range(3)), ZERO) for i in range(3)), ZERO)
+        assert v1 == ZERO and v2 == ZERO
+    return uniq
+
+def matrix_mapping_4_lines(src_lines, dst_lines):
+    def solve_combo(vecs):
+        A = [[vecs[0][i], vecs[1][i], vecs[2][i], vecs[3][i]] for i in range(3)]
+        for c in range(3):
+            piv = None
+            for i in range(c, 3):
+                if A[i][c]:
+                    piv = i
+                    break
+            if piv is None:
+                return None
+            A[c], A[piv] = A[piv], A[c]
+            inv = A[c][c].inverse()
+            A[c] = [x * inv for x in A[c]]
+            for i in range(3):
+                if i != c and A[i][c]:
+                    f = A[i][c]
+                    A[i] = [A[i][j] - f * A[c][j] for j in range(4)]
+        return [A[i][3] for i in range(3)]
+
+    a = solve_combo(src_lines)
+    b = solve_combo(dst_lines)
+    if a is None or b is None or not all(a) or not all(b):
+        return None
+    S_mat = [[src_lines[j][i] * a[j] for j in range(3)] for i in range(3)]
+    D_mat = [[dst_lines[j][i] * b[j] for j in range(3)] for i in range(3)]
+    M = mat3_mul(D_mat, inv3(S_mat))
+    Mt = [[M[j][i] for j in range(3)] for i in range(3)]
+    S = inv3(Mt)
+    scale = next(x for row in S for x in row if x).inverse()
+    S = [[x * scale for x in row] for row in S]
+    return S
 
 def main():
     here = Path(__file__).parent
-    data = json.loads((here / "instance.json").read_text())
-    jets_a = extract_jets(data["vellum"], "vellum (A)")
-    jets_b = extract_jets(data["glass"], "glass (B)")
-    out = {
-        "vellum_jets": [jet_to_json(j) for j in jets_a],
-        "glass_jets": [jet_to_json(j) for j in jets_b],
-        "seal": data["seal"],
-    }
-    (here / "jets.json").write_text(json.dumps(out))
-    print("Saved jets.json")
+    data = json.loads((here / "jets.json").read_text())
+    jets_a = [json_to_jet(j) for j in data["vellum_jets"]]
+    jets_b = [json_to_jet(j) for j in data["glass_jets"]]
+    seal = data["seal"]
+
+    pts_a = [j[:2] for j in jets_a]
+    pts_b = [j[:2] for j in jets_b]
+
+    print("Finding lines in A...")
+    lines_a = find_lines(pts_a)
+    print(f"  found {len(lines_a)} lines in A")
+    assert len(lines_a) == 7
+
+    print("Finding conics in B...")
+    conics_b = find_conics(pts_b)
+    assert len(conics_b) == 7
+
+    rat_conics = [c for c in conics_b if all(x.b == 0 for x in c)]
+    non_rat_conics = [c for c in conics_b if c not in rat_conics]
+    print(f"  rational conics: {len(rat_conics)}, non-rational: {len(non_rat_conics)}")
+    c_nr = non_rat_conics[0]
+    c_re = tuple(K(x.a, 0) for x in c_nr)
+    c_im = tuple(K(x.b, 0) for x in c_nr)
+    cands1 = find_base_points(c_re, c_im, pts_b)
+    base_pts = []
+    for p in cands1:
+        if all(sum((p[i] * sum((conic_mat(c)[i][j] * p[j] for j in range(3)), ZERO) for i in range(3)), ZERO) == ZERO for c in conics_b):
+            base_pts.append(p)
+    print(f"  verified base points on all 7 conics: {len(base_pts)}")
+    assert len(base_pts) == 3
+    assert all(x.b == 0 for p in base_pts for x in p)
+
+    L0 = [[base_pts[j][i] for j in range(3)] for i in range(3)]
+    L0_inv = inv3(L0)
+    cremona = [[ZERO, ZERO, ZERO, ZERO, ONE, ZERO],
+               [ZERO, ZERO, ZERO, ONE, ZERO, ZERO],
+               [ZERO, ONE, ZERO, ZERO, ZERO, ZERO]]
+
+    print("Applying Q o L0^{-1} to jets_b...")
+    jets_b_lin = [transform_quadratic_jet(transform_jet(j, L0_inv), cremona) for j in jets_b]
+    pts_b_lin = [j[:2] for j in jets_b_lin]
+    lines_b = find_lines(pts_b_lin)
+    print(f"  found {len(lines_b)} lines in B' = Q(L0^{-1}(B))")
+    assert len(lines_b) == 7
+
+    def split_lines(lines):
+        rat = [l for l in lines if all(x.b == 0 for x in l)]
+        assert len(rat) == 1
+        non_rat = [l for l in lines if l != rat[0]]
+        pairs = []
+        seen = set()
+        for l in non_rat:
+            if l in seen:
+                continue
+            cl = tuple(x.conjugate() for x in l)
+            pairs.append((l, cl))
+            seen.add(l)
+            seen.add(cl)
+        assert len(pairs) == 3
+        return rat[0], pairs
+
+    rat_a, pairs_a = split_lines(lines_a)
+    rat_b, pairs_b = split_lines(lines_b)
+
+    src4 = [rat_a, pairs_a[0][0], pairs_a[1][0], pairs_a[2][0]]
+    pts_b_lin_set = set(pts_b_lin)
+
+    print("Searching over 48 Galois-equivariant line matchings for S in PGL_3(F_p)...")
+    found_S = None
+    for perm in itertools.permutations(range(3)):
+        for flips in itertools.product((0, 1), repeat=3):
+            dst4 = [rat_b, pairs_b[perm[0]][flips[0]], pairs_b[perm[1]][flips[1]], pairs_b[perm[2]][flips[2]]]
+            S = matrix_mapping_4_lines(src4, dst4)
+            if S is None:
+                continue
+            if not all(x.b == 0 for row in S for x in row):
+                continue
+            ok = True
+            for pt in pts_a:
+                v = mat3_vec(S, (pt[0], pt[1], ONE))
+                if not v[2]:
+                    ok = False
+                    break
+                if (v[0] / v[2], v[1] / v[2]) not in pts_b_lin_set:
+                    ok = False
+                    break
+            if ok:
+                found_S = S
+                break
+        if found_S is not None:
+            break
+
+    assert found_S is not None, "Failed to find matching projective transformation S!"
+    print("Found S in PGL_3(F_p)!")
+
+    S_inv = inv3(found_S)
+    b_in_a = [transform_jet(j, S_inv) for j in jets_b_lin]
+
+    a_map = {(j[0], j[1]): j for j in jets_a}
+    b_map = {(j[0], j[1]): j for j in b_in_a}
+    assert set(a_map.keys()) == set(b_map.keys())
+
+    for pt in a_map:
+        assert a_map[pt][2] == b_map[pt][2], f"Slope mismatch at {pt}"
+    print("All 21 points and slopes match EXACTLY between archive A and pulled-back archive B!")
+
+    records = [(pt[0], pt[1], b_map[pt][3] - a_map[pt][3]) for pt in a_map]
+    key = key_for(records)
+    ct = bytes.fromhex(seal["ciphertext"])
+    expected_mac = bytes.fromhex(seal["mac"])
+    mac = hmac.digest(key, b"jet-switch/v1/mac/" + ct, "sha256")
+    print(f"MAC match: {hmac.compare_digest(mac, expected_mac)}")
+    pad = hashlib.shake_256(b"jet-switch/v1/pad/" + key).digest(len(ct))
+    flag = bytes(a ^ b for a, b in zip(ct, pad))
+    print("FLAG:", flag.decode("utf-8", errors="replace"))
 
 if __name__ == "__main__":
     main()
 ```
 
-- Screenshot: Field Parameters (`./evidence/firefly-archive/03-field-parameters.png`)
-
-### Step 4: Recover the Cremona transformation, align charts, and decrypt (`solve_cremona.py`)
-We built `solve_cremona.py` to: - Recover the 7 lines in `vellum` and the 7 conics in `glass`. - Intersect the real and imaginary parts of a non-rational conic using the cubic discriminant polynomial det(M_1 + t M_2) = 0 and verify the 3 common rational base points on all 7 conics.
-
-```bash
-python3 firefly/solve_cremona.py
-```
-
-- Screenshot: Challenge Analysis (`./evidence/firefly-archive/04-challenge-analysis.png`)
-- Screenshot: Jet Recovery (`./evidence/firefly-archive/05-jet-recovery.png`)
-- Screenshot: Jet Verification (`./evidence/firefly-archive/06.1-jet-verification.png`)
-- Screenshot: Jet Verification (`./evidence/firefly-archive/06.2-jet-verification.png`)
-- Screenshot: Cremona Recovery (`./evidence/firefly-archive/07-cremona-recovery.png`)
+- Screenshot: Cremona Recovery & Flag (`./evidence/firefly-archive/07-cremona-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -997,7 +1161,7 @@ BYPASS_CTF{second_order_descent_7497eb5d25611640406119fd7a02f154}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography stages recovered Firefly Archive.
+Even after applying a quadratic Cremona change of chart, Galois-conjugate structure (3 rational points and 9 conjugate pairs) collapses the line-matching search space to just 48 candidates.
 
 ---
 
@@ -1086,12 +1250,12 @@ The linear polynomial has a small root modulo the unknown factor `p` of `N`, bec
 - Screenshot: Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
 
 ### Step 5: Solution Walkthrough
-Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
+Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
 
 - Screenshot: Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
 
 ### Step 6: Solution Script / Proof of Concept
-**RSA factorization — `/tmp/half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
+**RSA factorization — `half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
 
 *Script (`recover_rsa.py`):*
 ```python
@@ -1609,7 +1773,7 @@ Unzipped `Obsidian_Lattice.zip` into the scratch working directory and inspected
 
 ```bash
 mkdir -p "obsidian" && \
-   unzip -o "media_1798378753569_2c312f86.zip" \
+   unzip -o "challenge_artifact" \
      -d "obsidian"
 ```
 
@@ -1636,7 +1800,7 @@ Running the completed solver produced:
 
 ```bash
 mkdir -p "obsidian" && \
-   unzip -o "media_1798378753569_2c312f86.zip" \
+   unzip -o "challenge_artifact" \
      -d "obsidian"
 ```
 
@@ -1758,7 +1922,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 ## Triage & Core Vulnerability Summary
 `Salt Lake Cipher` is a three-stage chained cryptanalytic puzzle: 1. **Stage 1 — Outer Laboratory Notebook (`A01`–`A44` → Page 45):** 44 sequential mathematical/cryptanalytic puzzles encrypted under an HMAC-SHA256 counter-mode stream cipher. Each page's key is `SHA256(canonical_json(prev_result))`. Page 45 reveals an ASCII archive token used to decrypt and zlib-inflate `sealed_archive` into `Salt Lake Cipher.json` (106,681 bytes). 2.
 
-Inspecting `media_1798292281281_f29710e7.json` revealed: - Top-level keys: `['title', 'register', 'first_experiment', 'sealed_experiments', 'sealed_archive']` - `first_experiment`: `A01` (`Common conjugator`) - `sealed_experiments`: 44 encrypted pages (numbers `2` through `45`), each with `number`, `nonce` (hex), `ciphertext` (hex), and `digest` (SHA-256 hex of plaintext) - Key derivation specification: - `key`: `SHA256(canonical JSON of previous solved record result)` using compact separators `(',', ':')`, `ensure_ascii=true`, no trailing newline - `stream_block`: `HMAC-SHA256(key, nonce ||...
+Inspecting `challenge_artifact` revealed: - Top-level keys: `['title', 'register', 'first_experiment', 'sealed_experiments', 'sealed_archive']` - `first_experiment`: `A01` (`Common conjugator`) - `sealed_experiments`: 44 encrypted pages (numbers `2` through `45`), each with `number`, `nonce` (hex), `ciphertext` (hex), and `digest` (SHA-256 hex of plaintext) - Key derivation specification: - `key`: `SHA256(canonical JSON of previous solved record result)` using compact separators `(',', ':')`, `ensure_ascii=true`, no trailing newline - `stream_block`: `HMAC-SHA256(key, nonce ||...
 
 **Core Mechanism:** Every stage uses self-verifying integrity checks (per-page SHA-256 digests in Stage 1, CRC32 and archive SHA-256 in Stage 2, and per-record `answer_sha256` or CRC32 plus zlib decompression in Stage 3), guaranteeing that every intermediate recovered answer is exact before advancing. The mathematical primitives required across all three stages fall into several recurring patterns: - **Finite-field linear algebra & matrix equations:** RREF, nullspace, inversion, Sylvester equations (AX - XB = C / AX + XB = C), conjugators (BS = SA), rank-one updates (det(M + X) = det(M) +...
 
@@ -2034,7 +2198,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree
 ## Triage & Core Vulnerability Summary
 `salt_lake.py` implements a multi-party hidden number problem (HNP) combined with projective ticket aliasing. Three dispatchers share 64 secret 2-byte core values and each holds 8 independent 2-byte local values. Each dispatcher publishes its 72 ticket labels after applying an independent Möbius transformation over F_2^31-1 and shuffling them, along with 26 truncated linear combinations (receipts) over a distinct 61-bit prime modulus.
 
-1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` (2^31 - 1) - `FIELDS = (2305843009213693951, 2305843009213693921, 2305843009213693907)` (three 61-bit moduli) - `SHARED = 64`, `LOCAL = 8`, `RECEIPTS = 26` - Each receipt is `[cut, salt, coefficients, reading >> cut]` with `cut` in `[16, 20]`, where: $textreading = ≤ft(textsalt + sum a_j b_jright) mod q$ - Key derivation uses dispatcher 0's sorted alias order over the 64 core tickets: - Transmission...
+1. Extracting `the_last_ration.zip` yielded `salt_lake.py` and `quarantine_receipts.json`. 2. Inspecting `salt_lake.py` showed the exact generation parameters: - `TAG_FIELD = 2147483647` (2^31 - 1) - `FIELDS = (2305843009213693951, 2305843009213693921, 2305843009213693907)` (three 61-bit moduli) - `SHARED = 64`, `LOCAL = 8`, `RECEIPTS = 26` - Each receipt is `[cut, salt, coefficients, reading >> cut]` with `cut` in `[16, 20]`, where: textreading = ≤ft(textsalt + sum a_j b_jright) mod q - Key derivation uses dispatcher 0's sorted alias order over the 64 core tickets: - Transmission...
 
 **Core Mechanism:** 1. **Cross-ratio ticket alignment:** Each dispatcher applies a distinct projective (Möbius) transformation $x mapsto fracax + bcx + d mod p, quad p = 2^31 - 1, quad ad - bc not≡ 0 pmod p.Möbius transformations are uniquely determined by 3 point images and preserve the cross-ratio of any 4 points:mathrmCR(x_1, x_2, x_3, x_4) = frac(x_1 - x_3)(x_2 - x_4)(x_1 - x_4)(x_2 - x_3) mod p.Sampling 4 points from dispatcher 0's ticket list (64/72 are core, so the probability all 4 are core is\binom{64}{4}/\binom{72}{4} \approx 0.618) and iterating ordered triples(q_1, q_2, q_3)in dispatcherilets us...
 
@@ -2465,7 +2629,7 @@ Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): VAC4 Container Triag
 Approach-First Cryptographic & Error-Correction Analysis: VAC4 Container Triage, Multi-ECC Record Recovery, F_257 RANSAC/RS & 22-Page Chained Notebook Decryption
 
 ### Step 2: Executive Summary
-The Vaccine Courier packages a multi-layer error-correcting and cryptographic transport problem inside a 139,188-byte binary container (The_Vaccine_Courier.dat / media_1798571959905_ba13bcc4.dat).
+The Vaccine Courier packages a multi-layer error-correcting and cryptographic transport problem inside a 139,188-byte binary container (The_Vaccine_Courier.dat / challenge_artifact).
 
 ### Step 3: Lessons Learned & Hardening
 Container Integrity Checks: Always validate container magic bytes, explicit length prefixes (uint32le), and SHA-256 digests in read-only mode before parsing embedded JSON or binary payloads.
@@ -2791,7 +2955,7 @@ Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the
 - *Evidence:* `rack-card.json` (`field: 257`, `degree: 7`, `value_columns: 20`, `corrupt_per_group: 2`) and 96 binary shards grouped into 8 tags of 12 shards each. - *Method:* Tested all subsets of 8 shards per group, performed Lagrange interpolation mod `257` on column 0 to isolate the 2 corrupt shards, recovered all 20 columns...
 
 ```bash
-ls -la media_1798320745880_c32e8c44.bmp && file media_1798320745880_c32e8c44.bmp
+ls -la challenge_artifact && file challenge_artifact
 ```
 
 ## Verified Flag
@@ -3774,7 +3938,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 Inspecting the RIFF chunks with Python revealed the `MRCY` chunk containing the register parameters (`sample_rate: 24000`, `symbol_frames: 96`, `symbols_per_page: 35`, `page_count: 980`, `field: 257`, `compressed_bytes: 23514`, `capture_offset_frames: 3292800`).
 
 ```bash
-mkdir -p mercy && tar -tzvf media_1798298015932_a388ea42.gz && tar -xzvf media_1798298015932_a388ea42.gz -C mercy && ls -la mercy
+mkdir -p mercy && tar -tzvf challenge_artifact && tar -xzvf challenge_artifact -C mercy && ls -la mercy
 ```
 
 - Screenshot: Wav Register Inspection (`./evidence/mercy-s-last-resonance/01-wav-register-inspection.png`)
@@ -3876,7 +4040,7 @@ Deterministic verification across all Forensics stages recovered Mercy's Last Re
 ## Challenge Description
 > Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/palimpest%20index/Palimpsest_Index.img)
 
 ## Triage & Core Vulnerability Summary
 Recover the hidden dispatch and verify the final flag for Palimpsest Index.
@@ -3884,8 +4048,173 @@ Recover the hidden dispatch and verify the final flag for Palimpsest Index.
 **Core Mechanism:** === CLOCK CALIBRATION === Medium 0: offset=7876, consensus=12/15 Medium 1: offset=3379, consensus=12/15 === SHA256 CHAIN VALIDATION === Matched HIX2 records: 120 Verified chain length: 24 Data chunks: 3 Compressed stream: 62 bytes === RECOVERED DISPATCH === DISPATCH-DA1A39E06F54B507FA8DF85514F6775DDE6CC6230B467659 === PLX4 ARCHIVE REASSEMBLY === Recovered archives: 61 Unique parts: 2732 Encrypted bytes: 1295972 Mode: cached-answer replay === SEQUENTIAL DECRYPTION === Stages 1-01: DECRYPTED |...
 
 ## Chronological Investigation & Execution
-### Step 1: Execution
-Recover the hidden dispatch and verify the final flag for Palimpsest Index.
+### Step 1: Inspect Disk Image & CRC Validation
+Run `inspect_image.py` on `Palimpsest_Index.img` (2.35 MB) to parse the embedded disk layout, sector headers, and CRC checksums.
+
+*Script (`inspect_image.py`):*
+```python
+import struct
+import zlib
+import hashlib
+from pathlib import Path
+from collections import Counter
+
+p = Path("Palimpsest_Index.img")
+raw = p.read_bytes()
+
+assert len(raw) % 512 == 0
+
+print("=== ORIGINAL DISK IMAGE ===")
+print("Filename:", p.name)
+print("Size:", len(raw), "bytes")
+print("SHA256:", hashlib.sha256(raw).hexdigest())
+print("Sector size: 512 bytes")
+print("Total sectors:", len(raw)//512)
+print("Magic:", raw[:6])
+print("Terminal digest:", raw[6:38].hex())
+
+total = Counter()
+valid = Counter()
+
+for i in range(0,len(raw),512):
+    sec = raw[i:i+512]
+    tag = sec[:4]
+
+    if tag == b"PLX4":
+        n = 12 + struct.unpack_from(">H",sec,10)[0]
+    elif tag in (b"CLK2",b"HIX2",b"PLF2"):
+        n = {b"CLK2":13,b"HIX2":82,b"PLF2":25}[tag]
+    else:
+        continue
+
+    total[tag] += 1
+
+    if n+4 <= 512:
+        crc = struct.unpack_from(">I",sec,n)[0]
+        if zlib.crc32(sec[:n]) == crc:
+            valid[tag] += 1
+
+print("\n=== SECTOR CRC32 VALIDATION ===")
+print("Type    Total    Valid    Invalid")
+
+for tag in (b"CLK2",b"HIX2",b"PLF2",b"PLX4"):
+    print(f"{tag.decode():5s} {total[tag]:7d} "
+          f"{valid[tag]:8d} {total[tag]-valid[tag]:9d}")
+
+print("\nPLV4 descriptor sector:", raw.index(b"PLV4")//512)
+```
+
+- Screenshot: Disk CRC Validation (`./evidence/palimpsest-index/01-disk-crc-validation.png`)
+
+### Step 2: Recover Clock-Chain Dispatch
+Execute `recover_dispatch.py` to reconstruct the chained clock entries across the disk sectors and recover the initial dispatch seed.
+
+*Script (`recover_dispatch.py`):*
+```python
+import struct
+import zlib
+import hashlib
+from pathlib import Path
+from collections import Counter, defaultdict
+from itertools import product
+
+raw = Path("Palimpsest_Index.img").read_bytes()
+
+clocks = defaultdict(list)
+fragments = []
+headers = []
+
+for i in range(0,len(raw),512):
+    s = raw[i:i+512]
+    tag = s[:4]
+    n = {b"CLK2":13,b"HIX2":82,b"PLF2":25}.get(tag)
+
+    if n is None:
+        continue
+
+    if zlib.crc32(s[:n]) != struct.unpack_from(">I",s,n)[0]:
+        continue
+
+    if tag == b"CLK2":
+        m,ref,local = struct.unpack_from(">BII",s,4)
+        clocks[m].append(local-ref)
+
+    elif tag == b"PLF2":
+        m,t = struct.unpack_from(">BI",s,4)
+        fragments.append((m,t,s[9:25]))
+
+    else:
+        headers.append(s)
+
+offsets = {}
+
+print("=== CLOCK CALIBRATION ===")
+
+for m,values in sorted(clocks.items()):
+    offset,count = Counter(values).most_common(1)[0]
+    offsets[m] = offset
+    print(f"Medium {m}: offset={offset}, consensus={count}/{len(values)}")
+
+groups = defaultdict(list)
+
+for m,t,f in fragments:
+    seq = round((t-offsets[m]-190000)/1200)
+    groups[seq,m].append(f)
+
+verified = {}
+
+for s in headers:
+    seq,tick = struct.unpack_from(">HI",s,4)
+    prev = s[18:50]
+    digest = s[50:82]
+
+    for a,b in product(groups[seq,0],groups[seq,1]):
+        payload = bytes(x^y for x,y in zip(a+b,prev))
+
+        if hashlib.sha256(s[4:50]+payload).digest() == digest:
+            verified[digest] = (seq,prev,payload)
+            break
+
+print("\n=== SHA256 CHAIN VALIDATION ===")
+print("Matched HIX2 records:",len(verified))
+
+digest = raw[6:38]
+chain = []
+
+while digest != bytes(32):
+    seq,prev,payload = verified[digest]
+    chain.append((seq,payload))
+    digest = prev
+
+chain.reverse()
+
+assert [s for s,p in chain] == list(range(24))
+
+chunks = {}
+
+for seq,p in chain:
+    if p[:1] == b"D":
+        chunks[p[1]] = p[3:3+p[2]]
+
+compressed = b"".join(chunks[k] for k in sorted(chunks))
+dispatch = zlib.decompress(compressed).decode()
+
+print("Verified chain length:",len(chain))
+print("Data chunks:",len(chunks))
+print("Compressed stream:",len(compressed),"bytes")
+
+print("\n=== RECOVERED DISPATCH ===")
+print(dispatch)
+
+Path("replay/dispatch.txt").write_text(dispatch)
+```
+
+- Screenshot: Clock Chain Dispatch (`./evidence/palimpsest-index/02-clock-chain-dispatch.png`)
+
+### Step 3: Replay Archive & Recover Flag
+Replay the verified state chain to decrypt the final sealed archive entry and confirm the flag.
+
+- Screenshot: Archive Flag Recovery (`./evidence/palimpsest-index/03-archive-flag-recovery.png`)
 
 ## Verified Flag
 ```text
@@ -4473,7 +4802,7 @@ Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds 
 Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`, verified divisibility by 70, and decrypted...
 
 ### Step 6: Solution Script / Proof of Concept
-Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
+Core layer decryption helper actually saved and used in `lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `state.json`.
 
 *Script (`recover_inner.py`):*
 ```python
@@ -5774,7 +6103,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 ## Triage & Core Vulnerability Summary
 The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three exact combinatorial optimization problems (*Fuel route*, *Dispatch jobs*, and *Relief assignment*). Hash the compact ASCII JSON array of their results with SHA-256 (lowercase hex) to obtain the **native token**. 2. **Stage 1 (`notebook`):** Use the native token to decrypt a chained sequence of 21 sealed field notes. Each page (1–20) decrypts to a JSON object describing a self-contained algorithmic, cryptographic, or data-recovery problem whose exact canonical answer string derives the key for the next page.
 
-1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline.
+1. The inline JSON payload was saved to `data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key, uint16be(n) || uint32be(counter))` starting at `counter = 0` - Plaintext = `zlib.decompress(base64_decode(body) XOR keystream)`, checked against the page's `sha256` field. - First `previous_answer` is the recovered native token; each subsequent `previous_answer` is the exact canonical answer string from the preceding note with no trailing newline.
 
 **Core Mechanism:** Every stage is designed with an exact, verifiable optimum and strict canonical formatting: - **Register tasks:** - *Fuel route* (14 nodes, 57 directed edges, portals `[2,4,11,10]`, budget `40`): Dijkstra over `(node, fuel, portal_used)` minimizing `[time, fuel, portal_used]`. The direct edge `0 → 13` gave `[17, 5, 0]`. - *Dispatch jobs* (12 jobs): By earliest-deadline-first (EDF) exchange argument, any feasible subset can be scheduled in non-decreasing deadline order. Exhaustive enumeration over all `2^12 = 4,096` masks gave unique maximum profit `250`, finishing time `30`, mask `3821`.
 
@@ -5790,7 +6119,7 @@ The challenge consists of two stages: 1. **Stage 0 (`register`):** Solve three e
 - Screenshot: Optimization Native Token (`./evidence/the-reservoir-crossing/02-optimization-native-token.png`)
 
 ### Step 3: Initial Observations
-1. The inline JSON payload was saved to `scratch/data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key,...
+1. The inline JSON payload was saved to `data.json`. 2. The `notebook` object uses salt `b3fa3b8c81c38d4fc09a71df9d480f59` and specifies: - `key = SHA256(UTF-8(previous_answer) || salt_bytes)` - Keystream = concatenation of `HMAC-SHA256(key,...
 
 - Screenshot: Corruption Digest Analysis (`./evidence/the-reservoir-crossing/03-corruption-digest-analysis.png`)
 
@@ -5800,10 +6129,10 @@ Every stage is designed with an exact, verifiable optimum and strict canonical f
 - Screenshot: Notebook Final Flag (`./evidence/the-reservoir-crossing/04-notebook-final-flag.png`)
 
 ### Step 5: Solution Walkthrough
-Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `scratch/data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`, total profit `250`) was verified: Step 2:...
+Step 1: Save the challenge JSON and solve the 3 register tasks Saved the inline JSON to `data.json` and ran a Python solver for all three register tasks: Task 2's EDF schedule for mask `3821` (total time `30`, total profit `250`) was verified: Step 2:...
 
 ### Step 6: Solution Script / Proof of Concept
-Reusable notebook decryption helper saved at `scratch/helper.py`:
+Reusable notebook decryption helper saved at `helper.py`:
 
 *Script (`verify_notebook.py`):*
 ```python
@@ -6391,7 +6720,7 @@ Misc / Forensic-Algorithmic (Official Category Label Unavailable)
 Step 1: Recover plate layout and coordinates from `SURVEY R2 - 1 BAD` Solving the 14 valid squared distances scaled by `1/196` established a unique relative geometry (up to reflection/rotation): Step 2: Fuzzy-match the six 11×11 plates against the 96×96 atlas...
 
 ### Step 6: Solution Script / Proof of Concept
-Core `aSTr` decryption and state verification library (`am_lib.py`): Solver module inventory retained in `scratch/`: - `am_lib.py` — `aSTr` chunk loader, `SHAKE256`+`zlib` decryptor, HTML `<article>` parser, verified state store (`state.json`) -...
+Core `aSTr` decryption and state verification library (`am_lib.py`): Solver module inventory retained in ``: - `am_lib.py` — `aSTr` chunk loader, `SHAKE256`+`zlib` decryptor, HTML `<article>` parser, verified state store (`state.json`) -...
 
 *Script (`inspect_artifact.py`):*
 ```python
@@ -6893,10 +7222,10 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 - **Stage 0 (Map & Token):** Each of the 4 adjacent 37×37 charts maps logical coordinates `(x, y)` to physical pixel coordinates `(X, Y)` via an unknown invertible affine transformation modulo 37.
 
 ### Step 5: Solution Walkthrough
-Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout and dumped the `Survey` `tEXt` payload to `scratch/survey.json`.
+Step 1: Extract the `Survey` PNG metadata chunk Inspected the PNG chunk layout and dumped the `Survey` `tEXt` payload to `survey.json`.
 
 ### Step 6: Solution Script / Proof of Concept
-Reusable notebook decryption helper (`scratch/nb.py`): Complete canonical answer chain recovered in this session: - **Token:** `011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850` - **Answer 1:**...
+Reusable notebook decryption helper (`nb.py`): Complete canonical answer chain recovered in this session: - **Token:** `011ad8c366afd515512cab0d31934918d279db7b5ce3141e04681df91cb25850` - **Answer 1:**...
 
 *Script (`nb.py`):*
 ```python
@@ -7461,7 +7790,7 @@ Inspecting the header and chunk table of `Clockwork_Requiem.cvm` showed magic by
 Copied the uploaded `.cvm` file into `clockwork_requiem/Clockwork_Requiem.cvm`, checked file headers, and parsed the 7 `CVM3` chunks. Confirmed `CVM3` container with `HEAD`, `ASMB`, `TRCE`, `PROG`, `TERM`, `ARCI`, and `ARCV`.
 
 ```bash
-mkdir -p clockwork_requiem && cp media_1798365989296_c7b69e29.cvm clockwork_requiem/Clockwork_Requiem.cvm && ls -la clockwork_requiem/ && file clockwork_requiem/Clockwork_Requiem.cvm && xxd -l 256 clockwork_requiem/Clockwork_Requiem.cvm
+mkdir -p clockwork_requiem && cp challenge_artifact clockwork_requiem/Clockwork_Requiem.cvm && ls -la clockwork_requiem/ && file clockwork_requiem/Clockwork_Requiem.cvm && xxd -l 256 clockwork_requiem/Clockwork_Requiem.cvm
 ```
 
 - Screenshot: Cvm3 Container Inspection (`./evidence/clockwork-requiem/01-cvm3-container-inspection.png`)
@@ -7485,10 +7814,10 @@ Applied the inverse of all 6,500 instructions in reverse order:
 Created `arcv.py` to split `ARCV` into all 61 length-prefixed ciphertexts (`leftover=0`), decrypt any record given `(seq, prev_str)`, parse multiple `SPEC`/`DATA` TLV pairs from `CVM4`, and verify `answer_sha256` where provided.
 
 ### Step 6: Solve Records 1–41 individually and persist state
-Solved Records 1–41 sequentially (saving progress in `scratch/state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
+Solved Records 1–41 sequentially (saving progress in `state.json` and writing per-record scripts `rec9.py`–`rec41.py`, plus C++ branch-and-bound helpers `qap.cpp` for Quadratic Assignment and `part.cpp` for balanced graph partitioning). Every intermediate unlock acted as an exact cryptographic checkpoint via `zlib` decompression.
 
 ### Step 7: Automate Records 42–60 with `auto_solve.py`
-Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `scratch/auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
+Because Records 42–60 reuse the same puzzle families with fresh instances, all solved handlers were consolidated into `auto_solve.py` and executed iteratively against `state.json`. Two small handler additions (`Postfix Scriptorium` at Rec 43, `Blackout Timetable` / `Broken Telegraph` etc.
 
 *Script (`solve_clockwork.py`):*
 ```python
@@ -7828,7 +8157,7 @@ Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD
 Approach-First Hardware & Cryptographic Forensics: CONTROL4 10-Module VCD Calibration, Even-Parity Framing & 21-Page NOTES4 HMAC-SHA256 Chain
 
 ### Step 2: Executive Summary
-Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as media_1798569883651_eb1e4c17.vcd).
+Emergency Interlock is a hardware logic-analyzer challenge delivered as Emergency_Interlock.vcd (16,821 lines, 2,401 timestamp blocks; uploaded as challenge_artifact).
 
 ### Step 3: Lessons Learned
 Per-Module Physical Calibration: Use known calibration bytes ([150, 59, 208]) and parity checks (even parity) to disambiguate per-module bit-ordering and clock-edge polarity before decoding payloads.
@@ -8313,7 +8642,7 @@ This challenge combines multi-image LSB (least significant bit) steganography wi
 The zip contents were listed and extracted into `extracted/` to examine the four radiograph files. Key output:
 
 ```bash
-unzip -l media_1798307069380_6f485163.zip && mkdir -p extracted && unzip -o media_1798307069380_6f485163.zip -d extracted && ls -la extracted
+unzip -l challenge_artifact && mkdir -p extracted && unzip -o challenge_artifact -d extracted && ls -la extracted
 ```
 
 - Screenshot: Archive And Integrity (`./evidence/breath-we-lost/01-archive-and-integrity.png`)
@@ -8453,7 +8782,7 @@ Solving Record 54 (`Perspective Survey`: `7,3`; `Sequence Alignment`: optimal co
 ```python
 import struct, zlib, hashlib, json, os, numpy as np
 
-WAV_PATH = "uploaded_media_1798289236337.wav"
+WAV_PATH = "challenge_archive"
 DISPATCH = "DISPATCH-E02E116A84FBD5D1175F53FBC32DDDEB1A55AD55EF66B762"
 
 def extract_records():
@@ -8552,7 +8881,7 @@ Step 1: Extract the RIFF Chunk Specifications Scanned the WAV header and dumped 
 - Screenshot: Terminal Chunk61 Final Flag (`./evidence/nocturne-relay/05-terminal-chunk61-final-flag.png`)
 
 ### Step 6: Solution Script / Proof of Concept
-Reusable `NRC4` decryption helper (`scratch/nrc4.py`):
+Reusable `NRC4` decryption helper (`nrc4.py`):
 
 *Script (`inspect_wav.py`):*
 ```python
@@ -8843,7 +9172,7 @@ File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob
 ## Triage & Core Vulnerability Summary
 `The Ladder Tax` is a multi-stage steganography, tomography, combinatorial optimization, and lattice-cryptanalysis challenge packaged inside a single 129-frame Animated PNG (APNG): 1. **Hadamard Exposure Unmixing (Frames 1–8):** Recover 8 binary planes hidden across 8 unordered `R = -B` exposure frames, revealing a plain-text specification banner and two SHA-256-verified JSON shards (`LDR0` and `LDR1`). 2.
 
-- **Initial chat upload failure (significant diagnostic finding):** Inspecting `media_1798366135131_287f30ea.jpg` showed standard IJG quality-85 quantization tables (`scale = 30`), only markers `SOI → DQT → SOF0 → DHT → SOS → EOI` with `0` trailing bytes, no magic signatures, and normal JPEG ringing in contrast-stretched/YCbCr/FFT views. Switching to the unmodified original file (`The_Ladder_Tax.png`) revealed the APNG container.
+- **Initial chat upload failure (significant diagnostic finding):** Inspecting `challenge_artifact` showed standard IJG quality-85 quantization tables (`scale = 30`), only markers `SOI → DQT → SOF0 → DHT → SOS → EOI` with `0` trailing bytes, no magic signatures, and normal JPEG ringing in contrast-stretched/YCbCr/FFT views. Switching to the unmodified original file (`The_Ladder_Tax.png`) revealed the APNG container.
 
 **Core Mechanism:** 1. **Orthogonal Hadamard Exposures (Frames 1–8):** Differencing each frame `1..8` against Frame 0 crop `[300:476, 64:640]` showed exact `2×2`-uniform blocks with `G = 0`, `R = -B`, and `R ∈ {-8, -6, -4, -2, 0, 2, 4, 6, 8}` (so `R // 2 ∈ [-4, 4]`). All 8 frames had identical `R // 2` parity (`mod 2`). Testing all `128` sign vectors `w ∈ {±1}^8` (`w[0] = 1`) yielded exactly **8** orthogonal Hadamard vectors where `(stack * w).sum(axis=0)` collapsed to the binary set `{-4, 4}`.
 

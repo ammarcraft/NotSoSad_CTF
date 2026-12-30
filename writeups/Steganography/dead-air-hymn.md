@@ -40,7 +40,7 @@ Solving Record 54 (`Perspective Survey`: `7,3`; `Sequence Alignment`: optimal co
 ```python
 import struct, zlib, hashlib, json, os, numpy as np
 
-WAV_PATH = "uploaded_media_1798289236337.wav"
+WAV_PATH = "challenge_archive"
 DISPATCH = "DISPATCH-E02E116A84FBD5D1175F53FBC32DDDEB1A55AD55EF66B762"
 
 def extract_records():

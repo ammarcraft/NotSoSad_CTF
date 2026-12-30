@@ -24,7 +24,7 @@ Unzipped `Obsidian_Lattice.zip` into the scratch working directory and inspected
 
 ```bash
 mkdir -p "obsidian" && \
-   unzip -o "media_1798378753569_2c312f86.zip" \
+   unzip -o "challenge_artifact" \
      -d "obsidian"
 ```
 
@@ -51,7 +51,7 @@ Running the completed solver produced:
 
 ```bash
 mkdir -p "obsidian" && \
-   unzip -o "media_1798378753569_2c312f86.zip" \
+   unzip -o "challenge_artifact" \
      -d "obsidian"
 ```
 

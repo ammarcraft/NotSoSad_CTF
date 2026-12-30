@@ -43,7 +43,7 @@ Running `file` and inspecting the uploaded WAV showed it was only 0.098 seconds 
 Step 1: Deconvolve the Outer WAV and Decrypt `bDAT` Parsed `bCFG` and `data`, extracted each segment's `2×2` impulse response `H[d]`, performed exact integer forward substitution using `det(H[0])` and `adj(H[0])`, verified divisibility by 70, and decrypted...
 
 ### Step 6: Solution Script / Proof of Concept
-Core layer decryption helper actually saved and used in `scratch/lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `scratch/state.json`.
+Core layer decryption helper actually saved and used in `lib.py`: All canonical answers for layers 1–18 used to unlock layer 19 are preserved verbatim in `state.json`.
 
 *Script (`recover_inner.py`):*
 ```python

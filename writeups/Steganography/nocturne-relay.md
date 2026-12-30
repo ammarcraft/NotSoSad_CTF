@@ -45,7 +45,7 @@ Step 1: Extract the RIFF Chunk Specifications Scanned the WAV header and dumped 
 - Screenshot: Terminal Chunk61 Final Flag (`./evidence/nocturne-relay/05-terminal-chunk61-final-flag.png`)
 
 ### Step 6: Solution Script / Proof of Concept
-Reusable `NRC4` decryption helper (`scratch/nrc4.py`):
+Reusable `NRC4` decryption helper (`nrc4.py`):
 
 *Script (`inspect_wav.py`):*
 ```python

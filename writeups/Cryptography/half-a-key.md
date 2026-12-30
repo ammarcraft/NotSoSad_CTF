@@ -40,12 +40,12 @@ The linear polynomial has a small root modulo the unknown factor `p` of `N`, bec
 - Screenshot: Rsa Verification (`./evidence/half-a-key/04-rsa-verification.png`)
 
 ### Step 5: Solution Walkthrough
-Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `/tmp/half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
+Step 1 — Construct and reduce the Coppersmith lattice The original implementation was written to `half.py` and executed as: The first invocation encountered a limitation in the installed SymPy LLL implementation: its nearest-integer calculation converted...
 
 - Screenshot: Cipher Identification (`./evidence/half-a-key/05-cipher-identification.png`)
 
 ### Step 6: Solution Script / Proof of Concept
-**RSA factorization — `/tmp/half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
+**RSA factorization — `half.py`** The following is the actual factorization script as recorded in the solving conversation, including the exact-integer floor patch that was inserted after the first run failed.
 
 *Script (`recover_rsa.py`):*
 ```python

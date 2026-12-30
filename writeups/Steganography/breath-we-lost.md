@@ -23,7 +23,7 @@ This challenge combines multi-image LSB (least significant bit) steganography wi
 The zip contents were listed and extracted into `extracted/` to examine the four radiograph files. Key output:
 
 ```bash
-unzip -l media_1798307069380_6f485163.zip && mkdir -p extracted && unzip -o media_1798307069380_6f485163.zip -d extracted && ls -la extracted
+unzip -l challenge_artifact && mkdir -p extracted && unzip -o challenge_artifact -d extracted && ls -la extracted
 ```
 
 - Screenshot: Archive And Integrity (`./evidence/breath-we-lost/01-archive-and-integrity.png`)

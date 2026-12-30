@@ -47,7 +47,7 @@ Inspecting `A_Photograph_for_Sarah.bmp` revealed a major discrepancy between the
 - *Evidence:* `rack-card.json` (`field: 257`, `degree: 7`, `value_columns: 20`, `corrupt_per_group: 2`) and 96 binary shards grouped into 8 tags of 12 shards each. - *Method:* Tested all subsets of 8 shards per group, performed Lagrange interpolation mod `257` on column 0 to isolate the 2 corrupt shards, recovered all 20 columns...
 
 ```bash
-ls -la media_1798320745880_c32e8c44.bmp && file media_1798320745880_c32e8c44.bmp
+ls -la challenge_artifact && file challenge_artifact
 ```
 
 ## Verified Flag

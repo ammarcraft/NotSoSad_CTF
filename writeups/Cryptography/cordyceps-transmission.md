@@ -7,29 +7,45 @@
 - **Techniques:** Lattice / LLL, RSA, GF(2) / Linear Algebra, Reed-Solomon / ECC
 
 ## Challenge Description
-> A terminal recovered from an abandoned Cordyceps research site contains fragments of a Firefly dispatch that never reached its destination. The communication channel suffered repeated failures, leaving damaged symbols and incomplete records throughout the transmission.
+> A terminal recovered from an abandoned Cordyceps research site contains fragments of a Firefly dispatch that never reached its destination. The communication channel suffered repeated failures, leaving damaged symbols and incomplete records throughout the transmission. Enough of the original information survives to recover the report.
 
 File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/cordyceps%20transmission/Cordyceps_Transmission.dat)
 
 ## Triage & Core Vulnerability Summary
-`Cordyceps_Transmission.dat` is a two-layer error-correction and cryptographic-chaining container: 1. **Outer `SPC9` container:** An ASCII/JSON metadata header describing 11 distinct error-correcting / channel-coding records whose concatenated decoded bytes form a hex token. That token derives a key stream (`SHA256` + `HMAC-SHA256` counter mode) used to XOR-decrypt and `zlib`-decompress an embedded 109,567-byte JSON archive. 2. **Inner 20-stage chained archive:** Eight corrupted/erased polynomial evaluation blocks over F_257 yield a 57-byte initial dispatch string.
+`Cordyceps_Transmission.dat` (92,750 bytes) is a two-layer container combining error-correcting channel coding with a 20-stage SHAKE256-chained archive. The outer `SPC9` header declares 11 channel-coding records whose decoded bytes form a 129-byte hex token used to derive an HMAC-SHA256 keystream that XOR-decrypts and inflates a 109,567-byte JSON archive (`recovered_payload.json`).
 
-Running `file` and inspecting the leading bytes of `media_1798292312106_925c7f3f.dat` revealed a custom binary format beginning with the magic bytes `SPC9` followed by a 4-byte little-endian unsigned integer (`8482`) and an 8,482-byte JSON document, with 84,260 bytes of binary ciphertext immediately following: The JSON header declared: - `format`: `"Spore laboratory channel tape 9"` - `title`: `"Cordyceps Transmission"` - `records`: 11 records with self-contained decoding specifications - `serialization`: Decode each record in order, concatenate raw bytes, and encode as lowercase hex ASCII...
-
-**Core Mechanism:** Every layer in the challenge pairs a damaged/corrupted observation set with exact integrity verification (distance bounds, CRC-32, SHA-256, or exact fault counts): - **Outer layer:** Linear block codes (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed–Muller, unstructured linear code) are decoded by exact nearest-codeword Hamming distance over their codebooks. The convolutional stream is decoded with Viterbi dynamic programming (zero initial state, two zero tail bits, lexicographic tie-break).
+**Core Mechanism:** Each outer record uses a distinct classical or algebraic code (Extended Hamming, BCH-like cyclic, Binary Golay, first-order Reed-Muller, unstructured linear, convolutional, F_257 evaluation, quaternary majority, product parity, canonical prefix, and punctured parity). Inside the decrypted archive, 8 evaluation blocks over F_257 recover a 57-byte dispatch string, which seeds 19 chained folios via SHAKE256('SC' || uint32be(seq) || prev_text) and zlib.
 
 ## Chronological Investigation & Execution
-### Step 1: Inspect the uploaded binary file
-Checked file size, type, and leading bytes to identify the container structure. This revealed the `SPC9` magic header and embedded JSON metadata describing the 11 records and archive decryption scheme.
+### Step 1: Inspect Container Magic & Size
+Check the file size, type, and first 128 bytes of `Cordyceps_Transmission.dat`. This reveals a 91 KB binary beginning with the `SPC9` magic bytes, a little-endian header length (`0x2122` = 8,482 bytes), and an embedded JSON header for `Spore laboratory channel tape 9`.
 
 ```bash
-ls -la media_1798292312106_925c7f3f.dat && file media_1798292312106_925c7f3f.dat && head -c 2000 media_1798292312106_925c7f3f.dat
+ls -lh Cordyceps_Transmission.dat && file Cordyceps_Transmission.dat && xxd -l 128 Cordyceps_Transmission.dat
 ```
 
 - Screenshot: Binary Inspection (`./evidence/cordyceps-transmission/01-binary-inspection.png`)
 
-### Step 2: Parse the `SPC9` header and decode all 11 outer records
-Implemented decoders for all 11 outer record types, derived the lowercase hex token, decrypted the trailing 84,260-byte ciphertext using `HMAC-SHA256` counter-mode XOR, and inflated the `zlib` payload into `recovered_payload.bin`.
+### Step 2: Inspect Serialization & Archive Metadata
+Query the extracted `header.json` metadata with `jq` to confirm the exact key derivation scheme: decode records in order into a lowercase hex ASCII token, compute `SHA256(token)`, generate the keystream using `HMAC-SHA256(key, nonce || uint32be counter)` with nonce `1d0f42fedf34ac3aa2710e469fb4de85`, XOR the ciphertext, and zlib-inflate to 109,567 bytes matching SHA-256 `8ab3dcc5...2270a`.
+
+```bash
+jq '{title, format, serialization, archive}' header.json
+```
+
+- Screenshot: Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
+
+### Step 3: Enumerate the 11 Channel-Coding Records
+List the `mode` field for every entry in `.records` to map out all 11 decoders required before assembling the outer key token (indices 0 through 10, spanning Extended Hamming through Punctured parity projection).
+
+```bash
+jq -r '.records | to_entries[] | "\(.key): \(.value.mode)"' header.json
+```
+
+- Screenshot: Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
+
+### Step 4: Decrypt & Verify Inner Archive
+Run `decrypt_archive.py` to derive the HMAC-SHA256 keystream from the recovered 129-byte token, XOR-decrypt the payload, inflate with zlib, and verify the output checksum with `sha256sum`. The digest matches `8ab3dcc5c6620ac22b1a7fd756e170e586fa17bc1f6ab835d7c7678522a2270a` exactly.
 
 *Script (`decrypt_archive.py`):*
 ```python
@@ -87,10 +103,10 @@ print("[+] Checksum match:", digest == expected)
 print("[+] Saved: recovered_payload.json")
 ```
 
-- Screenshot: Container Metadata (`./evidence/cordyceps-transmission/02-container-metadata.png`)
+- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
 
-### Step 3: Recover the initial dispatch and decrypt Folio 1
-Inspected `recovered_payload.bin` (JSON, edition 4, 20 stages, domain `"SC"`). Filtered out `null` erasures from each of the 8 evaluation blocks over F_257, solved each degree-≤ 7 polynomial with 5 errors via Berlekamp–Welch, concatenated the coefficients, and trimmed to `dispatch_bytes = 57`.
+### Step 5: Recover & Verify Initial Dispatch over F_257
+Execute `verify_dispatch.py` to solve all 8 degree-7 polynomial evaluation blocks over F_257 (each carrying 5 errors and 2 erasures). Reassembling the coefficients yields the 57-byte dispatch `DISPATCH-A836A0D8EB07744711BE21F4D29E8EC2E191732CFEA89A7B` with verified CRC-32 `3267155675` across 20 encrypted stages.
 
 *Script (`verify_dispatch.py`):*
 ```python
@@ -148,15 +164,10 @@ print("[+] CRC32 match:", crc == expected)
 print("[+] Encrypted stages:", len(data["archive"]))
 ```
 
-- Screenshot: Channel Coding Records (`./evidence/cordyceps-transmission/03-channel-coding-records.png`)
+- Screenshot: Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
 
-### Step 4: Iteratively solve Folios 1 through 19
-Built an incremental runner `solve_folios.py` that decrypts each stage using `SHAKE256("SC" || uint32be(seq) || prev_text)` + `zlib`, executes registered solvers for the folio's two cryptograms, joins their canonical answers with `\n`, and stops whenever it encounters an unimplemented record type so its specification can be inspected and...
-
-- Screenshot: Archive Decryption (`./evidence/cordyceps-transmission/04-archive-decryption.png`)
-
-### Step 5: Run the complete solver chain to decrypt Stage 20
-Key output lines (Folio 1–19 verified, terminal Stage 20 decrypted):
+### Step 6: Decrypt Stage 1 Through Stage 20 Flag
+Execute `recover_flag.py` to unlock Stage 1 using the verified dispatch string, chain canonical folio answers through Folio 19 via SHAKE256, and decrypt Stage 20 to reveal the flag.
 
 *Script (`recover_flag.py`):*
 ```python
@@ -226,8 +237,7 @@ print("[+] Stage 20 decrypted successfully")
 print("[+] FLAG:", flag)
 ```
 
-- Screenshot: Dispatch Verification (`./evidence/cordyceps-transmission/05-dispatch-verification.png`)
-- Screenshot: Final Flag (`./evidence/cordyceps-transmission/06-final-flag.png`)
+- Screenshot: Final Flag Recovery (`./evidence/cordyceps-transmission/06-final-flag.png`)
 
 ## Verified Flag
 ```text
@@ -235,4 +245,4 @@ BYPASS_CTF{4_wh15p3r_5urv1v3d_7h3_5p0r35}
 ```
 
 ## Takeaway
-Deterministic verification across all Cryptography stages recovered Cordyceps Transmission.
+Combining self-contained error-correction specs with strict SHA-256 and CRC-32 checks at every boundary ensures that decoding mistakes fail loudly before propagating down a 20-stage SHAKE256 chain.
