@@ -1012,7 +1012,7 @@ Deterministic verification across all Cryptography stages recovered Firefly Arch
 ## Challenge Description
 > Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812).
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/forbidden-signal/transmissions.json)
 
 ## Triage & Core Vulnerability Summary
 Read-only triage of D:\Downloads\transmissions.json confirms a 432-byte UTF-8 JSON file (SHA-256 4bf8553d97272de5271848a8f319e22015bc268c94b1c38b42a3e6c43738e812). Per the challenge specification, the flag is directly BYPASS_CTF{<forged tag, lowercase hex, no spaces>}}—requiring no remote decryption server, since AES-GCM nonce reuse compromises authentication (GHASH key H and E_K(J0)) completely offline.
@@ -1988,7 +1988,7 @@ Deterministic verification across all Cryptography stages recovered Salt Lake Ci
 ## Challenge Description
 > Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/the-broken-compass/The_Broken_Compass.html)
 
 ## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): 20×20 Fleissner Grille Assembly, 4-Orbit Scar Repair & 3-Burst Dial Decoding. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
@@ -2453,7 +2453,7 @@ Deterministic verification across all Cryptography stages recovered The Shifting
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): VAC4 Container Triage, 5 ECC Solvers & 22-Page Notebook Chain.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/the-vaccine-courier/The_Vaccine_Courier.dat)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): VAC4 Container Triage, 5 ECC Solvers & 22-Page Notebook Chain.
@@ -2491,7 +2491,7 @@ Systematic Cryptography analysis and verification resolved The Vaccine Courier.
 ## Challenge Description
 > Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Cryptography/vantage/output.txt)
 
 ## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Breakdown, KPA Key Cancellation & Gauss-Jordan Key Recovery. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
@@ -2501,6 +2501,86 @@ Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): GF(2) Linearity Brea
 ## Chronological Investigation & Execution
 ### Step 1: VANTAGE
 Approach-First Algebraic Cryptanalysis: GF(2)-Linear S-Box Reduction, Known-Plaintext CTR Key Cancellation & Full 128-Bit Key Recovery via Gauss-Jordan Elimination
+
+*Script (`cipher.py`):*
+```python
+#!/usr/bin/env python3
+"""
+VANTAGE block cipher  (v1) -- 128-bit block, 128-bit key, 10 rounds.
+A modern SPN: an 8-bit substitution box for confusion, a GF(2^8) MDS
+diffusion layer, and a key schedule mixing the master key each round.
+This module is the public specification; it is what encrypted the data in
+output.txt (the key used that day was random and is not stored here).
+"""
+
+# ---- GF(2^8), AES polynomial 0x11b ----
+def xtime(a):
+    a <<= 1
+    if a & 0x100: a ^= 0x11b
+    return a & 0xff
+
+def gmul(a, b):
+    r = 0
+    for _ in range(8):
+        if b & 1: r ^= a
+        a = xtime(a); b >>= 1
+    return r & 0xff
+
+def _rotl8(x, r): return ((x << r) | (x >> (8 - r))) & 0xff
+
+# ---- 8-bit substitution box (confusion layer) ----
+# built once; a byte permutation applied to every state byte each round.
+SBOX = [ _rotl8(gmul(x, 0x03), 1) for x in range(256) ]
+assert sorted(SBOX) == list(range(256))          # it is a bijection
+
+# ---- MDS diffusion layer over GF(2^8) (AES MixColumns matrix) ----
+MDS = (2,3,1,1, 1,2,3,1, 1,1,2,3, 3,1,1,2)
+def mix(col):                                      # 4 bytes -> 4 bytes
+    o = [0,0,0,0]
+    for i in range(4):
+        v = 0
+        for j in range(4): v ^= gmul(MDS[i*4+j], col[j])
+        o[i] = v
+    return o
+
+def diffuse(state):                                # 16 bytes, column-major 4x4
+    out = [0]*16
+    for c in range(4):
+        col = [state[c*4+r] for r in range(4)]
+        m = mix(col)
+        for r in range(4): out[c*4+r] = m[r]
+    return out
+
+NR = 10
+RC = [ (0x6a ^ (i*0x1b)) & 0xff for i in range(NR+1) ]   # round constants
+
+def round_key(master, r):
+    # derive round key r from the 16-byte master key: byte rotation + round constant
+    rk = [ master[(i + r) % 16] ^ RC[r] ^ (r*7 & 0xff) for i in range(16) ]
+    return rk
+
+def encrypt_block(master, block):
+    s = list(block)
+    s = [ s[i] ^ round_key(master, 0)[i] for i in range(16) ]   # whitening
+    for r in range(1, NR+1):
+        s = [ SBOX[b] for b in s ]      # confusion
+        s = diffuse(s)                  # diffusion
+        rk = round_key(master, r)
+        s = [ s[i] ^ rk[i] for i in range(16) ]   # key mix
+    return bytes(s)
+
+def keystream_block(master, nonce, ctr):
+    blk = bytes(nonce[:12]) + ctr.to_bytes(4, "big")
+    return encrypt_block(master, blk)
+
+def encrypt(master, nonce, data):
+    out = bytearray()
+    for i in range(0, len(data), 16):
+        ks = keystream_block(master, nonce, i // 16)
+        chunk = data[i:i+16]
+        out += bytes(chunk[j] ^ ks[j] for j in range(len(chunk)))
+    return bytes(out)
+```
 
 ### Step 2: Executive Summary
 VANTAGE implements a custom 128-bit, 10-round SPN block cipher in CTR mode (cipher.py) and provides a captured nonce plus a 76-byte (4.75-block) ciphertext in output.txt.
@@ -2673,7 +2753,7 @@ Deterministic verification across all Cryptography stages recovered When the Net
 ## Challenge Description
 > **A Photograph for Sarah** Among the belongings left behind in an abandoned house, Joel finds a contact sheet with paired photographs. Several of the exposures look distorted, while others have tiny differences that seem deliberate. Someone used the surviving image record to preserve a message that could not safely be written on paper.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/A%20Photograph%20of%20Sarah/A_Photograph_for_Sarah.bmp)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/A%20Photograph%20of%20Sarah)
 
 ## Triage & Core Vulnerability Summary
 The objective is to recover a hidden flag from a multi-stage forensic/steganographic BMP file. The image contains an embedded trailing payload (`PHOT4`) holding calibration metadata for 8 paired `19×19` grayscale image panels and a 21-page encrypted notebook (`sealed field notes`). Solving the BMP panels produces the initial 40-byte hex token, which decrypts page 1. Each subsequent page `1..20` is a self-contained algorithmic/forensic puzzle whose exact canonical answer decrypts the next page, culminating in page 21 containing the literal flag.
@@ -3016,7 +3096,7 @@ Systematic Forensics analysis and verification resolved Boston Ash Archive.
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/crosstalk)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): PCAP Wire Audit, TXID Key Extraction, and SHA-256 CTR Decryption. Figure 5.2 — User-Provided Verification Screenshot displaying the recovered flag.
@@ -3230,7 +3310,7 @@ RIFF Chunk Whitelisting: Disallow unauthenticated custom RIFF FourCC chunks (bCF
 ## Challenge Description
 > GreyHaven: The Last Evacuation Approach-First Multi-Source Digital Forensics: SHA-256 Manifest Triage, Cross-Log Correlation, FAT12 & PCAP Extraction, and 13-Stage Chain-of-Custody Verification
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/greyhaven-the-last-evacuation/Greyhaven_The_Last_Evacuation.zip)
 
 ## Triage & Core Vulnerability Summary
 GreyHaven: The Last Evacuation Approach-First Multi-Source Digital Forensics: SHA-256 Manifest Triage, Cross-Log Correlation, FAT12 & PCAP Extraction, and 13-Stage Chain-of-Custody Verification
@@ -3267,7 +3347,7 @@ Systematic Forensics analysis and verification resolved GreyHaven: The Last Evac
 ## Challenge Description
 > A portable recorder recovered from a deserted cabin contains a series of short tones interspersed with unfamiliar calibration sounds. Tommy suspects the recording was used to carry a message rather than music. The original transmission appears to have survived, even though its timing and channels no longer sound as expected.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/Joels%20tuning%20fork/Joels_Tuning_Fork.wav)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Forensics/Joels%20tuning%20fork)
 
 ## Triage & Core Vulnerability Summary
 The challenge provides a mono 16-bit PCM WAV file whose `RIFF` container hides a custom `qCFG` metadata chunk (371,097 bytes). Recovering the flag requires two stages: 1. **Audio calibration and deconvolution:** Extract the 5-tap causal FIR filter impulse response from the first 32 calibration samples, deconvolve 6 modulated bursts (`two-tone`, `phase`, `chirp`, `position`, `amplitude`, `parallel`), invert each burst's affine nibble mapping, and assemble a 48-byte lowercase-hex native token. 2.
@@ -4519,7 +4599,7 @@ Deterministic verification across all Forensics stages recovered Seattle Subway 
 ## Challenge Description
 > Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty...
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Forensics/wlf-courier-intercept/WLF_Courier_Intercept.pcap)
 
 ## Triage & Core Vulnerability Summary
 Forensic intercept challenges require systematic, non-destructive triage before attempting decoding or carving. The objective is to inventory every container layer, metadata field, and signal/pixel channel without overlooking seemingly silent or empty streams. Container & Magic Verification: Verify file magic bytes, container structure, and trailing/appended data beyond stated header lengths. Metadata & Chunk Enumeration: Enumerate all ancillary chunks, EXIF/XMP/ID3 tags, or non-standard RIFF/PNG chunks.
@@ -4818,7 +4898,7 @@ Deterministic verification across all Hardware stages recovered Dead Air.
 ## Challenge Description
 > Inspecting the VCD header reveals version Feral Circuit Recorderend, timescale 1nsend, and a $comment CONTROL JSON object that specifies the exact transport framing, cryptographic key-derivation domain ('FC'), and FWR3 sub-record layout.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Hardware/feral-circuit/Feral_Circuit.vcd)
 
 ## Triage & Core Vulnerability Summary
 Inspecting the VCD header reveals version Feral Circuit Recorderend, timescale 1nsend, and a $comment CONTROL JSON object that specifies the exact transport framing, cryptographic key-derivation domain ('FC'), and FWR3 sub-record layout. Sampling on rising CLK edges (prev_clk == 0 and val == 1 on signal A) yields 49,382 clock cycles partitioned cleanly across three MODE values.
@@ -4941,7 +5021,7 @@ Deterministic verification across all Hardware stages recovered Firefly Pager.
 ## Challenge Description
 > Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Hardware/the-last-witness/The_Last_Witness.zip)
 
 ## Triage & Core Vulnerability Summary
 Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): EPROM Unscramble, 8051 RE, VCD Duplicate Filtering & BBSRAM GF(2) Solve. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.
@@ -6412,7 +6492,7 @@ Deterministic verification across all OSINT stages recovered Aster Meridian.
 ## Challenge Description
 > Everything at the last checkpoint has a price, and the traders swear the admins are the ones who keep the till. Price — You get: - 05 — a hint - 10 — an accurate hint - 20 — the flag Maybe they are greedy. Maybe the till has been empty all along, and all they ever wanted was for you to look up from it. What leaves your hand does not come back.
 
-File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/Greedy%20Admins/send_money_get_flag.jpeg)
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/OSINT/Greedy%20Admins)
 
 ## Triage & Core Vulnerability Summary
 The challenge presents a payment QR code and a set of clues directing attention to the information already visible in the challenge artwork. The QR code contains a UPI payment URI. The name-removal clue indicates that the family name should be removed from the username while preserving the rest of the handle exactly. The challenge explicitly warns that money is non-refundable. The investigation did not require or involve making a payment.
@@ -7170,7 +7250,7 @@ Deterministic verification across all OSINT stages recovered Sable Waypoint.
 ## Challenge Description
 > Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/OSINT/the-forgotten-supply-cache/surveillance_frame_09.png)
 
 ## Triage & Core Vulnerability Summary
 Read-only binary triage confirms the JPEG has been thoroughly scrubbed prior to release: no APP1 (EXIF/XMP), no APP13 (IPTC), no COM comments, and no post-EOI (0xFFD9) appended payload.
@@ -7736,7 +7816,7 @@ Deterministic verification across all Reverse Engineering stages recovered Clock
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/emergency-interlock/Emergency_Interlock.vcd)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
@@ -7759,7 +7839,7 @@ BYPASS_CTF{0n3_m0r3_h34r78347}
 ```
 
 ## Takeaway
-Systematic Hardware analysis and verification resolved Emergency Interlock.
+Systematic Reverse Engineering analysis and verification resolved Emergency Interlock.
 
 ---
 
@@ -7992,7 +8072,7 @@ Deterministic verification across all Reverse Engineering stages recovered Pitts
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/saint-mary-s-circuit/Saint_Marys_Circuit.vcd)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
@@ -8018,7 +8098,7 @@ BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}
 ```
 
 ## Takeaway
-Systematic Forensics analysis and verification resolved Saint Mary's Circuit.
+Systematic Reverse Engineering analysis and verification resolved Saint Mary's Circuit.
 
 ---
 
@@ -8176,7 +8256,7 @@ Deterministic verification across all Reverse Engineering stages recovered The M
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/tweaked/tweaked)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): boot Anti-Debug, Opaque Predicate & Algebraic Inversion. Figure 5.2 — User-Provided Verification Screenshot showing the confirmed flag.
@@ -8680,7 +8760,7 @@ Systematic Steganography analysis and verification resolved The Brick Tax.
 ## Challenge Description
 > Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Steganography/the-colours-we-lost/The_Colours_We_Lost.png)
 
 ## Triage & Core Vulnerability Summary
 Inspecting D:\Downloads\The_Colours_We_Lost.png in read-only mode confirms an intact 1,296,425-byte 1920×1080 8-bit RGB PNG with zero trailing bytes after IEND and zero tEXt/zTXt/iTXt metadata chunks—pointing directly to spatial bit-plane steganography. 3. Channel & Bit-Plane Extraction (RGB Order) Extracting bit plane 0 (val & 1) independently for each color channel across the target region (y = 410..660, x = 110..920) cleanly isolates one uppercase word per channel in standard R -> G -> B order: 4.
@@ -8870,7 +8950,7 @@ Deterministic verification across all Steganography stages recovered The Ladder 
 ## Challenge Description
 > Inspecting The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes).
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Steganography/the-last-exposure/The_Last_Exposure.zip)
 
 ## Triage & Core Vulnerability Summary
 Inspecting The_Last_Exposure.zip locally confirms a single uncompressed/stored-frame AVI container (footage.avi, 124,440,296 bytes). Parsing the RIFF AVI main header (avih) confirms 960 frames at 480×270 resolution (8-bit paletted grayscale pal8, ~129,600 bytes/frame × 960 ≈ 124.4 MB).

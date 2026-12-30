@@ -9,7 +9,7 @@
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/emergency-interlock/Emergency_Interlock.vcd)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Stage 0 CONTROL4 VCD Calibration & 21-Page NOTES4 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
@@ -32,4 +32,4 @@ BYPASS_CTF{0n3_m0r3_h34r78347}
 ```
 
 ## Takeaway
-Systematic Hardware analysis and verification resolved Emergency Interlock.
+Systematic Reverse Engineering analysis and verification resolved Emergency Interlock.

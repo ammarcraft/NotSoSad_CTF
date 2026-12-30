@@ -9,7 +9,7 @@
 ## Challenge Description
 > Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
 
-File: Artifact required
+File: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Reverse%20Engineering/saint-mary-s-circuit/Saint_Marys_Circuit.vcd)
 
 ## Triage & Core Vulnerability Summary
 Figure 5.1 — Reconstructed Pipeline (Not a Live Capture): Layer 1 CONFIG9/SEALED9, Layer 2 stage2.vcd & Layer 3 FWR3 Chain. Figure 5.2 — User-Provided Verification Screenshot showing the recovered flag.
@@ -35,4 +35,4 @@ BYPASS_CTF{7h3_pul53_r3fu53d_70_d13}
 ```
 
 ## Takeaway
-Systematic Forensics analysis and verification resolved Saint Mary's Circuit.
+Systematic Reverse Engineering analysis and verification resolved Saint Mary's Circuit.
