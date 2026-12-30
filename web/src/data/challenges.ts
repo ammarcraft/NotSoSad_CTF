@@ -3161,33 +3161,51 @@ export const CHALLENGES: ChallengeWriteup[] = [
     "takeaway": "Systematic Miscellaneous analysis and verification resolved Cordyceps Census.",
     "pipeline": [
       {
-        "label": "Cordyceps Census",
-        "detail": "Approach-First Cryptograph"
+        "label": "CSV Triage",
+        "detail": "253 rows, UTF-8 LF"
       },
       {
-        "label": "Step-by-Step Technic",
-        "detail": "4.1 Initial Dispatch: 9×9 "
+        "label": "9×9 Sudoku",
+        "detail": "57 glyph selectors"
+      },
+      {
+        "label": "55-Stage Chain",
+        "detail": "SHAKE256 decryption"
+      },
+      {
+        "label": "Flag Verified",
+        "detail": "Confirmed output"
       }
     ],
-    "markdown": "# Cordyceps Census\n\n- **Team:** NotSoSad\n- **Category:** Miscellaneous\n- **Points:** 200\n- **Difficulty:** Hard\n- **Techniques:** GF(2) / Linear Algebra, DSP / Audio\n\n## Challenge Description\n> Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode...\n\nFile: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/cordyceps-census)\n\n## Triage & Core Vulnerability Summary\nByte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode characters. The 253 total rows consist of the 3-column header (type, index, value) followed by 252 data rows partitioned into four record types:\n\nFigure 6.1 — Reconstructed Pipeline (Not a Live Capture): CSV Triage, Sudoku Dispatch & 55-Stage SHAKE256 Chain. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.\n\n**Core Mechanism:** Cordyceps Census packages a 55-stage chained cryptographic archive inside a single structured CSV file (Cordyceps_Census.csv). Rather than guessing encodings or inspecting Base64 blobs blindly, an approach-first workflow begins with byte-level CSV triage to verify file hygiene, parse the embedded control contract, and reconstruct the deterministic dependency chain from the initial Sudoku anchor through Stage 55.\n\n## Chronological Investigation & Execution\n### Step 1: Cordyceps Census\nApproach-First Cryptographic & Algorithmic Pipeline Analysis: CSV Integrity Triage, Sudoku-Indexed Dispatch Recovery & 55-Stage Chained SHAKE256 Archive\n\n### Step 2: Step-by-Step Technical Walkthrough\n4.1 Initial Dispatch: 9×9 Sudoku & 57 Glyph Selectors The 9 grid rows define a standard 9×9 Sudoku puzzle. Solving it via backtracking in solve_initial_dispatch() assigns a unique digit d in 1..9 to every cell (r, c).\n\n## Verified Flag\n```text\nBYPASS_CTF{cordyceps_census_d2cb6be32e9057854b43abc5ade69799}\n```\n\n## Takeaway\nSystematic Miscellaneous analysis and verification resolved Cordyceps Census.\n",
-    "artifactUrl": "https://github.com/ammarcraft/NotSoSad_CTF/tree/main/artifacts/Miscellaneous/cordyceps-census",
+    "markdown": "# Cordyceps Census\n\n- **Team:** NotSoSad\n- **Category:** Miscellaneous\n- **Points:** 200\n- **Difficulty:** Hard\n- **Techniques:** GF(2) / Linear Algebra, DSP / Audio\n\n## Challenge Description\n> Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode...\n\nFile: [Download / View Artifact](https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/cordyceps-census/Cordyceps_Census.csv)\n\n## Triage & Core Vulnerability Summary\nByte-level inspection of `Cordyceps_Census.csv` confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode characters. The 253 total rows consist of the 3-column header (`type, index, value`) followed by 252 data rows partitioned into four record types: 9 Sudoku grid rows, 57 glyph selectors, archive parameters, and 55 chained stage entries.\n\n**Core Mechanism:** Solving the standard 9×9 Sudoku grid via backtracking assigns a unique digit 1–9 to every cell `(r, c)`. The 57 glyph selectors index into that solved grid to recover the initial dispatch string, which seeds a 55-stage SHAKE256-chained archive decrypted sequentially to reveal the final flag.\n\n## Chronological Investigation & Execution\n### Step 1: CSV Integrity Triage & Pipeline Architecture\nValidate encoding, line endings, and record partitioning of `Cordyceps_Census.csv` before decoding. The diagram below illustrates the full reconstructed pipeline from CSV triage through Sudoku dispatch recovery and the 55-stage SHAKE256 archive chain.\n\n- Screenshot: Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): CSV Triage, Sudoku Dispatch & 55-Stage SHAKE256 Chain (`./evidence/cordyceps-census/01-pipeline-diagram.png`)\n\n### Step 2: Sudoku Dispatch, 55-Stage SHAKE256 Chain & Verification\nSolve the 9×9 Sudoku grid in `solve_initial_dispatch()` via backtracking, map all 57 glyph selectors to form the initial dispatch, and sequentially decrypt all 55 chained stages to recover and confirm the flag.\n\n- Screenshot: Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag (`./evidence/cordyceps-census/02-flag-verification.png`)\n\n## Verified Flag\n```text\nBYPASS_CTF{cordyceps_census_d2cb6be32e9057854b43abc5ade69799}\n```\n\n## Takeaway\nSystematic Miscellaneous analysis and verification resolved Cordyceps Census.\n",
+    "artifactUrl": "https://github.com/ammarcraft/NotSoSad_CTF/blob/main/artifacts/Miscellaneous/cordyceps-census/Cordyceps_Census.csv",
     "artifactLabel": "artifacts/Miscellaneous/cordyceps-census/",
     "artifactFiles": [
-      "cache.json",
-      "Cordyceps_Census.csv",
-      "solved_36_55.json"
+      "Cordyceps_Census.csv"
     ],
     "description": "Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode...",
-    "overview": "Byte-level inspection of Cordyceps_Census.csv confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode characters. The 253 total rows consist of the 3-column header (type, index, value) followed by 252 data rows partitioned into four record types:\n\nFigure 6.1 — Reconstructed Pipeline (Not a Live Capture): CSV Triage, Sudoku Dispatch & 55-Stage SHAKE256 Chain. Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag.",
-    "mechanism": "Cordyceps Census packages a 55-stage chained cryptographic archive inside a single structured CSV file (Cordyceps_Census.csv). Rather than guessing encodings or inspecting Base64 blobs blindly, an approach-first workflow begins with byte-level CSV triage to verify file hygiene, parse the embedded control contract, and reconstruct the deterministic dependency chain from the initial Sudoku anchor through Stage 55.",
+    "overview": "Byte-level inspection of `Cordyceps_Census.csv` confirms a clean 1,779,901-byte UTF-8 file without BOM, with pure LF line endings (253 LF characters, trailing LF present), zero CRLF sequences, zero null/empty columns, and zero non-ASCII or zero-width Unicode characters. The 253 total rows consist of the 3-column header (`type, index, value`) followed by 252 data rows partitioned into four record types: 9 Sudoku grid rows, 57 glyph selectors, archive parameters, and 55 chained stage entries.",
+    "mechanism": "Solving the standard 9×9 Sudoku grid via backtracking assigns a unique digit 1–9 to every cell `(r, c)`. The 57 glyph selectors index into that solved grid to recover the initial dispatch string, which seeds a 55-stage SHAKE256-chained archive decrypted sequentially to reveal the final flag.",
     "steps": [
       {
-        "title": "Cordyceps Census",
-        "explanation": "Approach-First Cryptographic & Algorithmic Pipeline Analysis: CSV Integrity Triage, Sudoku-Indexed Dispatch Recovery & 55-Stage Chained SHAKE256 Archive"
+        "title": "CSV Integrity Triage & Pipeline Architecture",
+        "explanation": "Validate encoding, line endings, and record partitioning of `Cordyceps_Census.csv` before decoding. The diagram below illustrates the full reconstructed pipeline from CSV triage through Sudoku dispatch recovery and the 55-stage SHAKE256 archive chain.",
+        "screenshots": [
+          {
+            "src": "./evidence/cordyceps-census/01-pipeline-diagram.png",
+            "caption": "Figure 6.1 — Reconstructed Pipeline (Not a Live Capture): CSV Triage, Sudoku Dispatch & 55-Stage SHAKE256 Chain"
+          }
+        ]
       },
       {
-        "title": "Step-by-Step Technical Walkthrough",
-        "explanation": "4.1 Initial Dispatch: 9×9 Sudoku & 57 Glyph Selectors The 9 grid rows define a standard 9×9 Sudoku puzzle. Solving it via backtracking in solve_initial_dispatch() assigns a unique digit d in 1..9 to every cell (r, c)."
+        "title": "Sudoku Dispatch, 55-Stage SHAKE256 Chain & Verification",
+        "explanation": "Solve the 9×9 Sudoku grid in `solve_initial_dispatch()` via backtracking, map all 57 glyph selectors to form the initial dispatch, and sequentially decrypt all 55 chained stages to recover and confirm the flag.",
+        "screenshots": [
+          {
+            "src": "./evidence/cordyceps-census/02-flag-verification.png",
+            "caption": "Figure 6.2 — User-Provided Verification Screenshot showing the confirmed flag"
+          }
+        ]
       }
     ]
   },
