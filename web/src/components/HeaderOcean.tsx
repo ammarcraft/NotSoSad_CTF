@@ -17,6 +17,9 @@ export const HeaderOcean: React.FC = () => {
 
     const headerEl = canvas.parentElement;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const mobileQuery = window.matchMedia?.('(max-width: 768px)');
+    const coarseQuery = window.matchMedia?.('(hover: none) and (pointer: coarse)');
+    let isMobile = Boolean(mobileQuery?.matches || coarseQuery?.matches);
 
     let width = 0;
     let height = 0;
@@ -31,10 +34,11 @@ export const HeaderOcean: React.FC = () => {
 
     const resize = () => {
       if (!headerEl) return;
+      isMobile = Boolean(mobileQuery?.matches || coarseQuery?.matches);
       const rect = headerEl.getBoundingClientRect();
       width = Math.max(300, Math.floor(rect.width));
       height = Math.max(54, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -50,8 +54,9 @@ export const HeaderOcean: React.FC = () => {
       const speed = lastPointerX === null ? 6 : Math.min(18, Math.abs(x - lastPointerX));
       lastPointerX = x;
       if (speed > 2.2) {
+        const maxRipples = isMobile ? 6 : 24;
         ripples.push({ x, age: 0, strength: Math.min(9.5, 2.5 + speed * 0.4) });
-        if (ripples.length > 24) ripples.shift();
+        if (ripples.length > maxRipples) ripples.shift();
       }
     };
 
@@ -64,19 +69,20 @@ export const HeaderOcean: React.FC = () => {
       const amp = layer === 0 ? 3.2 : layer === 1 ? 2.6 : 2.1;
       const freq = layer === 0 ? 0.014 : layer === 1 ? 0.021 : 0.029;
       const phase = layer === 0 ? 0.85 : layer === 1 ? -1.25 : 1.75;
-      let y =
+      const y =
         base +
         Math.sin(x * freq + t * phase) * amp +
-        Math.cos(x * freq * 1.7 - t * phase * 0.65) * (amp * 0.45);
+        (isMobile ? 0 : Math.cos(x * freq * 1.7 - t * phase * 0.65) * (amp * 0.45));
+      let outY = y;
 
       for (const r of ripples) {
         const dist = Math.abs(x - r.x);
         const radius = r.age * 115;
         const delta = dist - radius;
         const envelope = Math.exp(-r.age * 1.45) * Math.exp(-(delta * delta) / 1400);
-        y -= Math.sin(delta * 0.14) * r.strength * envelope * (layer === 1 ? 1 : 0.65);
+        outY -= Math.sin(delta * 0.14) * r.strength * envelope * (layer === 1 ? 1 : 0.65);
       }
-      return y;
+      return outY;
     };
 
     const drawShip = (x: number, t: number) => {
@@ -198,9 +204,10 @@ export const HeaderOcean: React.FC = () => {
     };
 
     const drawLayer = (layer: number, fill: string) => {
+      const step = isMobile ? 14 : 6;
       ctx.beginPath();
       ctx.moveTo(0, height);
-      for (let x = 0; x <= width; x += 6) {
+      for (let x = 0; x <= width; x += step) {
         ctx.lineTo(x, waveY(x, time, layer));
       }
       ctx.lineTo(width, height);

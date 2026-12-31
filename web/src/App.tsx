@@ -47,8 +47,44 @@ export const App: React.FC = () => {
   };
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [hoveredCat, setHoveredCat] = useState<string | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: none) and (pointer: coarse), (max-width: 768px)');
+    const syncTouch = () => setIsTouchDevice(Boolean(mq?.matches));
+    syncTouch();
+    mq?.addEventListener?.('change', syncTouch);
+    return () => mq?.removeEventListener?.('change', syncTouch);
+  }, []);
+
+  useEffect(() => {
+    const headerEl = headerRef.current;
+    if (!headerEl) return;
+    const syncHeaderHeight = () => {
+      if (window.innerWidth <= 768) {
+        document.documentElement.style.setProperty(
+          '--mobile-header-h',
+          `${Math.ceil(headerEl.getBoundingClientRect().height)}px`
+        );
+      } else {
+        document.documentElement.style.removeProperty('--mobile-header-h');
+      }
+    };
+    syncHeaderHeight();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncHeaderHeight);
+      ro.observe(headerEl);
+    }
+    window.addEventListener('resize', syncHeaderHeight, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncHeaderHeight);
+    };
+  }, []);
 
   const openCatPreview = (cat: string) => {
     if (hoverTimerRef.current !== null) {
@@ -161,7 +197,7 @@ export const App: React.FC = () => {
 
   return (
     <>
-      <header className="atlas-header">
+      <header className="atlas-header" ref={headerRef}>
         <HeaderOcean />
         <div className="atlas-header-inner">
           {/* Top-left Brand Mark */}
@@ -303,8 +339,14 @@ export const App: React.FC = () => {
                           type="button"
                           role="menuitem"
                           className={`filter-pill ${selectedCategory === cat ? 'active' : ''} ${hoveredCat === cat ? 'is-hovered' : ''}`}
-                          onFocus={() => openCatPreview(cat)}
+                          onFocus={() => {
+                            if (!isTouchDevice) openCatPreview(cat);
+                          }}
                           onClick={() => {
+                            if (isTouchDevice && cat !== 'All' && catItems.length > 0 && hoveredCat !== cat) {
+                              openCatPreview(cat);
+                              return;
+                            }
                             setSelectedCategory(cat);
                             setPopoverOpen(false);
                             setHoveredCat(null);
@@ -313,7 +355,7 @@ export const App: React.FC = () => {
                           {cat}
                         </button>
 
-                        {isHovered && (
+                        {!isTouchDevice && isHovered && (
                           <div
                             className="pill-dropdown"
                             role="menu"
@@ -342,6 +384,44 @@ export const App: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {isTouchDevice && hoveredCat && hoveredCat !== 'All' && (challengesByCat.get(hoveredCat)?.length ?? 0) > 0 && (
+                  <div
+                    className="pill-dropdown pill-dropdown--touch"
+                    role="menu"
+                    aria-label={`${hoveredCat} challenges`}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="popover-challenge-item popover-filter-all"
+                      onClick={() => {
+                        setSelectedCategory(hoveredCat);
+                        setPopoverOpen(false);
+                        setHoveredCat(null);
+                      }}
+                    >
+                      <span className="popover-item-title">Filter: {hoveredCat}</span>
+                      <span className="popover-item-pts">{challengesByCat.get(hoveredCat)!.length}</span>
+                    </button>
+                    {challengesByCat.get(hoveredCat)!.map((ch) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        role="menuitem"
+                        className="popover-challenge-item"
+                        onClick={() => {
+                          setActiveChallenge(ch);
+                          setPopoverOpen(false);
+                          setHoveredCat(null);
+                        }}
+                      >
+                        <span className="popover-item-title">{ch.title}</span>
+                        <span className="popover-item-pts">{ch.points} PTS</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
